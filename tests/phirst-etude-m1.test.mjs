@@ -240,3 +240,16 @@ describe('accord de l’unité (28/11/2026 : « 1 établissements » à l’écr
     assert.match(js, /NBSP \+ accord\(Math\.round\(i\.valeur\), unit\)/)
   })
 })
+
+describe('recalcul du 28/11 après-midi (population réelle, niveau de vie)', () => {
+  test('la couverture dit d’où vient le nombre d’habitants : population légale 2023 répartie par les carrés', () => {
+    assert.match(js, /'habitants à moins de ' \+ S\.z \+ ' minutes', 'INSEE, population légale 2023 \(carrés Filosofi 2021\)'\]/)
+    assert.ok(!/'INSEE, Filosofi · 2021'/.test(js))
+  })
+  test('JARVIS relit les études redéposées : suffixe fige-r4, et l’ancienne copie fige-r3 est effacée', () => {
+    const boot = lire('../crm/v2/v2-boot.js')
+    assert.match(boot, /\?v=fige-r4';/)
+    assert.match(boot, /\['fige', 'fige-r2', 'fige-r3'\]\.forEach/)
+  })
+})
+
