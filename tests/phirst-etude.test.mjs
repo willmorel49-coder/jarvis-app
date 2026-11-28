@@ -76,9 +76,15 @@ describe('vue Yann / vue téléprospectrice', () => {
     assert.equal((src.match(/phirst_etudes_sommes/g) || []).length, 2) // l'en-tête et l'unique lecture
     // étude enrichie (27/11/2026) : le dossier sommes/ du seau n'est lu qu'APRÈS la garde téléprospectrice / vue sans sommes, et une seule fois
     assert.match(src, /var sansSommes = r\[0\] \|\| S\.yann === false/)
-    assert.match(src, /if \(sansSommes\) return \{ e: sans, vue: 'telepro' \}/)
+    assert.match(src, /if \(sansSommes\) return \{ e: sans, vue: 'telepro', marque: mq \}/)
     assert.equal((src.match(/lireGz\('sommes'\)/g) || []).length, 1)
     assert.ok(src.indexOf("lireGz('sommes')") > src.indexOf('if (sansSommes) return'), 'les sommes sont lues APRÈS la garde')
+  })
+  test('thème Phirst (28/11, choix 2c) : l’écran passe theme et marque, la marque est lue dans le réglage, jamais écrite', () => {
+    assert.match(src, /b\.rpc\('phirst_marque_publique'\)/)
+    assert.match(src, /theme: 'phirst', marque: x\.marque/)
+    assert.match(src, /pe\.classList\.add\('pe-theme-phirst'\)/); assert.match(src, /pe\.classList\.remove\('pe-theme-phirst'\)/)
+    assert.ok(!/0\d([ .\u00a0]?\d\d){4}|@phirst\.fr|Yann Morel/.test(src.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '')), 'aucune coordonnée en dur')
   })
   test('« À surveiller » : sur la feuille interne seulement, jamais dans ce qui s’imprime', () => {
     const h = E.feuilles(D, sommesEssai, { yann: true })

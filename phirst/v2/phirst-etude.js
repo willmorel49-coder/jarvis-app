@@ -87,7 +87,10 @@
     S.carte = { map: m, cadrer: cadrer, ici: ici };
   }
   function demonterCarte() { if (S.carte) { try { S.carte.map.remove(); } catch (e) { /* déjà démontée */ } S.carte = null; } }
-  function demonterM1() { if (S.m1) { try { S.m1.demonter(); } catch (e) { /* déjà démontée */ } S.m1 = null; } }
+  function demonterM1() {
+    var pe = document.getElementById('pe'); if (pe) pe.classList.remove('pe-theme-phirst');
+    if (S.m1) { try { S.m1.demonter(); } catch (e) { /* déjà démontée */ } S.m1 = null; }
+  }
 
   /* ── 3 bis. L'étude enrichie (27/11/2026, maquette m1 « Le dossier vivant », choix de Will ; même calcul et même rendu que JARVIS).
      Seau PRIVÉ etudes-zone : sans-sommes/<version>/<finess>.json.gz pour tous ; sommes/<version>/<finess>.json.gz SEULEMENT pour un
@@ -102,8 +105,10 @@
     var b = sb(); if (!b || !b.storage || !cles || !cles.length) return Promise.resolve(null);
     return new Promise(function (ok) { chargerM1(ok); }).then(function (m1) {
       var M = window.ETUDE_M1; if (!m1 || !M || !M.VERSION_DONNEES) return null;
-      return Promise.all([estTelepro(), Promise.resolve(b.from('phirst_etudes').select('cle,finess').in('cle', cles).limit(1))]).then(function (r) {
-        var sansSommes = r[0] || S.yann === false, l = r[1] && !r[1].error && (r[1].data || [])[0], f = l ? String(l.finess || '') : '';
+      // la marque (logo, « Étude offerte par », coordonnées) : lue dans le réglage phirst_marque, jamais écrite ici ; une lecture ratée = null
+      var marque = Promise.resolve(b.rpc('phirst_marque_publique')).then(function (x) { return x && !x.error && x.data && typeof x.data === 'object' ? x.data : null; }, function () { return null; });
+      return Promise.all([estTelepro(), Promise.resolve(b.from('phirst_etudes').select('cle,finess').in('cle', cles).limit(1)), marque]).then(function (r) {
+        var sansSommes = r[0] || S.yann === false, l = r[1] && !r[1].error && (r[1].data || [])[0], f = l ? String(l.finess || '') : '', mq = r[2];
         if (!/^[0-9][0-9AB][0-9]{7}$/.test(f)) return null;
         function lireGz(dossier) {
           return Promise.resolve(b.storage.from('etudes-zone').download(dossier + '/' + M.VERSION_DONNEES + '/' + f + '.json.gz')).then(function (x) {
@@ -113,10 +118,10 @@
         }
         return lireGz('sans-sommes').then(function (sans) {
           if (!sans || !sans.meta || !sans.zones || !sans.reponses) return null;
-          if (sansSommes) return { e: sans, vue: 'telepro' };
+          if (sansSommes) return { e: sans, vue: 'telepro', marque: mq };
           // sommes illisibles pour un membre : l'étude s'affiche quand même, sans aucun montant (vue sans sommes)
-          return lireGz('sommes').then(function (som) { return som ? { e: M.recoller(sans, som), vue: 'yann' } : { e: sans, vue: 'telepro' }; },
-                                       function () { return { e: sans, vue: 'telepro' }; });
+          return lireGz('sommes').then(function (som) { return som ? { e: M.recoller(sans, som), vue: 'yann', marque: mq } : { e: sans, vue: 'telepro', marque: mq }; },
+                                       function () { return { e: sans, vue: 'telepro', marque: mq }; });
         });
       });
     }).then(null, function () { return null; });
@@ -125,7 +130,9 @@
     var c = corps(); c.innerHTML = '<div data-pe-m1></div>';
     var b = document.querySelector('#pe [data-pe-imprimer]'); if (b) b.hidden = true;   // l'étude enrichie a ses deux boutons (résumé, dossier complet)
     var nom = document.querySelector('#pe [data-pe-nom]'); if (nom && x.e.meta.nom) nom.textContent = x.e.meta.nom;
-    S.m1 = window.ETUDE_M1.monter(c.firstChild, x.e, { vue: x.vue, defile: document.getElementById('pe') });
+    // thème « phirst » (choix de Will du 28/11, « 2c · Toute l'étude en Phirst ») : la DA de phirst.fr, pour Yann et la téléprospectrice
+    var pe = document.getElementById('pe'); if (pe) pe.classList.add('pe-theme-phirst');
+    S.m1 = window.ETUDE_M1.monter(c.firstChild, x.e, { vue: x.vue, defile: pe, theme: 'phirst', marque: x.marque });
   }
   window.addEventListener('beforeprint', function () { if (S.ouverte && S.carte) S.carte.cadrer(); });
   window.addEventListener('afterprint', function () { if (S.ouverte && S.carte) S.carte.cadrer(); });

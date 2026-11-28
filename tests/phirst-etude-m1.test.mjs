@@ -69,6 +69,27 @@ describe('portée : rien ne déborde de la racine .em1', () => {
 })
 
 describe('ressources : polices, Chart.js, Leaflet', () => {
+  test('thème Phirst (28/11, choix 2c) : jamais pour la vue jarvis, posé seulement par opts.theme', () => {
+    assert.match(js, /var phirst = !jar && opts\.theme === 'phirst';/)
+    assert.match(js, /if \(phirst\) R\.setAttribute\('data-theme', 'phirst'\)/)
+    assert.match(js, /\(phirst \? tetePhirst\(\) : ''\)/); assert.match(js, /\(phirst \? finPhirst\(\) : ''\)/)
+    const code = js.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '')
+    assert.ok(!/0\d([ .\u00a0]?\d\d){4}|@phirst\.fr|Yann/.test(code + css), 'aucune coordonnée en dur : tout vient de opts.marque')
+  })
+  test('thème Phirst : logo officiel en data URI, police DM Sans copiée et réservée au thème', () => {
+    const m = /var LOGO_PHIRST = 'data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)';/.exec(js); assert.ok(m)
+    const svg = Buffer.from(m[1], 'base64').toString('utf8'); assert.match(svg, /^<svg /); assert.ok(!/<script|on\w+=|href=/i.test(svg))
+    const f = fs.readFileSync(new URL('../crm/v2/hab/dmsans.woff2', import.meta.url)); assert.equal(f.subarray(0, 4).toString('latin1'), 'wOF2')
+    assert.match(css, /font-family:'DM Sans';src:url\(\.\.\/\.\.\/crm\/v2\/hab\/dmsans\.woff2\)/)
+    const lignes = css.split('\n').filter((l) => /DM Sans/.test(l) && !/^@font-face|^\s|^\/\*/.test(l))
+    for (const l of lignes) assert.match(l, /^(\.em1\[data-theme=phirst\]|\.em1 \.em1-ph-|\.em1 \.em1-feuille\.em1-ph-fin|@media)/, l)
+  })
+  test('compteur : le petit libellé est toujours écrit et seule la règle @media l’affiche (défaut du 28/11)', () => {
+    assert.ok(!/matchMedia\('\(max-width:640px\)'\)/.test(js))
+    assert.match(js, /cnt\(h, '', 'rg-hab'\) \+ '<small>/)
+    const i = css.indexOf('.em1 .em1-rg-hab b small{display:none}'), j = css.indexOf('.em1 .em1-rg-hab b small{display:block')
+    assert.ok(i > 0 && j > i, 'masqué d’abord, affiché ensuite sous 640 px')
+  })
   test('les deux polices de l’app existent, déclarées sous leur vrai nom', () => {
     for (const f of ['archivo', 'newsreader']) {
       assert.ok(fs.existsSync(new URL(`../crm/v2/hab/${f}.woff2`, import.meta.url)))
