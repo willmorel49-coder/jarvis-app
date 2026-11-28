@@ -8,7 +8,7 @@
    1. une bascule « Mon secteur · Toute la France » en tête de la barre de filtres (et « Secteur de … » pour qui voit tout) ;
    2. le panneau « Mon secteur » (4 chiffres, légende des aplats, groupements présents, pistes) + le portrait d'une UGA au clic ;
    3. les UGA du secteur en aplat (contours : uga-contours-data.js, chargé à la demande) et les tournées de livraison ;
-   4. le bouton « Étude de zone » de la fiche → l'étude de Phirst (phirst-etude-pur.js, chargé tel quel) + une feuille « Chez Intégral ».
+   4. le bouton « Étude de zone » de la fiche → l’étude enrichie, la même que dans Phirst (secours : phirst-etude-pur.js) ; aucun chiffre d’Intégral.
 
    Tous les calculs sont dans v2-carte-secteur-pur.js (testé). v2-carte.js ne passe ici que par des gardes `if (V2.carteSecteur)`.
    Confidentialité : le chiffre d'affaires n'est sommé que sur les officines dont `voitCa(p)` est vrai (règle du 24/09/2026) ; la part
@@ -484,7 +484,7 @@
   function corpsPE() { return document.querySelector('#pe [data-pe-corps]'); }
   function direPE(html) { var c = corpsPE(); if (c) c.innerHTML = '<div class="pe-etat" role="status">' + html + '</div>'; var b = document.querySelector('#pe [data-pe-imprimer]'); if (b) b.hidden = true; }
   function demonterCarteEtude() { if (S.pe.carte) { try { S.pe.carte.map.remove(); } catch (e) { /* déjà démontée */ } S.pe.carte = null; } }
-  function demonterM1() { if (S.pe.m1) { try { S.pe.m1.demonter(); } catch (e) { /* déjà démontée */ } S.pe.m1 = null; } }
+  function demonterM1() { var pe = document.getElementById('pe'); if (pe) pe.classList.remove('pe-theme-phirst'); if (S.pe.m1) { try { S.pe.m1.demonter(); } catch (e) { /* déjà démontée */ } S.pe.m1 = null; } }
   function fermerEtude() {
     var pe = document.getElementById('pe'); if (!pe || !S.pe.ouverte) return;
     S.pe.jeton++; S.pe.ouverte = false; demonterCarteEtude(); demonterM1(); pe.hidden = true; document.body.classList.remove('pe-ouvert');
@@ -518,7 +518,6 @@
       A.sansCarte(function (ok) {
         if (tok !== S.pe.jeton || !S.pe.ouverte) return;   // refermée pendant la lecture des données
         if (!ok) { direPE('<p>Les données de la carte n’ont pas pu être chargées. Vérifiez votre connexion puis réessayez.</p>'); return; }
-        API.preparer(A);   // secteur du commercial connecté, comme à l'ouverture de la carte (les clientes « Chez Intégral » en dépendent)
         var D = A.donnees(), i = -1, k;
         for (k = 0; k < D.p.length; k++) if (String(D.p[k][13]) === id) { i = k; break; }
         if (i < 0) { direPE('<p>Étude pas encore calculée pour cette officine.</p>'); return; }
@@ -542,43 +541,28 @@
     }, 0);
     return '<span class="sx-etude-place" data-pid="' + id + '" style="display:contents"></span>';
   }
-  // L'ancienne étude (etudes-zone/<finess>.js : les 3 feuilles A4 de Phirst + « Chez Intégral ») : le secours quand l'étude enrichie manque.
-  function ouvrirAncienne(i, finess, tok) {
-    var A = S.A;
+  // L'ancienne étude (etudes-zone/<finess>.js : les 3 feuilles A4 de Phirst) : le secours quand l'étude enrichie manque.
+  function ouvrirAncienne(finess, tok) {
     var attente = 3, res = {};
     function pret() {
       if (--attente > 0) return;
       if (tok !== S.pe.jeton || !S.pe.ouverte) return;
       if (!res.pur) { direPE('<p>Le modèle d’étude n’a pas pu être chargé. Vérifiez votre connexion puis réessayez.</p>'); return; }
       if (!res.etude) { direPE('<p>Étude pas encore calculée pour cette officine.</p>'); return; }
-      // La lecture des ventes et des tournées peut encore traîner : l'étude s'affiche avec ce qui est là, et le dit.
       var html;
-      try { html = assembler(res.etude, i); } catch (e) { direPE('<p>Cette étude est incomplète : elle ne peut pas s’afficher.</p>'); return; }
-      corpsPE().innerHTML = html.html;
+      try { html = assembler(res.etude); } catch (e) { direPE('<p>Cette étude est incomplète : elle ne peut pas s’afficher.</p>'); return; }
+      corpsPE().innerHTML = html;
       var b = document.querySelector('#pe [data-pe-imprimer]'); if (b) b.hidden = false;
-      try { monterCarteEtude(res.etude, html.r); } catch (e) { var c = document.getElementById('pe-carte'); if (c) c.innerHTML = '<p class="pe-etat">La carte n’a pas pu s’afficher. Le reste de l’étude est complet.</p>'; }
+      try { monterCarteEtude(res.etude); } catch (e) { var c = document.getElementById('pe-carte'); if (c) c.innerHTML = '<p class="pe-etat">La carte n’a pas pu s’afficher. Le reste de l’étude est complet.</p>'; }
     }
     chargerCssEtude(function () { pret(); });
     chargerPur(function (ok) { res.pur = ok; pret(); });
-    chargerEtude(finess, function (E) {
-      res.etude = E;
-      // tournées et ventes : lues avec l'étude (déjà chargées par le panneau dans la plupart des cas)
-      var reste = 2, fin = function () { if (--reste === 0) pret(); };
-      charger('tournees', 'TOURNEES_ECRAN', 'tournees', function () { S.prepT = window.TOURNEES_ECRAN ? P.preparerTournees(window.TOURNEES_ECRAN) : S.prepT; });
-      var tt = Date.now(), iv = setInterval(function () { if (S.etat.tournees !== 'attente' || Date.now() - tt > 8000) { clearInterval(iv); fin(); } }, 120);
-      if (A.detailPret()) fin(); else A.detail(function () { S.etat.detail = A.detailPret() ? 'ok' : 'absent'; fin(); });
-    });
+    chargerEtude(finess, function (E) { res.etude = E; pret(); });
   }
 
   // ═══ Étude enrichie (27/11/2026, maquette m1 « Le dossier vivant », choix de Will) ═══
   // etudes-enrichies/<version>/<finess>.json.gz du seau protégé, décompressée dans le navigateur ; rendu commun avec Phirst
-  // (phirst/v2/phirst-etude-m1.js), « Chez Intégral » ajouté par JARVIS seulement. Fichier absent ou illisible : l'ancienne étude.
-  function attendreTourneesVentes(cb) {
-    var A = S.A, reste = 2, fin = function () { if (--reste === 0) cb(); };
-    charger('tournees', 'TOURNEES_ECRAN', 'tournees', function () { S.prepT = window.TOURNEES_ECRAN ? P.preparerTournees(window.TOURNEES_ECRAN) : S.prepT; });
-    var tt = Date.now(), iv = setInterval(function () { if (S.etat.tournees !== 'attente' || Date.now() - tt > 8000) { clearInterval(iv); fin(); } }, 120);
-    if (A.detailPret()) fin(); else A.detail(function () { S.etat.detail = A.detailPret() ? 'ok' : 'absent'; fin(); });
-  }
+  // (phirst/v2/phirst-etude-m1.js), au thème Phirst comme dans Phirst. Fichier absent ou illisible : l'ancienne étude.
   function chargerM1(cb) {
     var pret = function () { try { window.ETUDE_M1.pret(function (ok) { cb(!!ok); }); } catch (e) { cb(false); } };
     if (window.ETUDE_M1) { pret(); return; }
@@ -592,142 +576,52 @@
       M.degonfler(buf).then(function (e) { cb(e && e.meta && e.zones && e.reponses ? e : null); }, function () { cb(null); });
     });
   }
+  // La marque de l'étude (« Étude offerte par », coordonnées) : le réglage public de la base Phirst, même adresse et même clé publique que
+  // phirst/v2/index.html (un test compare les deux). Lecture ratée ou trop lente : la couverture garde le logo, sans coordonnées.
+  var PH_URL = 'https://xqdyzmzsaizenacttapf.supabase.co';
+  var PH_CLE = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhxZHl6bXpzYWl6ZW5hY3R0YXBmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM2MDcwNzcsImV4cCI6MjA5OTE4MzA3N30.gubLlLhSsf6w7fHlovfCSxkwBp_W4ass30M66Ahn8xY';
+  function lireMarque(cb) {
+    if (S.marque) { cb(); return; }
+    var fini = false, fin = function (m) { if (fini) return; fini = true; if (m && typeof m === 'object') S.marque = m; cb(); };
+    setTimeout(function () { fin(null); }, 5000);
+    try {
+      fetch(PH_URL + '/rest/v1/rpc/phirst_marque_publique', { method: 'POST', headers: { apikey: PH_CLE, Authorization: 'Bearer ' + PH_CLE, 'Content-Type': 'application/json' }, body: '{}' })
+        .then(function (r) { return r.ok ? r.json() : null; }).then(fin, function () { fin(null); });
+    } catch (e) { fin(null); }
+  }
   function ouvrirEnrichie(i, finess, tok) {
-    var res = {}, attente = 3;   // trois signaux : feuille « Chez Intégral », modèle pur, module m1 (+ étude, tournées et ventes)
+    var res = {}, attente = 3;   // trois signaux : feuille de l'écran, module m1 puis étude, marque Phirst
     function pret() {
       if (--attente > 0) return;
       if (tok !== S.pe.jeton || !S.pe.ouverte) return;
-      if (!res.m1 || !res.pur || !res.etude) { ouvrirAncienne(i, finess, tok); return; }
-      try { monterM1(res.etude, i); } catch (e) { demonterM1(); ouvrirAncienne(i, finess, tok); }
+      if (!res.m1 || !res.etude) { ouvrirAncienne(finess, tok); return; }
+      try { monterM1(res.etude); } catch (e) { demonterM1(); ouvrirAncienne(finess, tok); }
     }
-    chargerCssEtude(function () { pret(); });   // feuille des chapitres « Chez Intégral » (pe-chap, pe-grille…)
-    chargerPur(function (ok) { res.pur = ok; pret(); });   // E.plur, E.joli pour « Chez Intégral »
+    chargerCssEtude(function () { pret(); });
+    lireMarque(pret);
     chargerM1(function (ok) {
       res.m1 = ok;
       if (!ok) { pret(); return; }
-      chargerEnrichie(finess, function (E) { res.etude = E; attendreTourneesVentes(pret); });
+      chargerEnrichie(finess, function (E) { res.etude = E; pret(); });
     });
   }
-  function monterM1(e, i) {
-    var m = e.meta || {}, Dz = { pharmacie: { lat: m.lat, lon: m.lon }, zones: e.zones || {}, calcule_le: m.date_calcul_etude || '' };
-    var q = partIntegral(Dz, i), c = corpsPE();
+  function monterM1(e) {
+    var c = corpsPE();
     var b = document.querySelector('#pe [data-pe-imprimer]'); if (b) b.hidden = true;   // l'étude enrichie a ses deux boutons (résumé, dossier complet)
     c.innerHTML = '<div data-pe-m1></div>';
-    var titre = '<div class="pe-entete"><span><b>Chez Intégral</b> · ce que JARVIS ajoute</span><span>Étude du ' + esc(Dz.calcule_le) + '</span></div>';
-    S.pe.m1 = window.ETUDE_M1.monter(c.firstChild, e, {
-      vue: 'jarvis', defile: document.getElementById('pe'), chezIntegral: titre + q.band + q.h,
-      surCarte: function (map, L) { carteIntegral(map, L, q.z, c); }
-    });
+    document.getElementById('pe').classList.add('pe-theme-phirst');
+    S.pe.m1 = window.ETUDE_M1.monter(c.firstChild, e, { vue: 'yann', theme: 'phirst', marque: S.marque, defile: document.getElementById('pe') });
   }
-  // Sur la carte de l'étude enrichie : nos clientes et les tournées de livraison (comme la carte de l'ancienne étude).
-  // Classe pe-int-carte : jamais imprimées (choix de Will, 28/11/2026 : « rien de Chez Intégral » sur le papier remis au pharmacien).
-  function carteIntegral(m, L, z, hote) {
-    if (S.prepT) S.prepT.forEach(function (t) { L.polyline(t.pts, { color: '#1A2030', weight: 2.2, opacity: 0.55, dashArray: '7 6', interactive: false, className: 'pe-int-carte' }).addTo(m); });
-    z.liste.forEach(function (x) {
-      L.circleMarker([x.c.lat, x.c.lng], { radius: 9, weight: 3, color: '#0050E6', fill: false, interactive: false, className: 'pe-int-carte' }).addTo(m);
-      L.circleMarker([x.c.lat, x.c.lng], { radius: 5, weight: 2, color: '#fff', fillColor: '#0034A0', fillOpacity: 1, interactive: false, className: 'pe-int-carte' }).addTo(m);
-    });
-    var lg = hote && hote.querySelector('.legende');
-    if (lg && (z.liste.length || (S.prepT && S.prepT.length))) lg.insertAdjacentHTML('beforeend', (z.liste.length ? '<span class="lz"><i style="background:#0034A0;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 4px #0050E6"></i>Nos clientes</span>' : '') + (S.prepT && S.prepT.length ? '<span class="lz"><i style="background:none;border-top:2px dashed #1A2030;border-radius:0;height:0"></i>Tournées de livraison</span>' : ''));
+  // L'ancienne étude (secours) : les trois feuilles de Phirst, même code de rendu que Phirst, jamais copié.
+  function assembler(Dz) {
+    var E = window.PHIRST_ETUDE_PUR;
+    return [E.feuille1(Dz), E.feuille2(Dz, null, false), E.feuille3(Dz)].join('').replace(/rgba\(18,165,103/g, 'rgba(0,80,230').replace(/#1A3A2E/g, '#0034A0').replace(/#2F8A5B/g, '#0050E6').replace(/#5FA37E/g, '#4D86F0').replace(/#7DB898/g, '#4D86F0');
   }
 
-  // Toutes nos clientes (toutes équipes) avec leur position ; le chiffre d'affaires seulement quand ce compte a le droit de le voir.
-  function clientesLisibles() {
-    var A = S.A, D = A.donnees(), out = [];
-    D.p.forEach(function (p) {
-      if (!A.isClient(p) || !isFinite(p[0]) || !isFinite(p[1]) || (!p[0] && !p[1])) return;
-      var m = A.voitCa(p) ? caMois(p) : null, mm = /^Client ([ABC])$/.exec(A.segOf(p));
-      out.push({ id: p[13], lat: p[0], lng: p[1], nom: p[6] || p[10] || 'Pharmacie', ville: p[7] || '', cp: p[8] || '', tit: p[10] || '', palier: mm ? mm[1] : '', ca: m ? m.d : null, grp: (D.grp[p[3]] && D.grp[p[3]] !== '—') ? D.grp[p[3]] : '' });
-    });
-    return out;
-  }
-  function eur(n) { return n === null || n === undefined ? 'inconnu' : P.nombre(n) + NB + '€'; }
-  function pied(n, t) { return '<div class="pe-pied"><span>JARVIS · Intégral Pharma</span><span>' + n + ' / ' + t + '</span></div>'; }
-
-  // « Chez Intégral » (ce que JARVIS ajoute) : la bande des trois chiffres et les chapitres A à D, servis à l'ancienne étude
-  // comme à l'étude enrichie. Dz : { pharmacie: { lat, lon }, zones: { 5, 10, 15: { contour } }, calcule_le }.
-  function partIntegral(Dz, i) {
-    var E = window.PHIRST_ETUDE_PUR, A = S.A, D = A.donnees(), p = D.p[i], c = ctx(), id = String(p[13]);
-    var cli = A.isClient(p), z = P.clientesDansZones(Dz, clientesLisibles(), id), m = moisDernier(), pz = Dz.pharmacie || {};
-    var tn = (S.prepT && typeof pz.lat === 'number') ? P.plusProcheTournee(pz.lat, pz.lon, S.prepT) : kmTournee(p);
-    var grpNom = (D.grp[p[3]] && D.grp[p[3]] !== '—') ? D.grp[p[3]] : '';
-    var grpTous = 0; if (grpNom) D.p.forEach(function (q) { if (A.isClient(q) && D.grp[q[3]] === grpNom) grpTous++; });
-    var voit = A.voitCa(p), plus = E.plur;
-    var lecturePartielle = [S.etat.tournees === 'ok' ? '' : 'le fichier des tournées n’est pas lu', S.etat.detail === 'ok' ? '' : 'les ventes ne sont pas lues'].filter(Boolean);
-
-    var band = '<div class="pe-cles" style="margin-top:0;border-top:0">' +
-      '<div class="pe-cle"><div class="pe-v">' + z.nb[15] + '</div><div class="pe-l">' + plus(z.nb[15], 'cliente', 'clientes', 'cliente') + ' d’Intégral à moins de 15 minutes</div><span class="pe-src">Clientes de toutes les équipes</span></div>' +
-      '<div class="pe-cle"><div class="pe-v">' + (tn ? P.nombre(tn.km, 1) + '<small style="font-size:22px;letter-spacing:0"> km</small>' : '—') + '</div><div class="pe-l">' + (tn ? 'de la tournée de livraison ' + esc(tn.code) : 'tournée de livraison : fichier non lu') + '</div><span class="pe-src">Distance à vol d’oiseau au tracé</span></div>' +
-      '<div class="pe-cle"><div class="pe-v">' + (grpNom ? grpTous : '—') + '</div><div class="pe-l">' + (grpNom ? 'clientes d’Intégral dans son groupement (' + esc(grpNom) + ')' : 'groupement inconnu pour cette officine') + '</div><span class="pe-src">Toutes les équipes</span></div></div>';
-
-    // A · pourquoi l'appeler (prospect) ou ce que l'on sait (cliente)
-    var h = '<div class="pe-chap"><div class="pe-chap-t"><span class="pe-chap-n">A</span><h2>' + (cli ? 'Cette officine est notre cliente' : 'Pourquoi l’appeler') + '</h2></div>';
-    if (cli) {
-      var det = voit ? A.detailPret() && A.detailPret()[p[13]] : null, seg = A.segOf(p), mc = voit ? caMois(p) : null;
-      if (!voit) h += '<p>Chiffres de vente réservés au commercial de cette officine.</p>';
-      else {
-        h += '<p class="pe-phrase">' + (/^Client [ABC]$/.test(seg) ? 'Palier <strong>' + seg.slice(-1) + '</strong>' : 'Palier <strong>à lire</strong>') +
-          (mc ? ' · <strong>' + eur(mc.d) + '</strong> en ' + esc(m) : ' · chiffre d’affaires non lu pour cette cliente') + '.</p>';
-        if (det && Array.isArray(det.m) && det.m.length) {
-          var mx = Math.max.apply(null, det.m.concat([1])), lb = A.moisLbls();
-          h += '<div class="pe-barres" style="grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(0,1fr)">' + det.m.map(function (v, k) { return '<div style="height:' + Math.max(3, v / mx * 100).toFixed(1) + '%" title="' + esc(lb[k] || '') + '"><b>' + P.nombre(v) + '</b></div>'; }).join('') + '</div>' +
-            '<div class="pe-annees">' + det.m.map(function (v, k) { return '<span>' + esc((lb[k] || '').split(' ')[0]) + '</span>'; }).join('') + '</div>' +
-            '<span class="pe-src">Chiffre d’affaires par mois (€), ventes du réseau Intégral</span>';
-        }
-      }
-    } else {
-      var gcl = {};   // groupements qui ont déjà des clientes chez le commercial regardé (son secteur) ; à défaut, chez Intégral
-      if (S.sect && S.sect.codes.length) { stats(); gcl = S.grpCli || {}; } else D.p.forEach(function (q) { var g = D.grp[q[3]]; if (A.isClient(q) && g && g !== '—') gcl[g] = (gcl[g] || 0) + 1; });
-      var rs = P.raisonsDe(p, c, gcl);
-      var li = rs.map(function (r) { return r.t; });
-      if (z.nb[10] > 0) li.push(z.nb[10] + ' ' + plus(z.nb[10], 'cliente', 'clientes') + ' à moins de 10 minutes : une référence locale à citer.');
-      h += li.length ? '<ul class="pe-pourquoi">' + li.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '<p>Aucun signal particulier relevé pour cette officine.</p>';
-      h += '<span class="pe-src">Tournées de livraison · groupements de la base nationale · âge du titulaire : Annuaire des entreprises (repère, pas une certitude)</span>';
-    }
-    h += '</div>';
-    // B · nos clientes autour
-    var vis = z.liste.filter(function (x) { return x.c.ca !== null; }).length;
-    var lig = z.liste.slice(0, 7).map(function (x) {
-      return '<tr><td><span class="pe-pal">' + (x.c.palier || '?') + '</span>' + esc(E.joli(x.c.nom)) + '<br><span class="pe-src">' + esc(V2.officineSous ? V2.officineSous(V2.titulaireDe ? V2.titulaireDe(x.c.id, x.c.tit) : x.c.tit, E.joli(x.c.ville), x.c.cp) : E.joli(x.c.ville)) + '</span></td><td>' + (x.km == null ? '—' : P.nombre(x.km, 1) + NB + 'km') + ' · ' + x.zone + ' min</td><td>' + eur(x.c.ca) + '</td></tr>';
-    }).join('');
-    h += '<div class="pe-chap"><div class="pe-chap-t"><span class="pe-chap-n">B</span><h2>Nos clientes autour</h2></div>' +
-      '<div class="pe-grille"><div class="pe-lg pe-tete"><div class="pe-lib"></div><div class="pe-val">À 5 min</div><div class="pe-val">À 10 min</div><div class="pe-val">À 15 min</div></div>' +
-      '<div class="pe-lg"><div class="pe-lib">Clientes d’Intégral<span class="pe-src">Comptées dans les contours des zones</span></div>' + [5, 10, 15].map(function (k) { return '<div class="pe-val">' + z.nb[k] + '</div>'; }).join('') + '</div>' +
-      '<div class="pe-lg"><div class="pe-lib">Chiffre d’affaires du mois, cumulé<span class="pe-src">' + esc(m || 'dernier mois lu') + ' · seulement les clientes dont vous voyez les ventes' + (z.liste.length && vis < z.liste.length ? ' (' + (z.liste.length - vis) + ' non ' + plus(z.liste.length - vis, 'lue', 'lues') + ' ou réservées)' : '') + '</span></div>' +
-        [5, 10, 15].map(function (k) { return '<div class="pe-val">' + (z.ca[k] === null ? '—' : P.nombre(z.ca[k]) + NB + '€') + '</div>'; }).join('') + '</div></div>' +
-      (lig ? '<table class="pe-extra-tab"><tr><th>Les plus proches</th><th>Distance</th><th>CA ' + esc((m || '').split(' ')[0]) + '</th></tr>' + lig + '</table>' + (z.liste.length > 7 ? '<p class="pe-apres">et ' + (z.liste.length - 7) + ' ' + plus(z.liste.length - 7, 'autre cliente', 'autres clientes') + '.</p>' : '') : '<p class="pe-apres">Aucune cliente d’Intégral dans ces zones.</p>') +
-      '<span class="pe-src">Distance à vol d’oiseau · zones calculées par l’étude (IGN)</span></div>';
-    // C · groupement et tournée
-    h += '<div class="pe-chap"><div class="pe-chap-t"><span class="pe-chap-n">C</span><h2>Le groupement et la tournée</h2></div>';
-    h += grpNom ? '<p class="pe-phrase"><strong>' + esc(grpNom) + '</strong> : ' + grpTous + ' ' + plus(grpTous, 'cliente', 'clientes') + ' chez Intégral, toutes équipes.</p>' : '<p>Le groupement de cette officine n’est pas connu dans les fichiers.</p>';
-    if (tn) {
-      var jr = (tn.jours && tn.jours.length) ? ' (livraisons : ' + esc(tn.jours.join(', ')) + ')' : '';
-      h += '<p>La tournée <b>' + esc(tn.code) + '</b>' + jr + ' passe à ' + P.nombre(tn.km, 1) + NB + 'km de cette officine.</p>';
-    } else h += '<p>Tournée de livraison : ' + (S.etat.tournees === 'ok' ? 'aucune ne passe à proximité.' : 'le fichier des tournées n’est pas lu pour le moment.') + '</p>';
-    h += '<span class="pe-src">Tracé en ligne droite entre les arrêts, pas la route</span></div>';
-    // D · limites
-    var lim = ['Le suivi de cette officine (déjà vue, rendez-vous, « ne pas y retourner ») se lit dans sa fiche.'];
-    if (!cli) lim.push('Une cession ou un transfert annoncé : aucun fichier n’en parle. Seul existe le repère « titulaire de 62 ans ou plus et seul à la direction ».');
-    lim.push('Le chiffre d’affaires d’une officine qui n’est pas notre cliente : JARVIS ne le connaît pas.');
-    if (lecturePartielle.length) lim.push('Cette étude s’affiche alors que ' + lecturePartielle.join(' et ') + ' : les lignes concernées sont vides ou marquées « inconnu ».');
-    h += '<div class="pe-chap"><div class="pe-chap-t"><span class="pe-chap-n">D</span><h2>Ce que JARVIS ne sait pas ici</h2></div><ul class="pe-nsp">' + lim.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>';
-    return { band: band, h: h, z: z };
-  }
-  // Les trois feuilles de Phirst + « Chez Intégral » : même code de rendu que Phirst, jamais copié.
-  function assembler(Dz, i) {
-    var E = window.PHIRST_ETUDE_PUR, q = partIntegral(Dz, i), h = q.h, z = q.z;
-    var f1 = E.feuille1(Dz).replace('<div class="pe-pied">', q.band + '<div class="pe-pied">');
-    var f4 = '<section class="pe-feuille" aria-label="Chez Intégral"><div class="pe-entete"><span><b>Chez Intégral</b> · ce que JARVIS ajoute</span><span>Étude du ' + esc(Dz.calcule_le || '') + '</span></div>' + h + pied('x', 'y') + '</section>';
-    var f2 = E.feuille2(Dz, null, false), f3 = E.feuille3(Dz), tout = [f1, f4, f2, f3];
-    tout = tout.map(function (s, k) { return s.replace(/<div class="pe-pied">.*?<\/div>/, pied(k + 1, tout.length)); });
-    var html = tout.join('').replace(/rgba\(18,165,103/g, 'rgba(0,80,230').replace(/#1A3A2E/g, '#0034A0').replace(/#2F8A5B/g, '#0050E6').replace(/#5FA37E/g, '#4D86F0').replace(/#7DB898/g, '#4D86F0');
-    return { html: html, r: z };
-  }
-
-  // La carte de la couverture : les trois zones, les autres pharmacies, nos clientes, les tournées.
+  // La carte de la couverture : les trois zones et les autres pharmacies.
   var IGN = 'https://data.geopf.fr/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetTile&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/png&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}';
   var COUL = { 5: { trait: '#0034A0', op: 0.26 }, 10: { trait: '#0050E6', op: 0.14 }, 15: { trait: '#4D86F0', op: 0.07 } };
-  function monterCarteEtude(Dz, z) {
+  function monterCarteEtude(Dz) {
     var el = document.getElementById('pe-carte'), L = window.L, E = window.PHIRST_ETUDE_PUR; if (!el || !L) return;
     var Pz = Dz.pharmacie || {}, Z = Dz.zones || {}, contours = {};
     [15, 10, 5].forEach(function (k) { var zz = Z[k] || Z[String(k)]; if (zz && zz.contour && zz.contour.length > 2) contours[k] = zz.contour; });
@@ -739,14 +633,9 @@
       if (!contours[k]) return;
       couches[k] = L.polygon(contours[k].map(function (q) { return [q[1], q[0]]; }), { color: COUL[k].trait, weight: k === 5 ? 2.2 : 1.6, fillColor: '#0050E6', fillOpacity: COUL[k].op, opacity: 1, interactive: false }).addTo(m);
     });
-    if (S.prepT) S.prepT.forEach(function (t) { L.polyline(t.pts, { color: '#1A2030', weight: 2.2, opacity: 0.55, dashArray: '7 6', interactive: false }).addTo(m); });
     (Dz.pharmacies || []).forEach(function (q) {
       if (q.est_etudiee || typeof q.lat !== 'number' || typeof q.lon !== 'number') return;
       L.circleMarker([q.lat, q.lon], { radius: 4.5, weight: 1.5, color: '#1A2030', fillColor: '#FFFFFF', fillOpacity: 1, interactive: false }).addTo(m);
-    });
-    z.liste.forEach(function (x) {
-      L.circleMarker([x.c.lat, x.c.lng], { radius: 9, weight: 3, color: '#0050E6', fill: false, interactive: false }).addTo(m);
-      L.circleMarker([x.c.lat, x.c.lng], { radius: 5, weight: 2, color: '#fff', fillColor: '#0034A0', fillOpacity: 1, interactive: false }).addTo(m);
     });
     var cadre = couches[15] || couches[10] || couches[5], ici = null;
     if (typeof Pz.lat === 'number' && typeof Pz.lon === 'number') {
@@ -762,8 +651,6 @@
     }
     function cadrer() { m.invalidateSize(false); if (cadre) m.fitBounds(cadre.getBounds(), { padding: [18, 18], animate: false }); placerNom(); }
     m.on('moveend resize', placerNom); cadrer();
-    var lg = document.querySelector('#pe .pe-legende');
-    if (lg) lg.insertAdjacentHTML('beforeend', '<span><i style="background:#0034A0;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 4px #0050E6"></i>Nos clientes</span>' + (S.prepT && S.prepT.length ? '<span><i style="background:none;border-top:2px dashed #1A2030;border-radius:0;height:0;vertical-align:4px"></i>Tournées de livraison</span>' : ''));
     S.pe.carte = { map: m, cadrer: cadrer };
   }
 
