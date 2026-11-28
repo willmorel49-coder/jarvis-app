@@ -280,12 +280,13 @@ function monter(hote, etude, opts) {
     return h + '<h3 style="margin-top:22px">Exercices lisibles</h3><div class="em1-defile-x"><table class="em1-tab em1-ex"><thead><tr>' + cols.map(function (c) { return '<th>' + c[0] + '</th>'; }).join('') + '</tr></thead><tbody>' + cs.map(function (c, i) { return '<tr>' + cols.map(function (k) { return '<td>' + esc(k[1](c, i)) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
   }
 
-  /* Ne pas couper « L5125-6-1 » ni « 2 000 » en fin de ligne (texte déjà échappé). */
-  var insec = function (s) { return s.replace(/(L\.? ?\d{4}-[\d-]*\d)/g, '<span class="em1-nw">$1</span>').replace(/(\d) (\d{3})(?!\d)/g, '$1 $2').replace(/(\d) (%|km|m)(?![a-zà-ÿ])/g, '$1 $2'); };
+  /* Ne pas couper « L5125-6-1 » ni « 2 000 » en fin de ligne (texte déjà échappé). Jamais nommée « insec » : ce nom échappe le texte plus haut,
+     et la seconde déclaration écrasait la première (nom et téléphone de la marque écrits tels quels, relecture de sécurité du 28/11). */
+  var insecTexte = function (s) { return s.replace(/(L\.? ?\d{4}-[\d-]*\d)/g, '<span class="em1-nw">$1</span>').replace(/(\d) (\d{3})(?!\d)/g, '$1 $2').replace(/(\d) (%|km|m)(?![a-zà-ÿ])/g, '$1 $2'); };
   function loiHTML(b) {
     if (!b.citations || !b.citations.length) return '';
     var arts = b.citations.map(function (c) { return '<div class="em1-art"><h4>Article ' + esc(c.article) + ' <span>version en vigueur depuis le ' + esc(c.version) + '</span></h4>' + c.alineas.map(function (a) { return '<p class="em1-cite">' + esc(a) + '</p>'; }).join('') + '<p class="em1-srcb">' + esc(tx(c.modifie_par)) + ' · <a href="' + esc(/^https:\/\//.test(c.url_legifrance || '') ? c.url_legifrance : '#') + '" target="_blank" rel="noopener">texte sur Légifrance</a></p></div>'; }).join('');
-    var lec = b.lecture && b.lecture.length ? '<div class="em1-lecture"><h4>' + esc(tx(b.lecture_titre) || 'En clair') + '</h4><ul>' + b.lecture.map(function (l) { return '<li>' + insec(esc(l)) + '</li>'; }).join('') + '</ul></div>' : '';
+    var lec = b.lecture && b.lecture.length ? '<div class="em1-lecture"><h4>' + esc(tx(b.lecture_titre) || 'En clair') + '</h4><ul>' + b.lecture.map(function (l) { return '<li>' + insecTexte(esc(l)) + '</li>'; }).join('') + '</ul></div>' : '';
     return lec + '<div class="em1-loi">' + arts + '</div>';
   }
   function malDessHTML(b) {
@@ -300,7 +301,7 @@ function monter(hote, etude, opts) {
     if (b.etat === 'a_venir' || b.etat === 'provisoire') etat = '<div class="em1-etat"><span><b>' + (b.etat === 'a_venir' ? 'Calcul à venir.' : 'Règle provisoire.') + '</b> ' + (b.etat === 'a_venir' ? 'Ce calcul n\'est pas encore fait : aucun chiffre n\'est affiché.' : 'Une seule règle est écrite (l\'âge) ; aucun profil n\'est inventé en attendant les autres.') + '</span></div>';
     else if (b.etat === 'renvoi') { var t = b.renvoi_vers && E.reponses.find(function (x) { return x.id === b.renvoi_vers; }); etat = '<p class="em1-renvoi">' + (t ? 'Voir le chapitre <a href="#c-' + t.id + '">' + (E.reponses.indexOf(t) + 1) + ' · ' + esc(t.titre) + '</a>.' : 'Voir le chapitre qui traite de ce sujet.') + '</p>'; }
     if (b.id === 'achat_fonds') main = comptesHTML() + '<div style="height:22px"></div>' + main;
-    if (b.id === 'zones_mal_desservies' && b.phrase) etat = '<p class="em1-phrase-b">' + insec(esc(tx(b.phrase))) + '</p>' + etat;
+    if (b.id === 'zones_mal_desservies' && b.phrase) etat = '<p class="em1-phrase-b">' + insecTexte(esc(tx(b.phrase))) + '</p>' + etat;
     var vs = valeurs(b).map(function (v) { return rowHTML(v, b); }).join('');
     main += etat + (vs.trim() ? '<div class="em1-vals">' + vs + '</div>' : '') + tableRayons(b);
     if (b.id === 'concurrentes') main += voisinesListe();

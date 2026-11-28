@@ -81,6 +81,19 @@ describe('portée : rien ne déborde de la racine .em1', () => {
   })
 })
 
+describe('texte venu d’ailleurs : jamais écrit tel quel', () => {
+  test('aucune fonction du rendu n’en écrase une autre (même nom déclaré deux fois)', () => {
+    const corps = js.slice(js.indexOf('function monter(hote, etude, opts)'), js.indexOf('var API = {'))
+    const noms = [...corps.matchAll(/^  (?:var (\w+) = function|function (\w+))/gm)].map((m) => m[1] || m[2])
+    assert.ok(noms.length > 40, 'la recherche voit bien les fonctions : ' + noms.length)
+    assert.deepEqual(noms.filter((n, i) => noms.indexOf(n) !== i), [])
+  })
+  test('la marque (lue dans la base) passe par la fonction qui échappe', () => {
+    assert.match(js, /var insec = function \(s\) \{ return esc\(s\)\.replace\(\/ \/g, NBSP\); \};/)
+    assert.equal((js.match(/var insec = /g) || []).length, 1)
+  })
+})
+
 describe('ressources : polices, Chart.js, Leaflet', () => {
   test('thème Phirst (28/11) : posé seulement par opts.theme, quelle que soit l’app qui le demande', () => {
     assert.match(js, /var phirst = opts\.theme === 'phirst';/)
