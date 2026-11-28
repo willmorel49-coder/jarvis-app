@@ -200,8 +200,12 @@ describe('correctifs de vérité du 28/11/2026 (transmission, PDA)', () => {
   test('transmission : la phrase de l’étude vient des données, sans âge écrit par le module', () => {
     assert.match(js, /if \(x\.transmission\) h \+= '<div class="em1-val em1-long em1-lphrase"><div class="em1-vl">Transmission<\/div><div class="em1-vv em1-txt em1-phrase">' \+ esc\(tx\(x\.transmission\.texte\)\)/)
   })
-  test('transmission : le signal avec l’âge ne s’affiche que dans JARVIS (vues jarvis et telepro), à l’écran seulement', () => {
-    assert.match(js, /if \(x\.transmission && \(jar \|\| tel\)\) h \+= '<p class="em1-notice em1-ecran">/)
+  test('transmission : le signal avec l’âge s’affiche dans les trois vues (Yann, téléprospectrice, JARVIS), à l’écran seulement (choix de Will, 28/11)', () => {
+    assert.match(js, /if \(x\.transmission\) h \+= '<p class="em1-notice em1-ecran"><b>À surveiller \(à l\\'écran, jamais imprimé\)\.<\/b> '/)
+    assert.ok(!/x\.transmission && \(jar \|\| tel\)/.test(js), 'plus aucune condition de vue sur l’encadré')
+    assert.ok(!/À surveiller \(JARVIS/.test(js), 'le titre ne dit plus « JARVIS »')
+    const vues = /var vue = opts\.vue === 'telepro' \|\| opts\.vue === 'jarvis' \? opts\.vue : 'yann';/
+    assert.match(js, vues)
     assert.match(css, /@media print\{\.em1 \.em1-ecran\{display:none!important\}\}/)
   })
   test('un texte de plus de 40 signes s’écrit comme une phrase (liste des EHPAD écartés), pas comme un chiffre', () => {
