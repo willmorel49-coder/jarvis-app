@@ -27,15 +27,28 @@ describe('contrat : ce que les deux apps appellent', () => {
     assert.match(js, /setAttribute\('data-impression', mode === 'resume' \? 'resume' : 'complet'\); win\.print\(\)/)
     assert.match(js, /addEventListener\('change', surMq\)/); assert.match(js, /removeEventListener\('change', surMq\)/)
   })
-  test('la vue jarvis seule reçoit chezIntegral et la mention de collaboration', () => {
-    assert.match(js, /jar && opts\.chezIntegral \? '<section class="em1-feuille em1-integral">'/)
-    assert.match(js, /\(jar \? '<p class="em1-collab">Étude réalisée en collaboration avec Phirst<\/p>' : ''\)/)
-    assert.match(js, /opts\.surCarte\(map, win\.L\)/)
+  test('une seule étude : plus de vue jarvis, plus de partie ajoutée par JARVIS ; JARVIS demande le thème Phirst', () => {
+    assert.match(js, /var vue = opts\.vue === 'telepro' \? 'telepro' : 'yann';/)
+    assert.ok(!/chezIntegral|surCarte|em1-integral|em1-collab|data-vue=jarvis|em1-astre/.test(js + css))
+    const ecran = lire('../crm/v2/v2-carte-secteur.js')
+    assert.match(ecran, /monter\(c\.firstChild, e, \{ vue: 'yann', theme: 'phirst', marque: S\.marque,/)
+    assert.ok(!/partIntegral|chezIntegral|carteIntegral|Nos clientes/.test(ecran), 'aucune partie « Chez Intégral » dans l’étude, même à l’écran')
+    assert.match(ecran, /classList\.add\('pe-theme-phirst'\)/); assert.match(ecran, /classList\.remove\('pe-theme-phirst'\)/)
+    assert.match(lire('../crm/v2/v2-carte-etude.css'), /#pe\.pe-theme-phirst\{/)
+  })
+  test('la marque est lue dans la base Phirst : même adresse et même clé publique que phirst/v2/index.html, aucune coordonnée écrite', () => {
+    const ecran = lire('../crm/v2/v2-carte-secteur.js'), html = lire('../phirst/v2/index.html')
+    for (const [ici, la] of [['PH_URL', 'SUPABASE_URL'], ['PH_CLE', 'SUPABASE_ANON_KEY']]) {
+      const a = new RegExp(`var ${ici} = '([^']+)';`).exec(ecran), b = new RegExp(`window\\.${la} = '([^']+)';`).exec(html)
+      assert.ok(a && b, ici); assert.equal(a[1], b[1], ici)
+    }
+    assert.match(ecran, /\/rest\/v1\/rpc\/phirst_marque_publique/)
+    assert.ok(!/@phirst\.fr|0[1-9]([ .\u00a0]?\d\d){4}/.test(ecran.slice(ecran.indexOf('var PH_URL'), ecran.indexOf('function monterCarteEtude'))))
   })
 })
 
 describe('portée : rien ne déborde de la racine .em1', () => {
-  test('« Chez Intégral » n’apparaît dans aucun des deux fichiers (il n’arrive que par opts.chezIntegral)', () => {
+  test('« Chez Intégral » n’apparaît dans aucun des deux fichiers', () => {
     assert.ok(!/chez\s+int[ée]gral/i.test(js + css))
   })
   test('aucun écouteur direct sur document ou window hors du registre `sur(...)` retiré au démontage', () => {
@@ -69,8 +82,8 @@ describe('portée : rien ne déborde de la racine .em1', () => {
 })
 
 describe('ressources : polices, Chart.js, Leaflet', () => {
-  test('thème Phirst (28/11, choix 2c) : jamais pour la vue jarvis, posé seulement par opts.theme', () => {
-    assert.match(js, /var phirst = !jar && opts\.theme === 'phirst';/)
+  test('thème Phirst (28/11) : posé seulement par opts.theme, quelle que soit l’app qui le demande', () => {
+    assert.match(js, /var phirst = opts\.theme === 'phirst';/)
     assert.match(js, /if \(phirst\) R\.setAttribute\('data-theme', 'phirst'\)/)
     assert.match(js, /\(phirst \? tetePhirst\(\) : ''\)/); assert.match(js, /\(phirst \? finPhirst\(\) : ''\)/)
     const code = js.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '')
@@ -225,8 +238,7 @@ describe('correctifs de vérité du 28/11/2026 (transmission, PDA)', () => {
     assert.match(js, /if \(x\.transmission\) h \+= '<p class="em1-notice em1-ecran"><b>À surveiller \(à l\\'écran, jamais imprimé\)\.<\/b> '/)
     assert.ok(!/x\.transmission && \(jar \|\| tel\)/.test(js), 'plus aucune condition de vue sur l’encadré')
     assert.ok(!/À surveiller \(JARVIS/.test(js), 'le titre ne dit plus « JARVIS »')
-    const vues = /var vue = opts\.vue === 'telepro' \|\| opts\.vue === 'jarvis' \? opts\.vue : 'yann';/
-    assert.match(js, vues)
+    assert.match(js, /var vue = opts\.vue === 'telepro' \? 'telepro' : 'yann';/)   // JARVIS passe la vue « yann » : même encadré
     assert.match(css, /@media print\{\.em1 \.em1-ecran\{display:none!important\}\}/)
   })
   test('un texte de plus de 40 signes s’écrit comme une phrase (liste des EHPAD écartés), pas comme un chiffre', () => {

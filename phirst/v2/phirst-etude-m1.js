@@ -66,14 +66,14 @@ function pret(cb) {
 function monter(hote, etude, opts) {
   opts = opts || {};
   var doc = hote.ownerDocument, win = doc.defaultView;
-  var vue = opts.vue === 'telepro' || opts.vue === 'jarvis' ? opts.vue : 'yann';
+  var vue = opts.vue === 'telepro' ? 'telepro' : 'yann';
   var E = etude, ZS = ['5', '10', '15'];
   var S = { z: '10', nbV: 8, fiche: null, ancre: null, last: {} };
   var vivant = true, charts = [], figs = [], io = null, map = null, calques = {}, voisinesLayer = null, pin = null, lienSim = null, vmarks = {}, ecout = [];
-  var tel = vue === 'telepro', jar = vue === 'jarvis';
-  /* Thème « phirst » (28/11/2026, choix de Will « 2c · Toute l'étude en Phirst ») : vues yann et telepro seulement, jamais JARVIS.
-     opts.marque = phirst_marque_publique() lue par l'app ({ marque, interlocuteur, tel, mail }) : aucune coordonnée écrite ici. */
-  var phirst = !jar && opts.theme === 'phirst';
+  var tel = vue === 'telepro';
+  /* Thème « phirst » (28/11/2026, choix de Will) : l'étude est UNE seule, la communication de Phirst offerte au pharmacien, la même depuis
+     Phirst et depuis JARVIS. opts.marque = phirst_marque_publique() lue par l'app ({ marque, interlocuteur, tel, mail }) : aucune coordonnée écrite ici. */
+  var phirst = opts.theme === 'phirst';
   var MQ = opts.marque && typeof opts.marque === 'object' ? opts.marque : {};
   var mq = function (k) { return String(MQ[k] == null ? '' : MQ[k]).trim(); };
   var R = doc.createElement('div'); R.className = 'em1'; R.setAttribute('data-vue', vue); R.setAttribute('data-zone', S.z);
@@ -164,7 +164,7 @@ function monter(hote, etude, opts) {
     '<p class="em1-rg-hab"></p><nav class="em1-rg-chap" aria-label="Chapitres"></nav>' +
     '<div class="em1-rg-imp" role="group" aria-label="Imprimer"><button type="button" data-imprimer="resume">Imprimer le résumé</button><button type="button" data-imprimer="complet">Imprimer le dossier complet</button></div>' +
     '</div><i class="em1-rg-prog" aria-hidden="true"></i></div>' +
-    '<main class="em1-doc"><section class="em1-feuille em1-couv" aria-label="Couverture"></section><div class="em1-integral-hote"></div><div class="em1-chapitres"></div><section class="em1-feuille em1-pied"></section>' + (phirst ? finPhirst() : '') + '</main>' +
+    '<main class="em1-doc"><section class="em1-feuille em1-couv" aria-label="Couverture"></section><div class="em1-chapitres"></div><section class="em1-feuille em1-pied"></section>' + (phirst ? finPhirst() : '') + '</main>' +
     '<div class="em1-voile" hidden></div><aside class="em1-fiche" role="dialog" aria-modal="false" aria-labelledby="em1-fiche-titre" tabindex="-1" hidden></aside>';
   hote.appendChild(R);
   var pageStyle = doc.createElement('style'); pageStyle.setAttribute('data-em1-page', '1'); pageStyle.textContent = '@page{size:A4;margin:12mm}'; doc.head.appendChild(pageStyle);
@@ -186,18 +186,15 @@ function monter(hote, etude, opts) {
   /* ---------- couverture ---------- */
   function renderCouv() {
     var m = E.meta;
-    $('.em1-couv').innerHTML = '<div class="em1-astre" aria-hidden="true"><i class="em1-an em1-a1"></i><i class="em1-an em1-a2"></i><i class="em1-an em1-a3"></i><i class="em1-horizon"></i></div><div class="em1-faisceau" aria-hidden="true"></div>' +
+    $('.em1-couv').innerHTML = '<div class="em1-faisceau" aria-hidden="true"></div>' +
       '<div class="em1-couv-haut"><div class="em1-couv-g">' + (phirst ? tetePhirst() : '') + '<div class="em1-entete"><span><b>Étude de zone</b> · ' + esc(m.nom) + ', ' + esc(m.commune) + '</span><span>Calculée le ' + esc(m.date_calcul_etude) + '</span></div>' +
       '<div class="em1-nom" role="heading" aria-level="1">' + esc(m.nom) + '</div><p class="em1-adresse">' + esc(m.adresse) + (m.intercommunalite ? ' · ' + esc(m.intercommunalite) : '') + '</p>' +
-      (jar ? '<p class="em1-collab">Étude réalisée en collaboration avec Phirst</p>' : '') +
       '<div class="em1-resume">' + E.resume.map(function (p) { return tx(p) ? '<p>' + esc(tx(p)) + '</p>' : ''; }).join('') + '</div></div>' +
       '<div class="em1-couv-d"><div class="em1-carte-cadre"><div class="em1-carte" aria-label="Carte des zones de trajet et des pharmacies voisines"></div></div>' +
       '<div class="legende">' + ZS.map(function (z) { return '<button type="button" class="lz" data-zl="' + z + '" data-sel="' + (z === S.z) + '" style="--c:var(--z' + z + ')"><i></i>' + z + ' min en voiture</button>'; }).join('') +
       '<span class="lz"><i style="--c:var(--marque);border-radius:50%"></i>Pharmacies voisines</span><span class="em1-src">Temps de trajet : IGN Géoplateforme, calculé le ' + esc(m.date_calcul_etude) + ' · Fond de carte : Plan IGN · Pharmacies : ministère de la Santé (FINESS)</span></div></div></div>' +
       '<div class="em1-couv-bas"></div>';
     renderCouvBas();
-    var ih = $('.em1-integral-hote');
-    ih.innerHTML = jar && opts.chezIntegral ? '<section class="em1-feuille em1-integral">' + opts.chezIntegral + '</section>' : '';
   }
   function renderCouvBas() {
     var c = E.zones[S.z].chiffres;
@@ -572,7 +569,6 @@ function monter(hote, etude, opts) {
   /* ---------- démarrage et démontage ---------- */
   haut(); majHab(); renderCouv(); renderChapitres(); afterRender(); initCarte(); dessinerCarte(); suivi();
   win.setTimeout(function () { if (vivant && map) map.invalidateSize(); }, 60);
-  if (typeof opts.surCarte === 'function' && map) { try { opts.surCarte(map, win.L); } catch (e) { console.warn('surCarte', e && e.message); } }
 
   function demonter() {
     if (!vivant) return; vivant = false;
