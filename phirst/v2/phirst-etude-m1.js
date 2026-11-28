@@ -216,7 +216,9 @@ function monter(hote, etude, opts) {
   }
 
   /* ---------- blocs ---------- */
-  var valeurs = function (b) { return (b.valeurs || []).filter(function (v) { return !(tel && v.somme); }); };
+  // 28/11 (choix de Will) : la marge PDA datée de 2014 sort de l'étude, écran et papier. Les études déjà déposées la contiennent encore.
+  var RETIREES = ['pda_marge_2014'];
+  var valeurs = function (b) { return (b.valeurs || []).filter(function (v) { return RETIREES.indexOf(v.id) < 0 && !(tel && v.somme); }); };
   var val = function (b, id) { return (b.valeurs || []).find(function (v) { return v.id === id; }); };
   var LIB = { ehpad_pa: 'EHPAD et résidences pour personnes âgées' };
   var libelle = function (v) { return LIB[v.libelle] || (/^[a-z_]+$/.test(v.libelle) ? v.libelle.replace(/_/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); }) : v.libelle); };
