@@ -337,6 +337,8 @@ body.pe-ouvert #pe .pe-corps{padding:0;overflow:visible}
 .em1 .em1-ch-tete .em1-p-main{padding-top:0}
 .em1 .em1-ch-tete .em1-p-marge{padding-top:0}
 .em1 .em1-bloc{break-inside:avoid}
+/* 29/11 : le bloc EHPAD, raccourci d'une ligne, tenait juste sur une page : Safari le déplaçait entier (demi-page vide, puis « Ce qu'on ne sait pas » seul). */
+.em1 .em1-bloc[data-bloc="pda_volume"]{break-inside:auto}
 .em1 .em1-bloc h3,.em1 .em1-bloc h4{break-after:avoid;page-break-after:avoid}
 .em1 .em1-bloc .em1-p-main{padding-top:10px;padding-bottom:4px}
 .em1 .em1-bloc .em1-p-marge{padding-top:10px;padding-bottom:10px}
