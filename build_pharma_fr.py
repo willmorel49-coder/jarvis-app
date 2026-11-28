@@ -329,6 +329,18 @@ POSITIONS_CORRIGEES = {
     '2126298': (47.22725, -1.56952),  # PHARMACIE DES HAUTS PAVES, 44000 Nantes
     '2125776': (47.24486, -1.5335),  # PHARMACIE DE L ERAUDIERE, 44300 Nantes
     '2041251': (46.97838, -0.20385),  # PHARMACIE DES CAPUCINS, 79100 Thouars
+    # 28/11/2026 — 9 officines posées au point d'une AUTRE pharmacie (son lien carte désignait la fiche d'une voisine) alors que leur
+    # étude de zone ouvre la bonne fiche (preuves : ~/JARVIS/ETUDES-ZONE/enrichie-2026-11-27/I-index-france/jarvis-fin/corrections-index.json,
+    # corrections-lot3.json ; contrôle controle_carte_index.py). Position = point officiel FINESS de la fiche de l'étude.
+    '2203094': (48.97575, 2.03149),   # PHARMACIE DU CENTRE, Chanteloup-les-Vignes (780006011 ; était sur Andrésy)
+    '2012792': (48.9308, 2.28305),    # PHARMACIE DU METRO LES COURTILLES, Asnières (920008315 ; était sur l'autre Pharmacie du Métro)
+    '2281298': (45.76298, 5.00225),   # PHARMACIE DU CENTRE, Meyzieu (690016316 ; était sur Jonage)
+    '2223461': (48.69424, 2.29583),   # PHARMACIE DU CENTRE, Longjumeau (910009851 ; était sur Ballainvilliers)
+    '2039331': (48.50938, 2.6067),    # PHARMACIE DU CENTRE, Dammarie-les-Lys (770006195 ; était sur Centre Ville)
+    '2260875': (43.31944, 5.40055),   # PHARMACIE DE LA MARIE (Penelet), Marseille 13013 (130029887 ; inversée avec 2072782)
+    '2072782': (43.33141, 5.43316),   # PHARMACIE LA MARIE (Veillard), Marseille 13013 (130029952 ; inversée avec 2260875)
+    '2263614': (48.84102, 2.37376),   # PHARMACIE DE BERCY, 30 quai de la Rapée, Paris 12 (750022204 ; était sur la Grande Pharmacie de Bercy)
+    '2064991': (49.77737, 4.69752),   # PHARMACIE DE WARCQ (nom JARVIS « Barbaise »), Warcq (080009186, même téléphone ; était sur Prix-lès-Mézières)
     '2133331': (47.04613, -0.87539),  # PHARMACIE QUILLET CA VAN, 49300 Cholet
 }
 
