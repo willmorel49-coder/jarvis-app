@@ -246,7 +246,7 @@ function monter(hote, etude, opts) {
     h += ligne('Équipe', x.equipe ? equipeTxt(x.equipe) : '');
     if (x.transmission) h += '<div class="em1-val em1-long em1-lphrase"><div class="em1-vl">Transmission</div><div class="em1-vv em1-txt em1-phrase">' + esc(tx(x.transmission.texte)) + '</div></div>';
     h += '</div>';
-    if (x.transmission && (jar || tel)) h += '<p class="em1-notice em1-ecran"><b>À surveiller (JARVIS, non imprimé).</b> ' + esc(tx(x.transmission.interne)) + '</p>';
+    if (x.transmission) h += '<p class="em1-notice em1-ecran"><b>À surveiller (à l\'écran, jamais imprimé).</b> '   /* 28/11 : choix de Will, les trois vues (Yann compris) ; jamais imprimé */ + esc(tx(x.transmission.interne)) + '</p>';
     if (x.perime_dans_l_etude_actuelle) h += '<p class="em1-notice"><b>Attention, exploitant à vérifier.</b> L\'exploitant actuel est ' + esc(tx(x.denomination)) + ' ; les chiffres lus à l\'annuaire sont ceux de l\'ancienne société.</p>';
     if (!cs.length) return h + '<div class="em1-etat"><span><b>Comptes : inconnus.</b> ' + esc(tx(x.comptes_raison) || 'aucun exercice lisible') + '</span></div>';
     var duree = function (i) { if (i + 1 >= cs.length) return 0; var m = Math.round((Date.parse(cs[i].cloture) - Date.parse(cs[i + 1].cloture)) / 864e5 / 30.44); return m > 0 && m < 12 ? m : 0; };
