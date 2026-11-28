@@ -5,6 +5,8 @@
 'use strict';
 var SCRIPT = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
 var VERSION_DONNEES = '2026-11-27'; // dossier daté des fichiers en ligne, lu par les deux apps
+/* Logo officiel de Phirst (phirst.fr, wp-content/uploads/2023/11/Logo-Phirst.svg, relevé le 28/11/2026), pour le thème « phirst » seulement. */
+var LOGO_PHIRST = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGlkPSJDYWxxdWVfMSIgZGF0YS1uYW1lPSJDYWxxdWUgMSIgdmlld0JveD0iMCAwIDk1My42IDMyMy4yNSI+PGRlZnM+PHN0eWxlPiAgICAgIC5jbHMtMSB7ICAgICAgICBmaWxsOiAjMWQxZDFiOyAgICAgICAgc3Ryb2tlLXdpZHRoOiAwcHg7ICAgICAgfSAgICA8L3N0eWxlPjwvZGVmcz48Zz48Zz48cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0zMTkuNzksMTc5Ljk0aC00MC45OGMtMy43MywwLTcuODktMy4xOS03Ljg5LTguMjZzNC4xNi04LjA3LDcuODktOC4wN2gzOS4wMWMyNi43NCwwLDM3LjQ3LTguMDcsMzcuNDctMjUuMzR2LTEzLjUxYzAtMTcuMDgtMTAuMy0yNi4yOC0zNy4yNi0yNi4yOGgtNjMuOTljLTIuODUsMC01LjA0LDEuODgtNS4wNCw0LjMydjEyNy42M2MwLDMuMTktMy4yOSw2Ljc2LTkuNDIsNi43NnMtOS42NC0zLjU3LTkuNjQtNi43NlY5NS44NmMwLTcuODgsNS45Mi0xMy43LDE1LjU2LTEzLjdoNzQuMjljNDEuNDIsMCw1NC43OSwxNS41OCw1NC43OSw0MS4yOXYxNi4xNGMwLDI0LjQtMTMuODEsNDAuMzUtNTQuNzksNDAuMzVaIj48L3BhdGg+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNTU4LjQ0LDEwNy42OGMtNS43LDAtOS42NC0zLjM4LTkuNjQtNi41N3YtMTIuNTdjMC0zLDMuOTQtNi4zOCw5LjY0LTYuMzhzOS42NCwzLjM4LDkuNjQsNi4zOHYxMi41N2MwLDMuMTktMy43Myw2LjU3LTkuNjQsNi41N1pNNTU4LjQ0LDIzNy4xOWMtNS43LDAtOS42NC0zLjM2LTkuNjQtNi43M3YtMTA0LjY0YzAtMy4xOCwzLjk0LTYuNzMsOS42NC02LjczczkuNjQsMy41NSw5LjY0LDYuNzN2MTA0LjY0YzAsMy4zNi0zLjczLDYuNzMtOS42NCw2LjczWiI+PC9wYXRoPjxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTY5Mi4xMiwxMzUuODRoLTI5LjU5Yy0zMC40NiwwLTQzLjM5LDE2Ljg5LTQzLjM5LDI3LjIxdjY3LjM4YzAsMy4zOC0zLjczLDYuNzYtOS44Niw2Ljc2LTUuNywwLTkuMi0zLjM4LTkuMi02Ljc2di0xMDQuNThjMC0zLjE5LDMuNTEtNi43Niw5LjItNi43Niw2LjE0LDAsOS44NiwyLjgyLDkuODYsNi4wMXY4LjNjOS4yLTcuODgsMjMuNDUtMTQuMDgsNDMuMzktMTQuMDhoMjkuNTljMy41MSwwLDcuODksMy4zOCw3Ljg5LDguMDcsMCw1LjA3LTQuMzgsOC40NS03Ljg5LDguNDVaIj48L3BhdGg+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNzkyLjkyLDIzNy4xOWgtMjguMjdjLTQzLjYxLDAtNDcuNTYtMTUuNDctNDkuMzEtMzIuNjd2LS4zOGMwLTMuMDYsMi4xOS03LjA3LDkuMi03LjA3LDIzLjY3LDAtNi4zNiwyNS4yMiw0My42MSwyNS4yMmgyMi4zNWMyOC4wNSwwLDM2LjM4LTQuOTcsMzYuMzgtMTYuNjJ2LTIuNDhjMC0xMi45OS01LjA0LTE5LjY4LTQzLjM5LTE5Ljg3LTQ4Ljg3LS4zOC02My45OS04Ljc5LTYzLjk5LTI4LjQ2di01LjkyYzAtMTguMzQsMTUuNTYtMjkuNjEsNTQuNTctMjkuNjFoMzQuMTljMy41MSwwLDcuNDUsMy4wNiw3LjQ1LDcuNjRzLTMuOTQsNy42NC03LjQ1LDcuNjRoLTMyLjY1Yy0yNi4wOCwwLTM1Ljk0LDQuOTctMzUuOTQsMTUuODZ2My44MmMwLDEwLjg5LDguNzcsMTUuNDcsNTEuMjgsMTYuMDUsNDUuOC41Nyw1Ni4zMiwxMC44OSw1Ni4zMiwzMi40OHY0LjAxYzAsMTcuNzctMTIuNzEsMzAuMzctNTQuMzUsMzAuMzdaIj48L3BhdGg+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNOTQ1LjMyLDEzNi43NWgtNTQuNzl2NjMuMTVjMCwxNC44NCw4LjI4LDIwLjU0LDI3LjM4LDIwLjU0aDI3LjE5YzMuOTEsMCw4LjUxLDMuNjEsOC41MSw4LjU2cy00LjYsOC4xOC04LjUxLDguMThoLTMwLjg3Yy0zMC44MywwLTQzLjk0LTEyLjE3LTQzLjk0LTMzLjg2di0xMTQuMzJjMC0zLjIzLDMuOTEtNi44NSwxMC4xMi02Ljg1czEwLjEyLDMuNjEsMTAuMTIsNi44NXYzMC44Mmg1NC43OWMzLjkxLDAsOC4yOCwzLjQyLDguMjgsOC4zN3MtNC4zNyw4LjU2LTguMjgsOC41NloiPjwvcGF0aD48L2c+PGc+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNDE3LjMxLDExOS4zMnYxMTEuMTFjMCwzLjM4LTMuNzMsNi43Ni05LjY0LDYuNzZzLTkuNjQtMy4zOC05LjY0LTYuNzZWODguOTJjMC0zLjM4LDMuNzMtNi43Niw5LjY0LTYuNzZzOS42NCwzLjM4LDkuNjQsNi43NnYzMC40Ij48L3BhdGg+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNDE3LjMxLDExOS4zMmg0OC42NWMzNS41LDAsNTQuMzUsMTUuNzcsNTQuMzUsNDUuMjN2NjUuODhjMCwzLjE5LTMuOTQsNi43Ni05LjY0LDYuNzZzLTkuNjQtMy41Ny05LjY0LTYuNzZ2LTY0Ljc1YzAtMjAuNDYtMTUuMzktMjkuOTgtMzcuMy0yOS45OGwtOC4wNS0uMDVoLTM4LjM2Ij48L3BhdGg+PC9nPjwvZz48Zz48cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0yMDQuMjUsMzIuMjhMMTQwLjYyLjI5Yy0uNzgtLjM5LTEuNjktLjM5LTIuNDcsMGwtNjMuNTMsMzEuOTljLTIuMDIsMS4wMi0yLjAxLDMuOSwwLDQuOTFsNjMuNTMsMzEuNjljLjc3LjM4LDEuNjguMzgsMi40NSwwbDYzLjY0LTMxLjY5YzIuMDItMS4wMSwyLjAzLTMuODksMC00LjkxWiI+PC9wYXRoPjxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTEzNS40LDE0MC4zNWwtNjQuMTctMzIuNDdjLS45Mi0uNDctMS41MS0xLjQxLTEuNTEtMi40NXYtNjMuMzdjMC0yLjA0LDIuMTUtMy4zNywzLjk3LTIuNDZsNjQuMTcsMzJjLjkzLjQ2LDEuNTIsMS40MiwxLjUyLDIuNDZ2NjMuODNjMCwyLjA1LTIuMTYsMy4zNy0zLjk5LDIuNDVaIj48L3BhdGg+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMTM0LjU0LDE0Mi42OWwtNjMuNjQtMzEuOTljLS43OC0uMzktMS42OS0uMzktMi40NywwbC02My41MywzMS45OWMtMi4wMiwxLjAyLTIuMDEsMy45LDAsNC45MWw2My41MywzMS42OWMuNzcuMzgsMS42OC4zOCwyLjQ1LDBsNjMuNjQtMzEuNjljMi4wMi0xLjAxLDIuMDMtMy44OSwwLTQuOTFaIj48L3BhdGg+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNjUuNjgsMjUwLjc2TDEuNTEsMjE4LjI5Yy0uOTItLjQ3LTEuNTEtMS40MS0xLjUxLTIuNDV2LTYzLjM3YzAtMi4wNCwyLjE1LTMuMzcsMy45Ny0yLjQ2bDY0LjE3LDMyYy45My40NiwxLjUyLDEuNDIsMS41MiwyLjQ2djYzLjgzYzAsMi4wNS0yLjE2LDMuMzctMy45OSwyLjQ1WiI+PC9wYXRoPjxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTEzNS4zNCwyMjIuNmwtNjQuMTcsMzIuMzFjLS45My40Ny0xLjUxLDEuNDItMS41MSwyLjQ2djMwLjcxYzAsMSwuNTQsMS45MiwxLjQxLDIuNGw2NC4xNywzMi40NGMxLjgzLDEuMDEsNC4wNy0uMzEsNC4wNy0yLjR2LTk1LjQ2YzAtMi4wNC0yLjE1LTMuMzctMy45OC0yLjQ1WiI+PC9wYXRoPjwvZz48L3N2Zz4=';
 
 /* ================= purs (aussi pour node) ================= */
 /* Remet chaque ligne de « sommes » à sa place : mêmes règles que decouper.recoller (tri : longueur du chemin, puis position). */
@@ -69,7 +71,13 @@ function monter(hote, etude, opts) {
   var S = { z: '10', nbV: 8, fiche: null, ancre: null, last: {} };
   var vivant = true, charts = [], figs = [], io = null, map = null, calques = {}, voisinesLayer = null, pin = null, lienSim = null, vmarks = {}, ecout = [];
   var tel = vue === 'telepro', jar = vue === 'jarvis';
+  /* Thème « phirst » (28/11/2026, choix de Will « 2c · Toute l'étude en Phirst ») : vues yann et telepro seulement, jamais JARVIS.
+     opts.marque = phirst_marque_publique() lue par l'app ({ marque, interlocuteur, tel, mail }) : aucune coordonnée écrite ici. */
+  var phirst = !jar && opts.theme === 'phirst';
+  var MQ = opts.marque && typeof opts.marque === 'object' ? opts.marque : {};
+  var mq = function (k) { return String(MQ[k] == null ? '' : MQ[k]).trim(); };
   var R = doc.createElement('div'); R.className = 'em1'; R.setAttribute('data-vue', vue); R.setAttribute('data-zone', S.z);
+  if (phirst) R.setAttribute('data-theme', 'phirst');
   var defile = opts.defile || doc.scrollingElement || doc.documentElement;
   var defileEstPage = defile === doc.scrollingElement || defile === doc.documentElement;
   var reduit = win.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -131,6 +139,24 @@ function monter(hote, etude, opts) {
   var cv = function (n) { return win.getComputedStyle(R).getPropertyValue(n).trim(); };
   var mix = function (hex, t) { var h = hex.replace('#', ''), c = [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); }); return '#' + c.map(function (v) { return Math.round(v + (255 - v) * t).toString(16).padStart(2, '0'); }).join(''); };
 
+  /* ---------- marque Phirst (thème « phirst » seulement) ---------- */
+  var insec = function (s) { return esc(s).replace(/ /g, NBSP); };
+  var logoPhirst = function () { return '<img class="em1-ph-logo" src="' + LOGO_PHIRST + '" alt="' + esc(mq('marque') || 'Phirst') + '">'; };
+  function tetePhirst() {   // en tête de couverture : logo · « Étude offerte par » · interlocuteur · téléphone, filet noir dessous
+    var qui = mq('interlocuteur'), t = mq('tel');
+    return '<div class="em1-ph-tete">' + logoPhirst() + (qui ? '<div class="em1-ph-off"><span class="em1-ph-tag">Étude offerte par</span><b>' + insec(qui) + '</b>' +
+      (t ? '<span class="em1-ph-tel">' + insec(t) + '</span>' : '') + '</div>' : '') + '</div>';
+  }
+  function finPhirst() {    // dernière page : la marque, la phrase du site, les coordonnées lues dans le réglage
+    var nom = mq('marque') || 'Phirst';
+    var co = [mq('interlocuteur') && '<b>' + insec(mq('interlocuteur')) + '</b>', mq('tel') && insec(mq('tel')), mq('mail') && esc(mq('mail'))].filter(Boolean);
+    co = co.length ? '<p>' + co.join('<br>') + '</p>' : '';
+    return '<section class="em1-feuille em1-ph-fin" aria-label="' + esc(nom) + '"><div><span class="em1-ph-tag">L’avenir avec ' + esc(nom) + '</span>' +
+      '<p class="em1-ph-fin-t">Cette étude vous est offerte par ' + esc(nom) + '.</p>' +
+      '<p class="em1-ph-fin-p">Agencement, automatisation, formation' + NBSP + ': construire un avenir durable pour votre pharmacie.</p></div>' +
+      '<div class="em1-ph-fin-d">' + logoPhirst() + co + '<span class="em1-ph-btn">Nous consulter</span></div></section>';
+  }
+
   /* ---------- squelette ---------- */
   R.innerHTML = '<div class="em1-reglette"><div class="em1-rg-in">' +
     '<div class="em1-rg-zone"><span class="em1-rg-lib">Zone de trajet en voiture</span><div class="em1-seg" role="group" aria-label="Zone de trajet"><i class="em1-thumb" aria-hidden="true"></i>' +
@@ -138,7 +164,7 @@ function monter(hote, etude, opts) {
     '<p class="em1-rg-hab"></p><nav class="em1-rg-chap" aria-label="Chapitres"></nav>' +
     '<div class="em1-rg-imp" role="group" aria-label="Imprimer"><button type="button" data-imprimer="resume">Imprimer le résumé</button><button type="button" data-imprimer="complet">Imprimer le dossier complet</button></div>' +
     '</div><i class="em1-rg-prog" aria-hidden="true"></i></div>' +
-    '<main class="em1-doc"><section class="em1-feuille em1-couv" aria-label="Couverture"></section><div class="em1-integral-hote"></div><div class="em1-chapitres"></div><section class="em1-feuille em1-pied"></section></main>' +
+    '<main class="em1-doc"><section class="em1-feuille em1-couv" aria-label="Couverture"></section><div class="em1-integral-hote"></div><div class="em1-chapitres"></div><section class="em1-feuille em1-pied"></section>' + (phirst ? finPhirst() : '') + '</main>' +
     '<div class="em1-voile" hidden></div><aside class="em1-fiche" role="dialog" aria-modal="false" aria-labelledby="em1-fiche-titre" tabindex="-1" hidden></aside>';
   hote.appendChild(R);
   var pageStyle = doc.createElement('style'); pageStyle.setAttribute('data-em1-page', '1'); pageStyle.textContent = '@page{size:A4;margin:12mm}'; doc.head.appendChild(pageStyle);
@@ -151,8 +177,9 @@ function monter(hote, etude, opts) {
   }
   function majHab() {
     var h = E.zones[S.z].chiffres.habitants, el = $('.em1-rg-hab');
-    el.innerHTML = '<b>' + cnt(h, '', 'rg-hab') + '</b><span>habitants à moins de ' + S.z + NBSP + 'min</span>';
-    if (win.matchMedia('(max-width:640px)').matches) $('b', el).insertAdjacentHTML('beforeend', '<small>habitants à moins de ' + S.z + NBSP + 'min</small>');
+    // le petit libellé est TOUJOURS écrit ; seule la règle @media (max-width:640px) l'affiche (28/11 : écrit au rendu sous 640 px seulement,
+    // il restait collé au chiffre quand la fenêtre s'élargissait ensuite, iPhone tourné à l'horizontale)
+    el.innerHTML = '<b>' + cnt(h, '', 'rg-hab') + '<small>habitants à moins de ' + S.z + NBSP + 'min</small></b><span>habitants à moins de ' + S.z + NBSP + 'min</span>';
   }
   $('.em1-rg-chap').innerHTML = E.reponses.map(function (r, i) { return '<a href="#c-' + esc(r.id) + '" data-i="' + i + '" title="' + esc(r.titre) + '">' + (i + 1) + '</a>'; }).join('');
 
@@ -160,7 +187,7 @@ function monter(hote, etude, opts) {
   function renderCouv() {
     var m = E.meta;
     $('.em1-couv').innerHTML = '<div class="em1-astre" aria-hidden="true"><i class="em1-an em1-a1"></i><i class="em1-an em1-a2"></i><i class="em1-an em1-a3"></i><i class="em1-horizon"></i></div><div class="em1-faisceau" aria-hidden="true"></div>' +
-      '<div class="em1-couv-haut"><div class="em1-couv-g"><div class="em1-entete"><span><b>Étude de zone</b> · ' + esc(m.nom) + ', ' + esc(m.commune) + '</span><span>Calculée le ' + esc(m.date_calcul_etude) + '</span></div>' +
+      '<div class="em1-couv-haut"><div class="em1-couv-g">' + (phirst ? tetePhirst() : '') + '<div class="em1-entete"><span><b>Étude de zone</b> · ' + esc(m.nom) + ', ' + esc(m.commune) + '</span><span>Calculée le ' + esc(m.date_calcul_etude) + '</span></div>' +
       '<div class="em1-nom" role="heading" aria-level="1">' + esc(m.nom) + '</div><p class="em1-adresse">' + esc(m.adresse) + (m.intercommunalite ? ' · ' + esc(m.intercommunalite) : '') + '</p>' +
       (jar ? '<p class="em1-collab">Étude réalisée en collaboration avec Phirst</p>' : '') +
       '<div class="em1-resume">' + E.resume.map(function (p) { return tx(p) ? '<p>' + esc(tx(p)) + '</p>' : ''; }).join('') + '</div></div>' +
