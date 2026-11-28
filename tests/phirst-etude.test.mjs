@@ -246,6 +246,35 @@ describe('branchement dans l’app', () => {
   })
 })
 
+// 28/11/2026 : un lien COUPÉ (finess = '', la colonne refuse null) gardait son bouton et menait à « n'a pas pu être lue… Réessayer ».
+// Le vrai module tourne ici avec un faux client qui applique les filtres comme la base (in, neq, limit).
+describe('lien coupé (finess vide) : pas de bouton, pas de fausse panne', () => {
+  const vm = req('node:vm')
+  const lignes = [{ cle: 'toutes|essai coupee|essaiville', finess: '', donnees: {}, calcule_le: '2026-11-28T00:00:00Z' },
+    { cle: 'toutes|essai juste|essaiville', finess: '140000001', donnees: {}, calcule_le: '2026-11-28T00:00:00Z' }]
+  function module(code) {
+    const client = { from: () => { const f = []; const q = { select: () => q, in: (c, v) => (f.push((l) => v.includes(l[c])), q), neq: (c, v) => (f.push((l) => l[c] !== v), q),
+      eq: (c, v) => (f.push((l) => l[c] === v), q), limit: (n) => Promise.resolve({ data: lignes.filter((l) => f.every((t) => t(l))).slice(0, n), error: null }) }; return q } }
+    const window = { PHIRST_ETUDE_PUR: {}, V2: { sb: () => client }, addEventListener: () => {} }
+    vm.runInNewContext(code, { window })
+    return window.PHIRST_ETUDE
+  }
+  test('verifier() : coupée → « non » (pas de bouton), juste → « oui », la coupée placée devant n’efface pas la juste', async () => {
+    const P = module(src)
+    assert.equal(await P.verifier(['toutes|essai coupee|essaiville']), 'non')
+    assert.equal(await P.verifier(['toutes|essai juste|essaiville']), 'oui')
+    assert.equal(await P.verifier(['toutes|essai coupee|essaiville', 'toutes|essai juste|essaiville']), 'oui')
+  })
+  test('contre-épreuve : sans le filtre, la coupée donnait « oui » (le test voit bien le défaut)', async () => {
+    assert.equal(await module(src.replace(/\.neq\('finess', ''\)/g, '')).verifier(['toutes|essai coupee|essaiville']), 'oui')
+  })
+  test('les trois lectures de phirst_etudes écartent le finess vide', () => {
+    const lect = [...src.matchAll(/from\('phirst_etudes'\)[^;]*/g)].map((m) => m[0])
+    assert.equal(lect.length, 3)
+    assert.ok(lect.every((l) => /\.in\('cle', [a-z]+\)\.neq\('finess', ''\)\.limit\(1\)/.test(l)), lect.join('\n'))
+  })
+})
+
 // Défaut vu le 25/11/2026 : au téléphone (carte de 350 px), « Pharmacie du Long Cours » partait à droite du point et le bord de la carte la coupait.
 describe('étiquette du nom sur la carte : toujours dans la carte', () => {
   const dedans = (x, W, w) => { const r = E.placeNom(x, W, w), larg = r.max || w; return r.cote === 'd' ? x + 17 + larg <= W : x - 17 - larg >= 0 }
