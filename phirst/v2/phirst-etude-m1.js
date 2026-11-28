@@ -175,7 +175,7 @@ function monter(hote, etude, opts) {
   function renderCouvBas() {
     var c = E.zones[S.z].chiffres;
     var hp = c.pharmacies_finess ? Math.round(c.habitants / c.pharmacies_finess) : null;
-    var cles = [[c.habitants, 'hab', 'habitants à moins de ' + S.z + ' minutes', 'INSEE, Filosofi · 2021'], [c.pharmacies_finess, 'pharmacies', 'pharmacies à moins de ' + S.z + ' minutes, celle-ci comprise', 'ministère de la Santé, FINESS'], [hp, 'hab', 'habitants par pharmacie dans cette zone', 'calcul : habitants divisés par pharmacies']];
+    var cles = [[c.habitants, 'hab', 'habitants à moins de ' + S.z + ' minutes', 'INSEE, population légale 2023 (carrés Filosofi 2021)'], [c.pharmacies_finess, 'pharmacies', 'pharmacies à moins de ' + S.z + ' minutes, celle-ci comprise', 'ministère de la Santé, FINESS'], [hp, 'hab', 'habitants par pharmacie dans cette zone', 'calcul : habitants divisés par pharmacies']];
     var ind = E.reperes.indicateurs.filter(function (i) { var m = /_(5|10|15)$/.exec(i.cle); return !m || m[1] === S.z; });
     var cl = E.reperes.classe;
     $('.em1-couv-bas').innerHTML = '<div class="em1-cles">' + cles.map(function (x, i) { return '<div class="em1-cle"><span class="em1-v">' + (x[0] == null ? 'inconnu' : cnt(x[0], '', 'cle' + i)) + '</span><span><span class="em1-l">' + esc(x[2]) + '</span><span class="em1-src">' + esc(x[3]) + '</span></span></div>'; }).join('') + '</div>' +
