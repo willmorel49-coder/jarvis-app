@@ -15,11 +15,13 @@
   function estTelepro() { return window.PHIRST_ROLE ? window.PHIRST_ROLE.estTelepro().then(null, function () { return true; }) : Promise.resolve(false); }
 
   /* ── 1. Y a-t-il une étude pour cette pharmacie ? (légère : ni contours ni pharmacies) ──
-     'oui' · 'non' (0 ligne, ou table pas encore posée) · 'erreur' (la lecture a échoué : on ne conclut RIEN). */
+     'oui' · 'non' (0 ligne, ou table pas encore posée) · 'erreur' (la lecture a échoué : on ne conclut RIEN).
+     Un lien COUPÉ (finess = '', 28/11/2026 : la colonne refuse null) n'est pas une étude : les trois lectures l'écartent (.neq('finess', '')),
+     sinon le bouton paraît et mène à « n'a pas pu être lue », une absence présentée comme une panne. */
   function verifier(cles) {
     var b = sb(), l = (cles || []).filter(Boolean);
     if (!b || !l.length) return Promise.resolve('non');
-    return Promise.resolve(b.from('phirst_etudes').select('cle,calcule_le').in('cle', l).limit(1)).then(function (r) {
+    return Promise.resolve(b.from('phirst_etudes').select('cle,calcule_le').in('cle', l).neq('finess', '').limit(1)).then(function (r) {
       if (!r) return 'erreur';
       if (r.error) return manque(r.error) ? 'non' : 'erreur';
       return (r.data || []).length ? 'oui' : 'non';
@@ -29,7 +31,7 @@
   /* ── 2. Lire l'étude (+ les sommes pour un membre) ── */
   function lire(cles) {
     var b = sb(); if (!b) return Promise.resolve({ etat: 'erreur' });
-    return Promise.all([estTelepro(), Promise.resolve(b.from('phirst_etudes').select('cle,donnees,calcule_le').in('cle', cles).limit(1))]).then(function (r) {
+    return Promise.all([estTelepro(), Promise.resolve(b.from('phirst_etudes').select('cle,donnees,calcule_le').in('cle', cles).neq('finess', '').limit(1))]).then(function (r) {
       var tel = r[0], res = r[1];
       if (!res || res.error) return { etat: res && manque(res.error) ? 'absente' : 'erreur' };
       var ligne = (res.data || [])[0];
@@ -107,7 +109,7 @@
       var M = window.ETUDE_M1; if (!m1 || !M || !M.VERSION_DONNEES) return null;
       // la marque (logo, « Étude offerte par », coordonnées) : lue dans le réglage phirst_marque, jamais écrite ici ; une lecture ratée = null
       var marque = Promise.resolve(b.rpc('phirst_marque_publique')).then(function (x) { return x && !x.error && x.data && typeof x.data === 'object' ? x.data : null; }, function () { return null; });
-      return Promise.all([estTelepro(), Promise.resolve(b.from('phirst_etudes').select('cle,finess').in('cle', cles).limit(1)), marque]).then(function (r) {
+      return Promise.all([estTelepro(), Promise.resolve(b.from('phirst_etudes').select('cle,finess').in('cle', cles).neq('finess', '').limit(1)), marque]).then(function (r) {
         var sansSommes = r[0] || S.yann === false, l = r[1] && !r[1].error && (r[1].data || [])[0], f = l ? String(l.finess || '') : '', mq = r[2];
         if (!/^[0-9][0-9AB][0-9]{7}$/.test(f)) return null;
         function lireGz(dossier) {
