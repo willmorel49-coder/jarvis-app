@@ -22,9 +22,9 @@ describe('contrat : ce que les deux apps appellent', () => {
     assert.match(js, /window\.ETUDE_M1 = API/)
     assert.match(js, /document\.currentScript/)
   })
-  test('monter rend demonter et imprimer ; imprimer pose data-impression puis imprime', () => {
+  test('monter rend demonter et imprimer ; imprimer lance l’impression sans aucun mode', () => {
     assert.match(js, /return \{ demonter: demonter, imprimer: imprimer \}/)
-    assert.match(js, /setAttribute\('data-impression', mode === 'resume' \? 'resume' : 'complet'\); win\.print\(\)/)
+    assert.match(js, /function imprimer\(\) \{ win\.print\(\); \}/)
     assert.match(js, /addEventListener\('change', surMq\)/); assert.match(js, /removeEventListener\('change', surMq\)/)
   })
   test('une seule étude : plus de vue jarvis, plus de partie ajoutée par JARVIS ; JARVIS demande le thème Phirst', () => {
@@ -77,7 +77,7 @@ describe('portée : rien ne déborde de la racine .em1', () => {
     for (const i of idsJs) assert.ok(i.startsWith('em1-'), i)
   })
   test('chaque règle du CSS commence par .em1 (ou par les rares sélecteurs globaux d’impression)', () => {
-    const hors = css.split('\n').filter((l) => /^[.\w\[#*]/.test(l) && !/^(\.em1|html\[data-impression|body\.pe-ouvert|html,)/.test(l) && !l.startsWith('@'))
+    const hors = css.split('\n').filter((l) => /^[.\w\[#*]/.test(l) && !/^(\.em1|body\.pe-ouvert|html,)/.test(l) && !l.startsWith('@'))
     assert.deepEqual(hors, [])
   })
   test('toute classe écrite dans le gabarit JS a une règle dans le CSS (le préfixage n’en oublie aucune)', () => {
@@ -161,9 +161,9 @@ describe('garde-fous de la vue téléprospectrice, dans le code', () => {
 })
 
 describe('impression', () => {
-  test('deux boutons dans la réglette, et les modes dans le CSS', () => {
-    assert.match(js, /data-imprimer="resume">Imprimer le résumé</); assert.match(js, /data-imprimer="complet">Imprimer le dossier complet</)
-    assert.match(css, /html\[data-impression=resume\] \.em1 \.em1-bloc/)
+  test('un seul bouton d’impression, et rien qui puisse raccourcir l’étude imprimée', () => {
+    assert.equal((js.match(/data-imprimer=/g) || []).length, 1); assert.match(js, /data-imprimer="complet">Imprimer le dossier complet</)
+    assert.ok(!/Imprimer le résumé|data-impression/.test(js + css), 'le résumé imprimé ne doit pas revenir (choix de Will, 29/11)')
     assert.match(css, /body\.pe-ouvert>\*:not\(#pe\)\{display:none!important\}/)
     assert.match(css, /\.em1-carte-cadre::after\{display:none\}/)
   })
