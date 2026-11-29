@@ -31,6 +31,39 @@ function degonfler(buf) {
   return new Response(flux).text().then(function (t) { return JSON.parse(t); });
 }
 
+/* Réécritures d'affichage (29/11/2026) : l'étude est lue par le pharmacien, pas par notre équipe. Appliquées à TOUT texte venu des données (via tx).
+   Fonction pure : le même texte donne le même résultat, sans lire la vue. Un morceau d'origine est remplacé où qu'il soit dans la phrase. */
+var REECRITURES = [["D'où viennent réellement ses clients et ce qu'ils achètent : son logiciel le sait, pas nos sources publiques.", "D'où viennent réellement vos clients et ce qu'ils achètent : votre logiciel le sait, les sources publiques non."], ["Ce que ses clients achètent réellement et d'où ils viennent : son logiciel le sait, pas les sources publiques.", "Ce que vos clients achètent réellement et d'où ils viennent : votre logiciel le sait, les sources publiques non."], ["Ne pas le présenter comme une prévision.", "Ce n'est pas une prévision."], [": à ne pas présenter comme une prévision", ": ce n'est pas une prévision"], [" : la liste nominative des lieux est dans « lieux ».", "."], ["Le niveau de la commune n'a pas été relu dans l'arrêté de l'ARS : à recouper sur une commune avant d'écrire à un client.", "Le niveau de votre commune n'a pas été relu dans l'arrêté de l'ARS : à vérifier avant toute décision."], ["population de nos fichiers (geo.api.gouv.fr)", "population issue de geo.api.gouv.fr"], ["Son nombre de boîtes par jour, son plan de locaux, et s'il a déjà un robot", "Votre nombre de boîtes par jour, le plan de vos locaux, et si vous avez déjà un robot"], [" Questions à poser au pharmacien.", ""], ["La surface réellement disponible chez ce pharmacien.", "La surface réellement disponible dans votre officine."], ["société lue par l'étude actuelle : elle N'EXPLOITE PLUS cette officine", "société connue : elle n'exploite plus cette officine"], ["BODACC None", "BODACC"], ["Nous ne connaissons pas l'effectif de l'exploitant actuel : à demander au pharmacien (taille de l'équipe) et à confirmer avec son chiffre d'affaires.", "Nous ne connaissons pas votre effectif : à préciser avec la taille de votre équipe et votre chiffre d'affaires."], ["« absente du parc connu » ne veut PAS dire « sans robot » : question à poser au pharmacien", "« Absente du parc connu » ne veut pas dire « sans robot »."], ["signal : l'étude lit alors l'ANCIEN exploitant", "les informations de société sont alors celles de l'ancien exploitant"], ["mais l'étude de base ne rattache aucune pharmacie à la ville (FINESS code les arrondissements) : le calcul ferait croire à 0 pharmacie existante", "et nos données, rangées par arrondissement, ne permettent pas encore de le calculer ici"], ["population 2015 ou 2023 absente de l'étude (commune non découpée par l'INSEE dans nos fichiers, ex. Paris/Lyon/Marseille)", "population 2015 ou 2023 non disponible pour cette commune"], ["calcul D du", "calcul du"], ["La population du quartier : fichier ANCT à part, non lu.", "La population du quartier n'est pas reprise dans cette étude."], ["dont société lue périmée à l'annuaire", "dont société non à jour à l'annuaire"]];
+function reecrire(s) {
+  s = String(s == null ? '' : s);
+  REECRITURES.forEach(function (r) { if (s.indexOf(r[0]) >= 0) s = s.split(r[0]).join(r[1]); });
+  return s.replace(/\s*\(né en [^)]*\)/g, '');   // aucun âge ni année de naissance imprimés
+}
+/* Sociétés à nombreux établissements (nb_etablissements >= 20 dans l'annuaire, croisées avec exploitant.siren des études, 29/11/2026) :
+   leurs comptes sont ceux d'un réseau (audioprothèse, mutuelle), pas ceux de l'officine. Aucun nom, dirigeant, effectif ni chiffre n'est présenté. */
+var GROS_SIREN = ["513750042", "423228915", "308895770", "318083110", "753300904", "450791520", "775567761", "441543030"];
+var MSG_GROS = "La société rattachée à cette adresse dans les fichiers publics compte de nombreux établissements : son nom, son effectif et ses comptes ne sont pas repris.";
+/* Verdict des études sans chiffre d'affaires ni effectif (code a_demander), repris tel quel d'une étude réelle (identique dans les 4 014 études de ce code). */
+var VERDICT_A_DEMANDER = {"verdict": {"code": "a_demander", "texte": "Nous ne connaissons pas l'effectif de l'exploitant actuel : à demander au pharmacien (taille de l'équipe) et à confirmer avec son chiffre d'affaires.", "regle": "CA non publié (65 % des sociétés) : verdict sur l'effectif seul, écrit « à confirmer avec votre chiffre d'affaires ».", "citations": [{"texte": "« à partir de 4 personnes dans l'équipe et pour les officines de plus d'1 million d'euros de CA annuel, la proportion de robots correspond à près de 50 % des équipements totaux » ; les officines de moins d'1 million de CA « étaient très peu concernées par ces solutions » (p. 70).", "source": "Labart 2022", "page": 72, "source_id": "labart"}], "complements": [{"texte": "Le retour sur investissement se mesure en général au bout de 24 à 36 mois d'utilisation ; la rentabilité est plus grande si l'installation a augmenté la surface de vente.", "citation": "« Généralement, le retour sur investissement se mesure au bout de 24 à 36 mois d'utilisation. La rentabilité d'un appareil est plus grande si son installation a engendré une augmentation de la surface de vente. »", "source": "Houot 2020", "page": 57, "source_id": "houot"}, {"texte": "Pour un gain significatif au back-office, il faut que l'automatisation représente au moins 80 % des médicaments référencés.", "citation": "« il faut que l'automatisation représente au moins 80 % des médicaments référencés pour avoir un gain significatif au niveau du back office »", "source": "Houot 2020", "page": 58, "source_id": "houot"}, {"texte": "La place regagnée va au back-office (48,8 % des répondants) et à l'espace de vente (43,4 %) : 71,8 % disent que la machine a fait gagner de l'espace.", "source": "Labart 2022", "page": 81, "source_id": "labart"}, {"texte": "Avez-vous déjà un robot ? « Absente du parc connu » ne veut PAS dire « sans robot » : le parc connu compte 1 744 installations, tirées surtout des listes de références publiées par des fabricants (74 % viennent d'une seule liste), alors que près d'une officine sur cinq serait équipée d'un robot de dispensation (Observatoire Fiducial, 500 pharmacies, résultats 2024) ; il n'existe pas de comptage officiel.", "source": "Observatoire Fiducial des pharmaciens, résultats 2024 (Le Moniteur des pharmacies, 2025) ; parc de robots connu", "source_id": "robots_part", "question_au_pharmacien": true}], "sans_somme": true, "ca_utilise": null}, "verdict_telepro": {"code": "a_demander", "texte": "Nous ne connaissons pas l'effectif de l'exploitant actuel : à demander au pharmacien (taille de l'équipe) et à confirmer avec son chiffre d'affaires.", "regle": "Effectif INSEE de l'établissement seul : 6 salariés ou plus = taille des officines équipées ; 3 à 5 salariés = limite ; moins = en dessous ; inconnu = à demander. Toujours « à confirmer avec votre chiffre d'affaires ».", "citations": [{"texte": "Dans les équipes d'au moins 4 personnes, près d'une machine sur deux est un robot (Labart 2022, p. 72, avec une condition de chiffre d'affaires à confirmer).", "source": "Labart 2022", "page": 72, "source_id": "labart"}], "complements": [{"texte": "Le retour sur investissement se mesure en général au bout de 24 à 36 mois d'utilisation ; la rentabilité est plus grande si l'installation a augmenté la surface de vente.", "citation": "« Généralement, le retour sur investissement se mesure au bout de 24 à 36 mois d'utilisation. La rentabilité d'un appareil est plus grande si son installation a engendré une augmentation de la surface de vente. »", "source": "Houot 2020", "page": 57, "source_id": "houot"}, {"texte": "Pour un gain significatif au back-office, il faut que l'automatisation représente au moins 80 % des médicaments référencés.", "citation": "« il faut que l'automatisation représente au moins 80 % des médicaments référencés pour avoir un gain significatif au niveau du back office »", "source": "Houot 2020", "page": 58, "source_id": "houot"}, {"texte": "La place regagnée va au back-office (48,8 % des répondants) et à l'espace de vente (43,4 %) : 71,8 % disent que la machine a fait gagner de l'espace.", "source": "Labart 2022", "page": 81, "source_id": "labart"}, {"texte": "Avez-vous déjà un robot ? « Absente du parc connu » ne veut PAS dire « sans robot » : le parc connu compte 1 744 installations, tirées surtout des listes de références publiées par des fabricants (74 % viennent d'une seule liste), alors que près d'une officine sur cinq serait équipée d'un robot de dispensation (Observatoire Fiducial, 500 pharmacies, résultats 2024) ; il n'existe pas de comptage officiel.", "source": "Observatoire Fiducial des pharmaciens, résultats 2024 (Le Moniteur des pharmacies, 2025) ; parc de robots connu", "source_id": "robots_part", "question_au_pharmacien": true}], "sans_somme": true}};
+function masquerGros(etude) {
+  var x = etude && etude.exploitant;
+  if (!x || GROS_SIREN.indexOf(String(x.siren)) < 0) return etude;
+  var e = JSON.parse(JSON.stringify(etude)), cl = function (o) { return JSON.parse(JSON.stringify(o)); };
+  e.exploitant = { nombreux_etablissements: true, perime_dans_l_etude_actuelle: false, equipe: x.equipe || null, dirigeants: [], comptes: [], comptes_raison: MSG_GROS };
+  (e.reponses || []).forEach(function (r) {
+    (r.blocs || []).forEach(function (b) {
+      var ids = b.id === 'robot_profil' ? ['ca_publie', 'effectif'] : b.id === 'capacite_investir' ? null : [];
+      if (b.id === 'robot_profil') { r.verdict = cl(VERDICT_A_DEMANDER.verdict); if (r.verdict_telepro) r.verdict_telepro = cl(VERDICT_A_DEMANDER.verdict_telepro); }
+      (b.valeurs || []).forEach(function (v) {
+        if (ids && ids.indexOf(v.id) < 0) return;
+        v.valeur = null; v.raison = v.id === 'ca_publie' || v.id === 'exercices' ? MSG_GROS : null;   // la phrase une fois par bloc, pas sous chaque ligne
+        v.source = ''; v.url = null; delete v.note; delete v.cloture; delete v.detail_dans; delete v.somme;
+      });
+    });
+  });
+  return e;
+}
+
 /* ================= chargement des ressources (navigateur) ================= */
 var attente = null, pretOk = null;
 function dossier() { return SCRIPT ? SCRIPT.replace(/[?#].*$/, '').replace(/[^/]*$/, '') : ''; }
@@ -67,7 +100,7 @@ function monter(hote, etude, opts) {
   opts = opts || {};
   var doc = hote.ownerDocument, win = doc.defaultView;
   var vue = opts.vue === 'telepro' ? 'telepro' : 'yann';
-  var E = etude, ZS = ['5', '10', '15'];
+  var E = masquerGros(etude), ZS = ['5', '10', '15'];
   var S = { z: '10', nbV: 8, fiche: null, ancre: null, last: {} };
   var vivant = true, charts = [], figs = [], io = null, map = null, calques = {}, voisinesLayer = null, pin = null, lienSim = null, vmarks = {}, ecout = [];
   var tel = vue === 'telepro';
@@ -126,7 +159,7 @@ function monter(hote, etude, opts) {
     if (s == null) return ''; s = String(s).trim();
     if (!s || s === 'null' || s === 'undefined') return '';
     if (tel && RE_REEL.test(s)) return '';
-    return s.replace(/\s*\(c'est une somme[^)]*\)/, '');
+    return reecrire(s.replace(/\s*\(c'est une somme[^)]*\)/, ''));
   };
   var PETITS = /^(de|du|des|la|le|les|l|d|et|en|sur|sous|aux|au|a)$/i;
   var tc = function (s) { s = String(s || ''); if (/[a-zàéèê]/.test(s)) return s; return s.toLowerCase().replace(/\p{L}+/gu, function (w, i) { return /^(sarl|selarl|selas|sas|eurl|scp)$/i.test(w) ? w.toUpperCase() : PETITS.test(w) && i ? w : w.charAt(0).toUpperCase() + w.slice(1); }); };
@@ -228,7 +261,7 @@ function monter(hote, etude, opts) {
   function rowHTML(v, b) {
     var lib = esc(tx(libelle(v)));
     if (v.par_zone) lib = avecZone(lib);
-    if (v.id === 'parc_connu') return '<div class="em1-val em1-question"><div class="em1-vl"><b>Question au pharmacien :</b> avez-vous déjà un robot de dispensation ?<small>« Absente du parc connu » ne veut pas dire « sans robot » : le parc connu est incomplet.</small></div></div>';
+    if (v.id === 'parc_connu') return '<div class="em1-val em1-question"><div class="em1-vl"><b>Avez-vous déjà un robot de dispensation ?</b><small>« Absente du parc connu » ne veut pas dire « sans robot » : le parc connu est incomplet.</small></div></div>';
     if (v.id === 'sief_detail') return '';
     if (v.par_rayon) return '';
     if (v.par_zone && v.par_zone[S.z] && typeof v.par_zone[S.z] === 'object') return '<div class="em1-val"><div class="em1-vl">' + lib + '</div><div class="em1-vv em1-txt">' + Object.entries(v.par_zone[S.z]).map(function (kp) { return esc(ZONAGE(kp[0])) + ' : ' + nb(kp[1] * 100, 0) + NBSP + '%'; }).join(', ') + '</div></div>';
@@ -265,6 +298,7 @@ function monter(hote, etude, opts) {
     var x = E.exploitant, cs = x.comptes || [];
     var h = '<h3>Votre exploitant actuel</h3><div class="em1-vals">';
     var ligne = function (l, v) { return v ? '<div class="em1-val"><div class="em1-vl">' + esc(l) + '</div><div class="em1-vv em1-txt">' + esc(v) + '</div></div>' : ''; };
+    if (x.nombreux_etablissements) return h + ligne('Équipe', x.equipe ? equipeTxt(x.equipe) : '') + '</div><div class="em1-etat"><span>' + esc(MSG_GROS) + '</span></div>';
     h += ligne('Société', tx(x.denomination) + (x.forme_juridique ? ' · ' + x.forme_juridique : ''));
     h += ligne('Société créée le', x.creation_societe ? dateFr(x.creation_societe) : '');
     h += ligne('Dirigeant', (x.dirigeants || []).map(function (d) { return d.qualite + (d.age ? ', ' + d.age + NBSP + 'ans' : ''); }).join(' ; '));
@@ -374,8 +408,8 @@ function monter(hote, etude, opts) {
     var reserve = tx(v.reserve) ? '<p class="em1-verdict-sub">' + esc(tx(v.reserve)) + '</p>' : '';
     var avert = tx(v.avertissement) ? '<p class="em1-verdict-sub">' + esc(tx(v.avertissement)) + '</p>' : '';
     var compl = (v.complements || []).filter(function (c) { return tx(c.texte); });
-    var complHTML = compl.length ? '<div class="em1-p-main" style="padding-top:8px;padding-bottom:20px"><ul class="em1-compl">' + compl.map(function (c) { return '<li>' + (c.question_au_pharmacien ? '<span class="em1-tag em1-q" style="margin:0 8px 0 0">À demander au pharmacien</span>' : '') + esc(tx(c.texte)) + (c.source && !c.question_au_pharmacien ? '<small>' + esc(c.source) + (c.page ? ', page ' + c.page : '') + '</small>' : '') + '</li>'; }).join('') + '</ul></div><div class="em1-p-marge"></div>' : '';
-    var nsp = r.blocs.filter(function (b) { return tx(b.ne_sait_pas); }).map(function (b) { return '<li><b>' + esc(tx(b.titre)) + '.</b> ' + esc(tx(b.ne_sait_pas)) + '</li>'; }).join('');
+    var complHTML = compl.length ? '<div class="em1-p-main" style="padding-top:8px;padding-bottom:20px"><ul class="em1-compl">' + compl.map(function (c) { return '<li>' + (c.question_au_pharmacien ? '<span class="em1-tag em1-q" style="margin:0 8px 0 0">À préciser</span>' : '') + esc(tx(c.texte)) + (c.source && !c.question_au_pharmacien ? '<small>' + esc(c.source) + (c.page ? ', page ' + c.page : '') + '</small>' : '') + '</li>'; }).join('') + '</ul></div><div class="em1-p-marge"></div>' : '';
+    var nsp = r.blocs.filter(function (b) { return tx(b.ne_sait_pas); }).map(function (b) { return '<li><b>' + esc(tx(b.titre)) + (/[?!.…]$/.test(tx(b.titre)) ? '' : '.') + '</b> ' + esc(tx(b.ne_sait_pas)) + '</li>'; }).join('');
     return '<article class="em1-chapitre" id="em1-c-' + r.id + '" data-ch="' + i + '"><header class="em1-ch-tete"><div class="em1-p-main"><span class="em1-ch-num">' + String(i + 1).padStart(2, '0') + '</span><p class="em1-ch-q">' + esc(tx(r.question)) + '</p><span class="em1-ch-titre" style="margin-top:10px">' + esc(r.titre) + '</span><p class="em1-verdict">' + esc(h.t) + '</p>' + (h.sub ? '<p class="em1-verdict-sub">' + esc(h.sub) + '</p>' : '') + avert + reserve + '</div><div class="em1-p-marge">' + regle + cites + '</div></header>' +
       r.blocs.map(function (b) { return blocHTML(r, b); }).join('') + (complHTML ? '<div class="em1-ch-pied em1-compl-pied">' + complHTML + '</div>' : '') +
       '<footer class="em1-ch-pied"><div class="em1-p-main"><h4 class="em1-nsp-t">Ce qu\'on ne sait pas</h4><ul class="em1-nsp">' + (nsp || '<li>Rien de plus que ce qui est écrit dans les blocs ci-dessus.</li>') + '</ul></div><div class="em1-p-marge"></div></footer></article>';
@@ -479,7 +513,7 @@ function monter(hote, etude, opts) {
     var d = function (k, v, s) { if (v) dl.push('<div><dt>' + k + '</dt><dd>' + v + (s ? '<small>' + s + '</small>' : '') + '</dd></div>'); };
     d('Distance', nb(p.distance_km, 1) + NBSP + 'km', 'à ' + p.zone_min + NBSP + 'min en voiture, à vol d\'oiseau pour la distance');
     d('Équipe', p.equipe ? equipeTxt(p.equipe) + (p.seul ? ' · exerce seul' : '') : '');
-    d('Titulaire', p.exploitant_perime ? 'âge non affiché' : p.age_titulaire && p.age_titulaire.age ? p.age_titulaire.age + NBSP + 'ans' + (p.titulaire_60_plus ? ' · 60 ans et plus' : '') : 'inconnu', p.exploitant_perime ? 'société lue périmée à l\'annuaire' : '');
+    d('Titulaire', p.exploitant_perime ? 'âge non affiché' : p.age_titulaire && p.age_titulaire.age ? p.age_titulaire.age + NBSP + 'ans' + (p.titulaire_60_plus ? ' · 60 ans et plus' : '') : 'inconnu', p.exploitant_perime ? 'société non à jour à l\'annuaire' : '');
     var g = p['groupement']; d('Appartenance', g ? esc(g.nom) : 'inconnue', g ? (g.a_verifier ? 'à vérifier' : '') : esc(tx(p['groupement_raison'])));
     d('Horaires', p.horaires && p.horaires.texte ? esc(horaires(p.horaires.texte)) : 'inconnus', p.horaires ? (p.horaires.dimanche ? 'ouverte le dimanche · ' : '') + esc(tx(p.horaires.source)) : '');
     var ventes = (p.ventes || []).filter(function (v) { return v.date_publication || v.operation; }).slice(0, 1);
@@ -520,7 +554,7 @@ function monter(hote, etude, opts) {
     if (sv) corps = '<div class="em1-gros"><span class="em1-cnt" data-v="' + nombre + '" data-u="" data-k="sim">' + nb(nombre, 0) + '</span><small>habitant' + (nombre > 1 ? 's' : '') + ' reporté' + (nombre > 1 ? 's' : '') + ' vers vous si elle fermait' + (sv.dont_65_plus ? ' (dont ' + nb(sv.dont_65_plus, 0) + NBSP + 'de 65 ans et plus)' : '') + '</small></div><p class="em1-sens">' + (nombre === 0 ? 'Aucun habitant de sa zone ne vous aurait pour pharmacie la plus proche. ' : '') + (sv.premier_beneficiaire ? 'Premier bénéficiaire : ' + esc(nomSur(sv.premier_beneficiaire)) + '. ' : '') + (sv.habitants_de_sa_zone ? 'Sa zone compte ' + nb(sv.habitants_de_sa_zone, 0) + NBSP + 'habitants.' : '') + '</p>';
     else if (se) corps = '<p class="em1-st"><b>Ce calcul n\'est pas possible pour cette voisine</b> (aucun habitant ne l\'a pour pharmacie la plus proche dans nos carrés). Dans l\'autre sens :</p><div class="em1-gros"><span class="em1-cnt" data-v="' + se.habitants_reportes_vers_voisine + '" data-u="" data-k="sim">' + nb(se.habitants_reportes_vers_voisine, 0) + '</span><small>habitant' + (se.habitants_reportes_vers_voisine >= 2 ? 's' : '') + ' de votre zone naturelle ' + (se.habitants_reportes_vers_voisine >= 2 ? 'iraient' : 'irait') + ' vers elle si vous fermiez (' + nb(se.part_de_notre_zone_pct, 1) + NBSP + '% de cette zone)</small></div>';
     else corps = '<p class="em1-st"><b>Report non calculé</b> pour cette voisine : aucune donnée n\'est affichée à la place.</p>';
-    box.innerHTML = svg + corps + '<p class="em1-lim">' + esc(tx(r.limite) || 'Report théorique, à ne pas présenter comme une prévision.') + '</p>'; box.hidden = false;
+    box.innerHTML = svg + corps + '<p class="em1-lim">' + esc(tx(r.limite) || 'Report théorique : ce n\'est pas une prévision.') + '</p>'; box.hidden = false;
     S.last.sim = 0; $$('.em1-cnt', box).forEach(animCnt);
     if (map && vmarks[p.finess]) { var el = vmarks[p.finess].getElement(); if (el) el.classList.add('em1-efface'); if (lienSim) map.removeLayer(lienSim); lienSim = win.L.polyline([[p.lat, p.lon], [E.meta.lat, E.meta.lon]], { className: 'em1-flux-l', interactive: false }).addTo(map); }
     if (mobile()) { f.scrollTo({ top: box.offsetTop - 12, behavior: reduit ? 'auto' : 'smooth' }); return; }
@@ -585,7 +619,7 @@ function monter(hote, etude, opts) {
   return { demonter: demonter, imprimer: imprimer };
 }
 
-var API = { VERSION_DONNEES: VERSION_DONNEES, recoller: recoller, degonfler: degonfler, pret: pret, monter: monter };
+var API = { VERSION_DONNEES: VERSION_DONNEES, reecrire: reecrire, masquerGros: masquerGros, recoller: recoller, degonfler: degonfler, pret: pret, monter: monter };
 if (typeof window !== 'undefined') window.ETUDE_M1 = API;
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })();
