@@ -16,7 +16,7 @@ const css = lire('../phirst/v2/phirst-etude-m1.css')
 
 describe('contrat : ce que les deux apps appellent', () => {
   test('les noms et la date du dossier', () => {
-    assert.deepEqual(Object.keys(M).sort(), ['VERSION_DONNEES', 'degonfler', 'monter', 'pret', 'recoller'])
+    assert.deepEqual(Object.keys(M).sort(), ['VERSION_DONNEES', 'degonfler', 'masquerGros', 'monter', 'pret', 'recoller', 'reecrire'])
     assert.match(M.VERSION_DONNEES, /^\d{4}-\d{2}-\d{2}$/)
     for (const f of ['recoller', 'degonfler', 'pret', 'monter']) assert.equal(typeof M[f], 'function')
     assert.match(js, /window\.ETUDE_M1 = API/)
@@ -51,7 +51,7 @@ describe('retraits demandés par Will (28/11)', () => {
   test('la marge PDA de 2014 ne s’affiche ni ne s’imprime : toutes les listes de valeurs passent par le filtre', () => {
     assert.match(js, /var RETIREES = \['pda_marge_2014'\];/)
     assert.match(js, /return RETIREES\.indexOf\(v\.id\) < 0 && !\(tel && v\.somme\);/)
-    assert.equal((js.match(/b\.valeurs/g) || []).length, 2, 'seuls valeurs(b) et val(b, id) lisent b.valeurs')
+    assert.equal((js.slice(js.indexOf('function monter')).match(/b\.valeurs/g) || []).length, 2, 'dans le rendu, seuls valeurs(b) et val(b, id) lisent b.valeurs (masquerGros, avant le rendu, lit les valeurs pour les effacer)')
     assert.ok(!/pda_marge_2014/.test(js.replace("var RETIREES = ['pda_marge_2014'];", '')))
   })
   test('le bouton « Imprimer » de la barre JARVIS reste caché quand il porte hidden', () => {
