@@ -350,11 +350,7 @@ body.pe-ouvert #pe .pe-corps{padding:0;overflow:visible}
 .em1 .em1-vrow{pointer-events:none}
 .em1 .em1-vrow .em1-go{display:none}
 .em1 .em1-pied{break-before:page;padding:0}
-.em1 .em1-piste .em1-pt{animation:none}
-html[data-impression=resume] .em1 .em1-bloc,html[data-impression=resume] .em1 .em1-ch-pied{display:none!important}
-html[data-impression=resume] .em1 .em1-chapitre{break-before:auto;break-inside:avoid;margin-bottom:5mm}
-html[data-impression=resume] .em1 .em1-ch-tete .em1-p-main{padding-bottom:4mm}
-html[data-impression=resume] .em1 .em1-pied{break-before:auto;margin-top:6mm}}
+.em1 .em1-piste .em1-pt{animation:none}}
 /* Exercices lisibles (5 colonnes avec les sommes) : au téléphone le tableau défile de côté au lieu d'être coupé (vu sous WebKit à 390 px, 28/11) */
 .em1 .em1-defile-x{max-width:100%;overflow-x:auto}
 @media (max-width:640px){.em1 .em1-ex td{font-size:15px}.em1 .em1-ex th,.em1 .em1-ex td{padding-left:8px;white-space:nowrap}}

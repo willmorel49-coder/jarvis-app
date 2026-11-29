@@ -162,7 +162,7 @@ function monter(hote, etude, opts) {
     '<div class="em1-rg-zone"><span class="em1-rg-lib">Zone de trajet en voiture</span><div class="em1-seg" role="group" aria-label="Zone de trajet"><i class="em1-thumb" aria-hidden="true"></i>' +
     ZS.map(function (z) { return '<button type="button" data-z="' + z + '" aria-pressed="' + (z === S.z) + '">' + z + ' min</button>'; }).join('') + '</div></div>' +
     '<p class="em1-rg-hab"></p><nav class="em1-rg-chap" aria-label="Chapitres"></nav>' +
-    '<div class="em1-rg-imp" role="group" aria-label="Imprimer"><button type="button" data-imprimer="resume">Imprimer le résumé</button><button type="button" data-imprimer="complet">Imprimer le dossier complet</button></div>' +
+    '<div class="em1-rg-imp" role="group" aria-label="Imprimer"><button type="button" data-imprimer="complet">Imprimer le dossier complet</button></div>' +
     '</div><i class="em1-rg-prog" aria-hidden="true"></i></div>' +
     '<main class="em1-doc"><section class="em1-feuille em1-couv" aria-label="Couverture"></section><div class="em1-chapitres"></div><section class="em1-feuille em1-pied"></section>' + (phirst ? finPhirst() : '') + '</main>' +
     '<div class="em1-voile" hidden></div><aside class="em1-fiche" role="dialog" aria-modal="false" aria-labelledby="em1-fiche-titre" tabindex="-1" hidden></aside>';
@@ -540,7 +540,7 @@ function monter(hote, etude, opts) {
   function decalageAncre() { var rg = $('.em1-reglette'); return (rg ? rg.offsetHeight : 0) + (parseFloat(R.style.getPropertyValue('--em1-haut')) || 0) + 12; }
   sur(R, 'click', function (ev) {
     var t = ev.target.closest('button, a'), v = ev.target.closest('[data-voisine]');
-    if (t && t.dataset.imprimer) return imprimer(t.dataset.imprimer);
+    if (t && t.dataset.imprimer) return imprimer();
     if (t && t.dataset.z) return choisirZone(t.dataset.z);
     if (t && t.dataset.zl) return choisirZone(t.dataset.zl);
     if (t && t.matches('[data-plus]')) { S.nbV += 20; garderLecture(function () { renderChapitres(); afterRender(); }); return; }
@@ -559,11 +559,10 @@ function monter(hote, etude, opts) {
   // beforeprint part AVANT la mise en page A4 : chaque graphique reçoit la taille papier de la marge (64 mm = 242 px ; 200 px de haut, 150 pour les bas)
   sur(win, 'beforeprint', function () { cadrerCarte(); charts.forEach(function (c) { try { c.resize(242, c.canvas.parentNode.classList.contains('em1-h') ? 150 : 200); } catch (e) {} }); });
   var reTailler = function () { win.requestAnimationFrame(function () { if (!vivant) return; cadrerCarte(); charts.forEach(function (c) { try { c.resize(); } catch (e) {} }); }); };
-  var retirerMode = function () { doc.documentElement.removeAttribute('data-impression'); };
-  sur(win, 'afterprint', function () { retirerMode(); reTailler(); });
-  var mqPrint = win.matchMedia('print'), surMq = function (e) { if (!e.matches) retirerMode(); reTailler(); };
+  sur(win, 'afterprint', reTailler);
+  var mqPrint = win.matchMedia('print'), surMq = function () { reTailler(); };
   mqPrint.addEventListener('change', surMq);
-  function imprimer(mode) { doc.documentElement.setAttribute('data-impression', mode === 'resume' ? 'resume' : 'complet'); win.print(); }
+  function imprimer() { win.print(); }   // toujours l'étude complète (Will, 29/11) : même sortie que Cmd+P
   sur(win, 'resize', haut);
 
   /* lumière : le faisceau de la couverture suit le pointeur */
@@ -580,7 +579,6 @@ function monter(hote, etude, opts) {
     if (io) io.disconnect();
     killCharts();
     if (map) { try { map.remove(); } catch (e) {} map = null; }
-    retirerMode();
     if (pageStyle.parentNode) pageStyle.parentNode.removeChild(pageStyle);
     if (R.parentNode) R.parentNode.removeChild(R);
   }
