@@ -52,14 +52,14 @@ describe('réécritures d’affichage', () => {
 
 describe('sociétés à nombreux établissements', () => {
   const etude = () => ({
-    exploitant: { siren: '318083110', denomination: 'AMPLIFON FRANCE', comptes: [{ ca: { valeur: 291348234 }, resultat_net: { valeur: 11083034 }, taux_endettement_pct: 0.251 }], dirigeants: [{ qualite: 'Président' }], equipe: { titulaires: 1, adjoints: 2 } },
-    reponses: [{ id: 'r', blocs: [{ id: 'robot_profil', valeurs: [{ id: 'ca_publie', valeur: 291348234, unite: '€', source: 'INPI', note: 'x' }, { id: 'effectif', valeur: null }, { id: 'equipe_pharmaciens', valeur: 3 }] }],
-      verdict: { code: 'ca_ok_effectif_inconnu', texte: 'Au moins 2 millions', ca_utilise: { valeur: 291348234 } }, verdict_telepro: { code: 'x', texte: 'y' } },
-    { id: 'a', blocs: [{ id: 'capacite_investir', valeurs: [{ id: 'resultat_dernier', valeur: 11083034, unite: '€' }, { id: 'endettement_dernier', valeur: 0.251, unite: '%' }] }] }],
+    exploitant: { siren: '318083110', denomination: 'SOCIETE EXEMPLE', comptes: [{ ca: { valeur: 200000001 }, resultat_net: { valeur: 9000002 }, taux_endettement_pct: 0.251 }], dirigeants: [{ qualite: 'Président' }], equipe: { titulaires: 1, adjoints: 2 } },
+    reponses: [{ id: 'r', blocs: [{ id: 'robot_profil', valeurs: [{ id: 'ca_publie', valeur: 200000001, unite: '€', source: 'INPI', note: 'x' }, { id: 'effectif', valeur: null }, { id: 'equipe_pharmaciens', valeur: 3 }] }],
+      verdict: { code: 'ca_ok_effectif_inconnu', texte: 'Verdict exemple', ca_utilise: { valeur: 200000001 } }, verdict_telepro: { code: 'x', texte: 'y' } },
+    { id: 'a', blocs: [{ id: 'capacite_investir', valeurs: [{ id: 'resultat_dernier', valeur: 9000002, unite: '€' }, { id: 'endettement_dernier', valeur: 0.251, unite: '%' }] }] }],
   })
   test('ni nom, ni chiffre, ni verdict fondé sur la société ; équipe conservée', () => {
     const e = M.masquerGros(etude()), s = JSON.stringify(e)
-    for (const t of ['AMPLIFON', '291348234', '11083034', '0.251', '318083110', 'Président', 'ca_ok_effectif_inconnu']) assert.ok(!s.includes(t), t)
+    for (const t of ['SOCIETE EXEMPLE', '200000001', '9000002', '0.251', '318083110', 'Président', 'ca_ok_effectif_inconnu']) assert.ok(!s.includes(t), t)
     assert.equal(e.reponses[0].verdict.code, 'a_demander'); assert.equal(e.reponses[0].verdict_telepro.code, 'a_demander')
     assert.deepEqual(e.exploitant.equipe, { titulaires: 1, adjoints: 2 })
     assert.equal(e.reponses[0].blocs[0].valeurs[2].valeur, 3, 'les pharmaciens (RPPS) restent')
