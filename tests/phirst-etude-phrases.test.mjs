@@ -10,7 +10,7 @@ const js = fs.readFileSync(new URL('../phirst/v2/phirst-etude-m1.js', import.met
 
 const INTERDITES = ["son logiciel le sait", "ses clients", "Ne pas le présenter", "à ne pas présenter", "liste nominative des lieux", "à recouper sur une commune",
   "nos fichiers", "Questions à poser au pharmacien", "chez ce pharmacien", "N'EXPLOITE PLUS", "BODACC None", "de l'exploitant actuel : à demander au pharmacien",
-  "question à poser au pharmacien", "l'étude lit alors", "l'étude de base ne rattache", "absente de l'étude", "calcul D du", "fichier ANCT", "société lue périmée", "né en "]
+  "question à poser au pharmacien", "l'étude lit alors", "l'étude de base ne rattache", "absente de l'étude", "calcul D du", "fichier ANCT", "société lue périmée", "né en ", "segment None", "inconnu = à demander"]
 
 describe('réécritures d’affichage', () => {
   test('chaque phrase d’origine est remplacée', () => {
@@ -24,6 +24,8 @@ describe('réécritures d’affichage', () => {
       ["sont ceux de l'ANCIEN exploitant (né en 1984) : non repris", "sont ceux de l'ANCIEN exploitant : non repris"],
       ["ceux de l'ANCIEN exploitant (né en [NON-DIFFUSIBLE]) : non repris", "ceux de l'ANCIEN exploitant : non repris"],
       ["calcul D du 27/11/2026", "calcul du 27/11/2026"],
+      ["voyageurs 2025 : 80 (segment None)", "voyageurs 2025 : 80"],
+      ["inconnu = à demander. Toujours", "inconnu = à préciser. Toujours"],
     ]
     for (const [a, b] of cas) assert.equal(M.reecrire(a), b)
   })
