@@ -158,6 +158,11 @@
       // bandeau rouge pour quelque chose qu'on n'a pas causé et qu'on ne peut
       // pas réparer. Un voyant qui s'allume sans qu'on puisse agir finit par
       // être ignoré — y compris le jour où il a raison.
+      // 30/11/2026 — « ResizeObserver loop completed with undelivered notifications » (WebKit ; « … limit exceeded »
+      // sous l'ancien Chrome) n'est pas une panne : le navigateur dit qu'il remet une mesure de taille à l'image
+      // suivante, comme le prévoit la norme. Vu sur l'accueil de TOUT utilisateur sous WebKit (preuve d'accès de
+      // Philippine) : bandeau rouge pour rien, et un des 3 envois de la page vers js_erreur gâché. Ni bandeau, ni envoi.
+      if (/ResizeObserver loop/i.test(String(e.message || ''))) return;
       var attribuable = !!(e.filename || (e.error && e.error.stack));
       if (!attribuable) {
         __signaler(e.message, (window.V2 && V2.route && V2.route.name) || '',

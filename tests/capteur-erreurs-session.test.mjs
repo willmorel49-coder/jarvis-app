@@ -86,3 +86,27 @@ test('l’étiquette des rapports est le jeton servi par la page, pas une date f
   const ver = SW.match(/var VER\s*=\s*'([^']*)'/)[1];
   assert.equal(sb.lu, ver, 'étiquette ' + sb.lu + ' ≠ jeton de la page ' + ver);
 });
+
+/* 30/11/2026 : « ResizeObserver loop completed with undelivered notifications » s'affichait en bandeau rouge sur
+   l'accueil de TOUT utilisateur sous WebKit (preuve d'accès de Philippine). Ce n'est pas une panne : ni bandeau,
+   ni envoi vers js_erreur. Une vraie erreur, elle, garde son bandeau et son envoi. */
+test('avertissement ResizeObserver : ni bandeau ni envoi ; une vraie erreur garde les deux', () => {
+  const ecoute = bloc("window.addEventListener('error', function (e) {", '// erreurs async non capturées');
+  const bandeaux = [], envois = [];
+  const sb = { String };
+  sb.window = sb;
+  sb.addEventListener = (type, f) => { if (type === 'error') sb.surErreur = f; };
+  sb.__bandeau = () => { const t = { textContent: '' }; bandeaux.push(t); return t; };
+  sb.__signaler = (m) => { envois.push(m); };
+  vm.runInNewContext(ecoute, sb);
+  assert.equal(typeof sb.surErreur, 'function', 'écouteur « error » introuvable');
+  for (const message of ['ResizeObserver loop completed with undelivered notifications.', 'ResizeObserver loop limit exceeded']) {
+    sb.surErreur({ message, filename: 'https://exemple/crm/v2/index.html', lineno: 0 });
+  }
+  assert.equal(bandeaux.length, 0, 'aucun bandeau pour l’avertissement ResizeObserver');
+  assert.equal(envois.length, 0, 'aucun envoi pour l’avertissement ResizeObserver');
+  sb.surErreur({ message: 'TypeError: x is undefined', filename: 'https://exemple/crm/v2/v2-app.js', lineno: 12, error: { stack: 'pile' } });
+  assert.equal(bandeaux.length, 1, 'une vraie erreur affiche toujours le bandeau');
+  assert.match(bandeaux[0].textContent, /x is undefined/);
+  assert.equal(envois.length, 1, 'une vraie erreur part toujours vers js_erreur');
+});
