@@ -77,3 +77,33 @@ test('plus de fiche « Aelia » (fausse : SIREN d\'une société immobilière) d
   assert.ok(!c.G.some((x) => /aelia/i.test(x.nom)));
   assert.ok(c.G.some((x) => x.nom === 'Co&Pharm' && x.siren === '520173113'));
 });
+
+// 30/11/2026 (suite) — les écrans ouverts PENDANT le chargement des ventes lisaient encore les noms bruts :
+// bridge() (qui nettoie) n'arrive qu'après la dernière tranche, l'accueil se dessine dès l'en-tête des clientes.
+test('noms nettoyés dès l\'en-tête des clientes, avant le premier dessin (pas seulement après les ventes)', () => {
+  const boot = lire('crm/v2/v2-boot.js');
+  const iCanon = boot.indexOf('canonWmlGrp();   // 30/11/2026 : noms de groupement propres AVANT le premier dessin');
+  const iDessin = boot.indexOf('if (V2.onOfficinesPretes) { try { V2.onOfficinesPretes();');
+  assert.ok(iCanon > 0 && iDessin > iCanon, 'canonWmlGrp() doit précéder V2.onOfficinesPretes()');
+  assert.ok(/function fusionsProtegees\(\)[\s\S]*?canonWmlGrp\(\);/.test(boot), 'et rester appelé par fusionsProtegees');
+  // la fonction elle-même, exécutée sur les vraies clientes : plus aucun nom qui change à la canonisation
+  const corps = boot.slice(boot.indexOf('function canonWmlGrp() {'), boot.indexOf('function fusionParIndex('));
+  const c = { window: { GRP_ALIAS: A, WML_OFFICINES: JSON.parse(JSON.stringify(W.WML_OFFICINES)) }, V2: {} };
+  vm.createContext(c);
+  vm.runInContext(boot.match(/  function grpCanonBoot\(g\) \{.*\}\n/)[0] + 'var _wmlGrpFait = null;\n' + corps + 'canonWmlGrp();', c);
+  const canon = (g) => A[String(g || '').toLowerCase().replace(/[^a-z0-9]/g, '')] || g;
+  const restes = c.window.WML_OFFICINES.filter((o) => o.groupement && canon(o.groupement) !== o.groupement);
+  assert.equal(restes.length, 0);
+  assert.ok(!c.window.WML_OFFICINES.some((o) => o.groupement === 'Lafayette' || /^aelia$/i.test(o.groupement || '')));
+});
+
+test('l\'export du fichier clients sort le nom canonique (la base porte SANOFI, LAFAYETTE…)', () => {
+  assert.ok(lire('crm/v2/v2-pharma.js').includes("V2.canonGrp(pr.groupement || ov.groupement || b[6] || p.groupement || '')"));
+});
+
+test('les anciennes pages OPSO et Essentiels ne resservent plus l\'ancien groupements-data.js (fiche Aelia)', () => {
+  for (const f of ['opso/index.html', 'essentiels-pharma/index.html']) {
+    const v = (lire(f).match(/groupements-data\.js\?v=([^"]+)"/) || [])[1];
+    assert.ok(v && v !== '20260715e' && v !== '20260717ep9', f + ' : ?v= encore ancien (' + v + ')');
+  }
+});

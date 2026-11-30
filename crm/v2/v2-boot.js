@@ -2043,6 +2043,16 @@
   // 30/11/2026 — même règle que V2.canonGrp (v2-app.js, chargé après ce fichier) : clé = minuscules sans ponctuation, table window.GRP_ALIAS.
   var _wmlGrpFait = null;
   function grpCanonBoot(g) { var A = window.GRP_ALIAS || {}; return A[String(g || '').toLowerCase().replace(/[^a-z0-9]/g, '')] || g; }
+  // 30/11/2026 (suite) — appelé aussi dès que l'en-tête des clientes est exécuté (poserSuite, AVANT V2.onOfficinesPretes) :
+  // bridge() n'arrive qu'après la dernière tranche de ventes, et pendant ce temps 910 clientes sur 2 113 gardaient leur nom brut
+  // (UPP, Lafayette, MYLAN…) pour les écrans qui lisent window.WML_OFFICINES en direct.
+  function canonWmlGrp() {
+    if (window.WML_OFFICINES && window.GRP_ALIAS && _wmlGrpFait !== window.WML_OFFICINES) {
+      window.WML_OFFICINES.forEach(function (o) { if (o && o.groupement) o.groupement = grpCanonBoot(o.groupement); });
+      (V2.pharmacies || []).forEach(function (o) { if (o && o.groupement) o.groupement = grpCanonBoot(o.groupement); });
+      _wmlGrpFait = window.WML_OFFICINES;
+    }
+  }
   function fusionParIndex(nom, publicArr, cond, applique) {
     if (_fusionsFaites[nom] || !publicArr || !cond) return;
     if (cond.n !== publicArr.length) {
@@ -2178,11 +2188,7 @@
     }
     // 30/11/2026 — noms de groupements nettoyés UNE fois à l'arrivée des clientes (Lafayette/LAFAYETTE/LAF SANTE → « Pharmacie Lafayette »,
     // Aelia → Co&Pharm, laboratoires → « — ») : ~105 écrans lisent o.groupement brut, on ne les patche pas un par un. Idempotent ; jamais de vide.
-    if (window.WML_OFFICINES && window.GRP_ALIAS && _wmlGrpFait !== window.WML_OFFICINES) {
-      window.WML_OFFICINES.forEach(function (o) { if (o && o.groupement) o.groupement = grpCanonBoot(o.groupement); });
-      (V2.pharmacies || []).forEach(function (o) { if (o && o.groupement) o.groupement = grpCanonBoot(o.groupement); });
-      _wmlGrpFait = window.WML_OFFICINES;
-    }
+    canonWmlGrp();
     // 10/09/2026 — la base clients (export du 07/09) est la source OFFICIELLE de
     // l'enseigne (colonne TIRENSEIGNE, celle-là même que generate_wml_v2.py lit
     // dans les fichiers géoloc, plus anciens et partiels) et du téléphone.
@@ -2470,6 +2476,7 @@
               // on le dit à l'app, qui peut dessiner l'accueil sans attendre les
               // ventes. Puis on lui donne l'avancement, tranche par tranche.
               V2.ventesProgres = { n: 0, total: n };
+              canonWmlGrp();   // 30/11/2026 : noms de groupement propres AVANT le premier dessin (voir canonWmlGrp)
               if (V2.onOfficinesPretes) { try { V2.onOfficinesPretes(); } catch (e) { console.warn('[V2] onOfficinesPretes', e); } }
               // 11/09/2026 — rangées sous l'EMPREINTE des tranches (posée par
               // decouper_wml.py dans l'en-tête), pas sous le jeton de mise en
