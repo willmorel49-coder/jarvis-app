@@ -6320,6 +6320,7 @@
         (V2.canShareFiles && V2.canShareFiles() ? '<button class="v2-btn v2-btn-ghost" onclick="V2.grpDownloadPdf(\'' + uG + '\',\'share\')">' + ICO('spark', 16) + 'Partager la liste</button>' : '') +
       '</div>' +
       '<nav class="gr-caps" aria-label="Sections de la page">' +
+        (V2.grpExperts && grpName.charAt(0) !== '—' && !V2.enGroupement() ? '<button type="button" class="gr-cap" onclick="V2.grAller(\'gr-carte\')">Voir la carte et les experts</button>' : '') +   // 30/11/2026 (Will) : v2-grp-experts.js
         '<button type="button" class="gr-cap" onclick="V2.grAller(\'gr-membres\')">Voir les pharmacies du groupement <span class="gr-cnt">' + members.length + '</span></button>' +
         '<button type="button" class="gr-cap" onclick="V2.grAller(\'gr-achats\')">Voir la liste d\'achats idéale <span class="gr-cnt">' + total + '</span></button>' +
       '</nav></header>';
@@ -6327,6 +6328,7 @@
       '<div class="v2-wrap ph-detail gr-m1 gr-det' + (arr ? ' gr-ent' : '') + '" id="gr-m1" style="--accent:var(--pil-opp)">' +
         '<button class="v2-back" style="margin-bottom:16px" onclick="V2.pharmaGroupBack()">' + ICO('back', 16) + 'Tous les groupements</button>' +
         hero +
+        (V2.grpExperts ? V2.grpExperts.section(grpName, members) : '') +   // 30/11/2026 (Will) : la carte du groupement et ses experts
         membersCard +
         (V2.profil ? V2.profil.section('groupement', grpName) : '') +
         (V2.notes ? V2.notes.section('groupement', grpName) : '') +
@@ -6337,6 +6339,7 @@
       pharmaCartbar();
     if (V2.profil) V2.profil.hydrate();
     if (V2.notes) V2.notes.hydrate();
+    if (V2.grpExperts) V2.grpExperts.hydrate(grpName, members);
 
     refreshCartbar();
     grVeille(root); if (arr) grJoue(root);
