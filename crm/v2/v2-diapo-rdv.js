@@ -161,7 +161,7 @@
       '#drv .drv-f{position:absolute;top:0;left:0;width:100%;height:100%;border:0;display:block;background:#0B1220}' +
       '#drv .drv-x{position:absolute;bottom:18px;left:18px;z-index:2;min-height:44px;padding:0 18px;border-radius:999px;font:600 15px/1 -apple-system,system-ui,sans-serif;' +
       'color:#fff;background:rgba(11,18,32,.78);border:1px solid rgba(255,255,255,.32);cursor:pointer}' +
-      '#drv .drv-x:focus-visible{outline:2px solid #8FB8FF;outline-offset:2px}' +
+      '#drv .drv-x:focus-visible{outline:2px solid #8FB8FF;outline-offset:2px}#drv .drv-x[hidden]{display:none}' +
       'html.drv-ouvert,html.drv-ouvert body{overflow:hidden}' +
       '.drv-b{display:inline-flex;align-items:center;gap:8px}';
     document.head.appendChild(s);
@@ -221,6 +221,7 @@
       Promise.all([cat, sai]).then(function (r) { fin(r[1]); });
     },
     fermer: fermer,
+    pret: function () { var x = document.querySelector('#drv .drv-x'); if (x) x.hidden = true; },
     _fabriquer: fabriquer, _exemples: exemplesDe, _lisible: lisible, _nomProduit: nomProduit   // pour les tests
   };
 })();

@@ -361,6 +361,7 @@
       scene.appendChild(s); slides.push(s);
     });
     restaurer();
+    try { window.parent.V2.diapoRdv.pret(); } catch (x) { }   /* le bouton de secours du cadre JARVIS se cache */
     var h = parseInt((location.hash || "").replace("#", ""), 10);
     aller(isNaN(h) ? 0 : h - 1);
     lier();
@@ -407,6 +408,7 @@
     $("#b-prec").onclick = function () { aller(cur - 1); };
     $("#b-suiv").onclick = function () { aller(cur + 1); };
     $("#b-plein").onclick = plein;
+    $("#b-fermer").onclick = function () { try { window.parent.V2.diapoRdv.fermer(); } catch (x) { } };
     document.addEventListener("keydown", function (ev) {
       var t = ev.target && ev.target.tagName;
       if (t === "TEXTAREA" || t === "INPUT") { if (ev.key === "Escape") ev.target.blur(); return; }
