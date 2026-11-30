@@ -25,8 +25,9 @@
   // ── Réglages ──────────────────────────────────────────────────────
   var GH = 'https://api.github.com/repos/willmorel49-coder/jarvis-app';
   var GH_CACHE_MS = 5 * 60 * 1000, GH_DELAI_MS = 9000, RELIRE_MS = 2 * 60 * 1000;
-  // Seuils de La santé (choix du 30/11/2026, à revoir avec Will) : au-delà, la ligne passe « À regarder ».
-  var SEUIL = { ventes: 10, offilog: 2, infos: 2, brief: 3, erreurs: 10 };
+  // Seuils de La santé, validés par Will le 30/11/2026 : au-delà, la ligne passe « À regarder ».
+  // Offilog : le robot dépose le LUNDI vers 7 h, une fois par semaine → 8 j (alerte le mardi si le lundi a sauté).
+  var SEUIL = { ventes: 10, offilog: 8, infos: 2, brief: 3, erreurs: 10 };
   var ESSAI = 'claude-test@';
   var ACCES = [
     { k: 'voit_tous', nom: 'Ventes de tous les commerciaux', court: 'Ventes de tous' },
