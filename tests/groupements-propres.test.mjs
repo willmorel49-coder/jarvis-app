@@ -35,6 +35,11 @@ test('Lafayette : un seul nom', () => {
   const noms = new Set(['LAFAYETTE', 'Lafayette', 'Pharmacie Lafayette', 'LAF SANTE', 'Laf Santé'].map(canon));
   assert.deepEqual([...noms], ['Pharmacie Lafayette']);
 });
+test('Agir - Pharmacyal et Pharmacyal donnent un seul nom (Will, 30/11)', () => {
+  const noms = new Set(['AGIR - PHARMACYAL', 'Agir - Pharmacyal', 'Pharmacyal', 'PHARMACYAL'].map(canon));
+  assert.deepEqual([...noms], ['Pharmacyal']);
+});
+
 test('les deux graphies PGS donnent un seul nom', () => {
   const noms = new Set(['Pharmagroup Santé', 'PHARMAGROUP SANTE', 'PharmaGroupSanté', 'Pharma Group Santé (PGS)'].map(canon));
   assert.deepEqual([...noms], ['Pharma Group Santé (PGS)']);
