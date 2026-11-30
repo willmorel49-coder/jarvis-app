@@ -64,6 +64,7 @@
   }
   function mot(n) { return MOTS[n] || String(n); }
   function eur(x) { return (Math.round(x * 100) / 100).toFixed(2).replace('.', ',') + ' €'; }
+  function telLisible(t) { t = String(t || '').trim(); var c = t.replace(/\D/g, ''); return /^0\d{9}$/.test(c) ? c.replace(/(\d\d)(?=\d)/g, '$1 ') : t; }   // « 0600000000 » → « 06 00 00 00 00 »
   function isoJour(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function maj(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
   function dateFr(d) {
@@ -199,7 +200,7 @@
         { t: 'Ouverture de compte', p: 'Une fiche par officine, remplie avec vous.' + (n > 1 ? ' Les mêmes conditions pour les ' + mot(n) + '.' : '') },
         { t: 'Paramétrage du logiciel', p: 'Nous préparons le raccordement avec le logiciel de ' + (n > 1 ? 'chaque officine' : 'votre officine') + '.' },
         { t: 'Première commande', p: 'Vous commandez, nous livrons. Le prix net est sur la facture, dès la première boîte.' }],
-      contact: { nom: u.name || '', role: 'Votre contact chez Intégral Pharma', tel: String(x.tel || V2.rdvTel || '').trim(), mail: mail, serviceClient: E ? E.sc : '' }
+      contact: { nom: u.name || '', role: 'Votre contact chez Intégral Pharma', tel: telLisible(x.tel || V2.rdvTel), mail: mail, serviceClient: E ? E.sc : '' }
     };
   }
 
