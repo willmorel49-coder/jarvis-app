@@ -39,7 +39,7 @@ function monde({ restreint = true, tauxFam = null, couverts = MOIS, caFam = true
     moisVentes: () => ({ du: couverts[0], au: couverts[couverts.length - 1] }),
     analyseNotreMarge: () => '<div class="ancien-bloc"></div>',
     fdrComparaison: () => '<div class="fdr-bloc fdr-cmp">COMPARAISON</div>',
-    fbC: {}, isEscale: () => false, isOpso: () => false, txLgoDetect: () => 'lgo', fbIc: () => '', fiLgoTitre: () => 'Catalogue pour son logiciel',
+    fbC: {}, isEscale: () => false, moyEscale: () => false, isOpso: () => false, txLgoDetect: () => 'lgo', fbIc: () => '', fiLgoTitre: () => 'Catalogue pour son logiciel',
     rv2Glisse: () => {},   // geste « glisser pour fermer » du téléphone (testé dans fiche-telephone-barre-pouce.test.mjs)
     document: { getElementById: (id) => dialogs[id] || null }
   };

@@ -108,8 +108,22 @@
   // 30/11/2026 (Will) — dans l'espace Escale, les commerciaux se comparent à la moyenne d'ESCALE, plus à celle du réseau Intégral.
   // moyNom() = le mot à mettre dans tout libellé de ces moyennes ; moyTxt(texte) = ce texte, « Intégral » devenant « Escale » dans
   // l'espace Escale (espace Intégral : le texte, inchangé au caractère près).
-  V2.moyNom = function () { return (window.V2_BRAND && window.V2_BRAND.escale) ? 'Escale' : 'Intégral'; };
-  V2.moyTxt = function (t) { return (window.V2_BRAND && window.V2_BRAND.escale) ? String(t).replace(/Intégral/g, 'Escale') : t; };
+  // 30/11/2026 nuit — moyTxt ne sert plus qu'aux moyennes du FICHIER DE MARGE (MARGE_CLIENTS : livraison.moy, pilotageMoy, produitsMoy).
+  // Elles sont celles d'Escale dans l'espace Escale, ET dans l'espace Intégral pour un compte qui reçoit un jeu Escale (Guy, Tiffany,
+  // Philippe, Germain, qui peuvent basculer) : moyEscale(). Les moyennes tirées des VENTES (part moyenne, molécules par secteur,
+  // bloc Produits) restent celles du réseau dans l'espace Intégral (lignes « 0 », bloc T) : elles passent par moyTxtVentes (espace seul).
+  // jeuEscale(commercial) = même règle que decouper_par_commercial.py (comms_du_jeu, puis `mes <= ESCALE_COMMS`) : « Escale », ou les
+  // prénoms du champ commercial, coupés sur « + », tous dans ESCALE_COMMS. Un compte qui voit tout reçoit le fichier complet (jamais un jeu).
+  V2.jeuEscale = function (commercial) {
+    var c = String(commercial || '');
+    if (c === 'Escale') return true;
+    var p = c.split('+').map(function (s) { return s.trim(); }).filter(Boolean);
+    return p.length > 0 && p.every(function (x) { return (V2.ESCALE_COMMS || []).indexOf(x) >= 0; });
+  };
+  V2.moyEscale = function () { return !!((window.V2_BRAND && window.V2_BRAND.escale) || (V2.user && V2.user.jeuEscale)); };
+  V2.moyNom = function () { return V2.moyEscale() ? 'Escale' : 'Intégral'; };
+  V2.moyTxt = function (t) { return V2.moyEscale() ? String(t).replace(/Intégral/g, 'Escale') : t; };
+  V2.moyTxtVentes = function (t) { return (window.V2_BRAND && window.V2_BRAND.escale) ? String(t).replace(/Intégral/g, 'Escale') : t; };
   // Fichier de marge COMPLET lu dans l'espace Escale (compte qui voit tout) : les moyennes du réseau Intégral cèdent la place à celles d'Escale
   // (`escaleMoy`, écrites par generate_marge_clients.py). escaleMoy absent (ou une partie) = moyenne retirée, jamais affichée sous un libellé
   // Escale. Un jeu déjà découpé pour Escale (decouper_par_commercial.py : seulement des prénoms Escale) porte déjà ces valeurs : on n'y touche pas.
@@ -609,6 +623,8 @@
       var commJeu = (window.V2_GROUPEMENT && window.V2_GROUPEMENT.jeuVentes) || ((window.V2_BRAND && window.V2_BRAND.opso) ? 'OPSO' : commProfil);
       V2._dossierVentesPret = (commProfil.trim() && !V2.user.voitTousReel)
         ? dossierVentes(commJeu) : Promise.resolve().then(function () { V2._dossierVentesConnu = true; });
+      // 30/11/2026 nuit — le jeu reçu est-il un jeu Escale (moyennes du fichier de marge = celles d'Escale) ? Voir V2.moyEscale, plus haut.
+      V2.user.jeuEscale = !!(commProfil.trim() && !V2.user.voitTousReel && V2.jeuEscale(commJeu));
       // 24/09/2026 — `commercial` BRUT du profil : ouvre la bascule Intégral ↔ Escale
       // aux quatre commerciaux Escale (adresses @integralpharma.fr), dans les deux sens.
       V2.user.commEscale = V2.ESCALE_COMMS.indexOf(commProfil) >= 0;
