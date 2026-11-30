@@ -828,7 +828,15 @@
     if (cg) (V2.pharmacies || []).forEach(function (x) { var xg = String(x.groupement || '').trim(); if (xg && canonG(xg) === cg) set.add(String(x.id)); });
     var parGrp = !!cg && set.size >= (seuil || 5);
     var r = parGrp ? buildRecoCats(pid, 'groupement', null, { name: cg, set: set }) : buildRecoCats(pid, 'reseau');
-    return { grp: parGrp ? cg : '', nClientesGrp: set.size, mois: _statsMonths || 0, cats: r.cats || [] };
+    // la période des ventes comptées (« janvier à octobre 2026 ») : les mêmes mois que computeStats
+    var ks = {}, MO = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+    (V2.sales || []).forEach(function (s) { if (s.month && s.year) ks[s.year * 12 + s.month - 1] = 1; });
+    var km = Object.keys(ks).map(Number).sort(function (a, b) { return a - b; }), periode = '';
+    if (km.length) {
+      var a0 = Math.floor(km[0] / 12), a1 = Math.floor(km[km.length - 1] / 12), m0 = MO[km[0] % 12], m1 = MO[km[km.length - 1] % 12];
+      periode = km.length === 1 ? m1 + ' ' + a1 : (a0 === a1 ? m0 + ' à ' + m1 + ' ' + a1 : m0 + ' ' + a0 + ' à ' + m1 + ' ' + a1);
+    }
+    return { grp: parGrp ? cg : '', nClientesGrp: set.size, mois: _statsMonths || 0, periode: periode, cats: r.cats || [] };
   };
   // Best rotations du groupement (ou réseau si pas de groupement), avec marqueur
   // "commande / ne commande pas" pour CETTE officine. Pour cibler en RDV.

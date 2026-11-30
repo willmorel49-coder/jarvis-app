@@ -93,7 +93,9 @@ p,li{text-wrap:pretty}
 
 /* ═══ 1 · COUVERTURE ═══════════════════════════════════════════════════════ */
 .couv{background:var(--nuit);color:#fff}
-.couv .photo{position:absolute;inset:0;background:url("../assets/poster-siege.jpg") center 40%/cover no-repeat;transform:scale(1.03)}
+/* la photo agrandie de 3 % reste coupée DANS son propre cadre : le bloc de la diapo garde la largeur de l'écran (iPad 1180 : 1198 avant) */
+.couv .photo{position:absolute;inset:0;overflow:hidden}
+.couv .photo::before{content:"";position:absolute;inset:0;background:url("../assets/poster-siege.jpg") center 40%/cover no-repeat;transform:scale(1.03)}
 .couv .voile{position:absolute;inset:0;background:linear-gradient(180deg,rgba(var(--voile),.34) 0%,rgba(var(--voile),.30) 24%,rgba(var(--voile),.50) 46%,rgba(var(--voile),.84) 72%,rgba(var(--voile),.95) 100%)}
 .couv .cadre{justify-content:flex-end;padding-bottom:9rem}
 .couv .logo{position:absolute;left:var(--mx);top:5rem;padding:1.4rem 2rem}
