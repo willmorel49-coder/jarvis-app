@@ -230,7 +230,38 @@
       '<h4 class="ofv-h">À relancer <small>notées clientes, sans achat</small></h4>' + htmlRelancer(aRelancer(off, officines, ctx));
   }
 
-  function donnees() { return (glob.WML_OFF_CA || {}).off || null; }
+  // 30/11/2026 (Will : « l'accès Escale […] juste parfait en pilotage ») — espace Escale, compte qui reçoit la table COMPLÈTE
+  // (Alexandre Lovy, accès total) : le bloc listait les ventes Offilog et la prime de tous les commerciaux d'Intégral, et « À relancer »
+  // des pharmacies d'Intégral rangées « sans commercial ». Même règle que decouper_par_commercial.py (jeu « Escale » de Philippine) :
+  // une pharmacie reste si elle est dans le périmètre Escale (`esc` = officines déjà bornées à Escale) OU si le fichier Offilog
+  // l'attribue à un commercial d'Escale ; une attribution hors d'Escale est effacée ; « notées clientes » (m) = périmètre seul.
+  // Un jeu déjà découpé pour Escale passe à l'identique (tout y est déjà dans la règle).
+  function borneEscale(off, officines, comms) {
+    if (!off || !off.v) return off;
+    var C = comms || [], dans = {};
+    (officines || []).forEach(function (o) {
+      if (o && (o.comms || []).some(function (c) { return C.indexOf(c) >= 0; })) [o.id, o.code].forEach(function (k) { k = cle(k); if (k) dans[k] = 1; });
+    });
+    var va = off.va || {}, b = {}, k;
+    for (k in off) if (Object.prototype.hasOwnProperty.call(off, k)) b[k] = off[k];
+    b.v = {}; b.va = {}; b.vn = {}; b.m = {};
+    Object.keys(off.v).forEach(function (k) {
+      var a = va[k] || '', ok = C.indexOf(a) >= 0;
+      if (!dans[cle(k)] && !ok) return;
+      b.v[k] = off.v[k]; b.va[k] = ok ? a : '';
+      if (off.vn && off.vn[k] != null) b.vn[k] = off.vn[k];
+    });
+    Object.keys(off.m || {}).forEach(function (k) { if (dans[cle(k)]) b.m[k] = off.m[k]; });
+    return b;
+  }
+  var _bor = null;
+  function donnees() {
+    var off = (glob.WML_OFF_CA || {}).off || null;
+    if (!off || !(glob.V2_BRAND && glob.V2_BRAND.escale)) return off;
+    var of = glob.WML_OFFICINES || [];
+    if (!_bor || _bor.off !== off || _bor.of !== of || _bor.n !== of.length) _bor = { off: off, of: of, n: of.length, b: borneEscale(off, of, V2.ESCALE_COMMS) };
+    return _bor.b;
+  }
   // Contenu du bloc (sans cadre : le Pilotage l'habille). '' si la table n'a pas de ventes.
   function bloc(ctx) {
     var off = donnees();
@@ -287,9 +318,9 @@
 
   var O = {
     texteFiche: texteFiche, moisFiche: moisFiche, portee: portee, classement: classement, prime: prime, aRelancer: aRelancer,
-    bloc: bloc, lier: lier, eur: eur, periode: periode, moisCourt: moisCourt, estHors: estHors,
+    bloc: bloc, lier: lier, eur: eur, periode: periode, moisCourt: moisCourt, estHors: estHors, borneEscale: borneEscale,
     choisirMois: function (ym) { ETAT.mois = ym; },
-    _reset: function () { ETAT.mois = null; _idx = null; }
+    _reset: function () { ETAT.mois = null; _idx = null; _bor = null; }
   };
   V2.offVentes = O;
   if (typeof module !== 'undefined' && module.exports) module.exports = O;
