@@ -173,3 +173,11 @@ test('branchements : module chargé après Sécurité, ligne de menu à côté d
   assert.match(app, /V2\.securite\.menu\(m\);\n[^\n]*\n    if \(m && V2\.admin && V2\.admin\.menu\) V2\.admin\.menu\(m\);/);
   assert.match(app, /V2\.securite\.menu\(e\); \} catch \(x\) \{\} \}\n    if \(e && V2\.admin && V2\.admin\.menu\)/);
 });
+
+test('La santé : seuil Offilog calé sur un dépôt par semaine (le lundi), pas sur un dépôt quotidien', () => {
+  const m = sansCommentaires(ADMIN).match(/var SEUIL = \{([^}]*)\}/);
+  assert.ok(m, 'SEUIL trouvé');
+  const s = Object.fromEntries(m[1].split(',').map((x) => x.split(':').map((y) => y.trim())).map(([k, v]) => [k, Number(v)]));
+  assert.ok(s.offilog >= 7, 'sous 7 jours, la ligne Offilog sonnerait chaque semaine entre deux lundis (30/11 : seuil 2 j)');
+  assert.deepEqual(s, { ventes: 10, offilog: 8, infos: 2, brief: 3, erreurs: 10 }, 'seuils validés par Will le 30/11/2026');
+});
