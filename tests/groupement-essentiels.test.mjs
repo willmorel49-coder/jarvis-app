@@ -147,7 +147,8 @@ test('accesGroupement : Essentiels = 3 comptes + Arthur (27/11) + claude-test, E
   // Alexandre consulte seulement (correction de Will du 26/11) : accès à l'app, mais pas dans les contacts groupement.
   // 27/11/2026 : Pauline Guillaumin suit OPSO depuis JARVIS (même accès qu'Arthur et Guy) : dans les contacts et dans la liste OPSO, pas dans celle d'Essentiels.
   // 27/11/2026 (suite) : Arthur Le Houerou suit OPSO et Essentiels Pharma depuis son JARVIS.
-  assert.deepEqual(dehors(ctx, 'V2_COMPTES.contactsGroupement'), ['adresse-retiree@exemple.invalid', 'pascale.prieto@integralpharma.fr', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid']);
+  // 30/11/2026 : Vincent Minchella a le même accès que Will sur les deux groupements (Pascale et Arthur aussi).
+  assert.deepEqual(dehors(ctx, 'V2_COMPTES.contactsGroupement'), ['adresse-retiree@exemple.invalid', 'pascale.prieto@integralpharma.fr', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid']);
 });
 
 test('menu « Suivi des groupements » : chaque lien porte sa liste d’accès ; Pauline G. ne voit que OPSO, Will et Pascale les deux', () => {
@@ -162,6 +163,12 @@ test('menu « Suivi des groupements » : chaque lien porte sa liste d’accès ;
   assert.ok(C.contactsGroupement.includes('adresse-retiree@exemple.invalid'), 'Arthur a l’entrée de menu');
   assert.deepEqual(vus('adresse-retiree@exemple.invalid'), ['Essentiels Pharma', 'OPSO']); assert.deepEqual(vus('pascale.prieto@integralpharma.fr'), ['Essentiels Pharma', 'OPSO']);
   assert.deepEqual(vus('adresse-retiree@exemple.invalid'), [], 'pas dans les contacts groupement : aucune entrée de menu');
+  // 30/11/2026 (Will) : Vincent, Pascale et Arthur = mêmes accès que Will sur ces deux groupements : les deux apps, le plan OPSO 2027, la case « Tournées ».
+  for (const m of ['adresse-retiree@exemple.invalid', 'pascale.prieto@integralpharma.fr', 'adresse-retiree@exemple.invalid']) {
+    assert.deepEqual(vus(m), ['Essentiels Pharma', 'OPSO'], m); assert.ok(C.contactsGroupement.includes(m), m);
+    assert.ok(C.planOpso.includes(m), m); assert.ok(C.tournees.includes(m), m); assert.ok(!C.tourneesCpr.includes(m), m + ' reste sur OPS par défaut');
+  }
+  assert.ok(!C.planOpso.includes('adresse-retiree@exemple.invalid') && !C.planOpso.includes('adresse-retiree@exemple.invalid'));
 });
 
 test('équipe CPR : 5 comptes, tous dans « tournees » (case d’accueil) et « tourneesCpr » (établissement par défaut)', () => {
