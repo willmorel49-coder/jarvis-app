@@ -2372,6 +2372,9 @@
         texteProtege(PROTEGES[k], V, function (texte) {
           poserTexte(texte, function () {
             bridge();
+            // 30/11/2026 soir — marge-clients.js est PROTÉGÉ : c'est CE chemin qui le charge en production (l'appel de poser() ne le voyait pas ;
+            // preuve WebKit m1 : MARGE_CLIENTS._moyEscale absent). Sans lui, un compte qui voit tout lirait dans l'espace Escale les moyennes du réseau.
+            if (k === 'margeclients') V2.moyenneEscaleAppliquer();
             if (TEMOIN[k] && typeof window[TEMOIN[k]] === 'undefined') {
               console.warn('[V2] ' + PROTEGES[k] + ' chargé mais ' + TEMOIN[k] + ' absent');
               V2.protegeEchec[k] = true;
