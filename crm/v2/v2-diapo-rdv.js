@@ -21,7 +21,7 @@
 (function () {
   'use strict';
   var V2 = window.V2 = window.V2 || {};
-  var SEUIL_GRP = 5;
+  var SEUIL_GRP = 3;   // Will, 30/11/2026 (question cliquée) : « Passer à 3 » (5 avant, choisi par Claude)
   /* barème : le même que diapo-rdv/js/bareme.js (la page du diaporama a le sien pour ses diapos « tranches ») */
   var BAR = { part: 0.60, taux: 0.0693, seuil: 468.97, pl0: 0.30, pl1: 0.22 };
   var COURT = { pp: 'Petits prix', mi: 'Intermédiaires', ch: 'Chers', froid: 'Froid', biosim: 'Biosimilaires', gen: 'Génériques', genp: 'Génériques partenaires', nr: 'Non remboursés' };
