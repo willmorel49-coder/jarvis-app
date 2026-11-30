@@ -46,6 +46,7 @@ test('prospect sur la T15 : Ouest Pharma Services, mardi et vendredi, et les jou
   }
   assert.equal(P.livraisons.plus, '', 'une seule officine : pas de ligne « davantage de passages »');
   assert.equal(P.contact.tel, '06 00 00 00 00');
+  assert.equal(charger().diapoRdv._fabriquer('9000001', {}, { tel: '0600000000' }).contact.tel, '06 00 00 00 00', 'numéro saisi sans espaces : groupé par deux');
   assert.equal(P.contact.serviceClient, '02 49 62 50 55');
   assert.equal(P.contact.mail, 'prenom.nom@integralpharma.fr');
 });
