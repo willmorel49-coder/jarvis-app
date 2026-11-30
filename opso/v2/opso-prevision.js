@@ -20,6 +20,22 @@
   }
   V2.opsoPrevisionOk = acces;
 
+  // 30/11/2026 — le cadenas nomme les comptes de V2.PLAN_OPSO_ACCES (v2-comptes.js), jamais une liste écrite ici :
+  // écrit en dur le 19/11 (« Will · Pascale · Alexandre »), il n'avait suivi ni Arthur, ni Vincent Minchella, ni Philippine
+  // (vu pendant la preuve d'accès de Philippine). Prénom = début de l'adresse ; deux prénoms identiques gardent l'initiale
+  // du nom ; le compte des preuves (claude-test) n'est pas une personne.
+  function qui() {
+    var gens = (V2.PLAN_OPSO_ACCES || []).map(function (e) { return String(e).toLowerCase().split('@')[0].split('.'); })
+      .filter(function (p) { return p[0] && p[0] !== 'claude-test'; });
+    function maj(s) { return s.replace(/(^|-)(.)/g, function (m, a, c) { return a + c.toUpperCase(); }); }
+    var vus = {};
+    gens.forEach(function (p) { vus[p[0]] = (vus[p[0]] || 0) + 1; });
+    return gens.map(function (p) {
+      var pr = p[0] === 'william' ? 'Will' : maj(p[0]);
+      return vus[p[0]] > 1 && p[1] ? pr + ' ' + p[1].charAt(0).toUpperCase() + '.' : pr;
+    });
+  }
+
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function $(id) { return document.getElementById('opv-' + id); }
 
@@ -212,7 +228,7 @@
 
     var qNoms = P.quads.map(function (q) { return q.nom.replace(' ' + D.annee, ''); });
     var html = ''
-      + '<span class="opv-verrou"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Will · Pascale · Alexandre</span>'
+      + '<span class="opv-verrou"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>' + esc(qui().join(' · ') || 'Accès réservé') + '</span>'
       + '<h1 class="opv-titre">Prévision du contrat ' + D.annee + '</h1>'
       + '<p class="opv-sous">Le contrat pas à pas : 2026 réel, 2027 prévu, ce qui est versé à OPSO après chaque quadrimestre.</p>'
       + '<div class="opv-onglets" role="tablist"><button type="button" role="tab" aria-selected="' + (E.tab === 'lire') + '" data-t="lire">Le contrat pas à pas</button><button type="button" role="tab" aria-selected="' + (E.tab === 'neg') + '" data-t="neg">Négocier</button><button type="button" role="tab" aria-selected="' + (E.tab === 'sui') + '" data-t="sui">Où on en est</button></div>'

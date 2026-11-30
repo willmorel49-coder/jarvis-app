@@ -93,3 +93,33 @@ test('moisComplets : réglage absent -> null ; aucune vente de l\'année -> 0 mo
   const r = chargerRemuneration([V('a', 2029, 1, 1, '3400900000002'), V('a', 2029, 2, 1, '3400900000002')], CONTRAT, PS).moisComplets(2030);
   assert.equal(r.complets, 0);
 });
+
+/* 30/11/2026 : le cadenas de l'écran affichait « Will · Pascale · Alexandre », écrit en dur le 19/11, alors que la liste
+   réelle (planOpso de v2-comptes.js) comptait aussi Arthur, Vincent Minchella et Philippine. Il lit désormais la liste. */
+const ECRAN = lire('opso/v2/opso-prevision.js');
+function quiAvec(liste) {
+  const i = ECRAN.indexOf('function qui() {'), j = ECRAN.indexOf('  function esc(s)', i);
+  assert.ok(i >= 0 && j > i, 'fonction qui() introuvable');
+  const c = { String, V2: { PLAN_OPSO_ACCES: liste } };
+  vm.runInNewContext(ECRAN.slice(i, j) + '\nthis.lu = JSON.stringify(qui());', c);
+  return JSON.parse(c.lu);   // liste née dans un autre contexte : comparée par son contenu
+}
+
+test('cadenas : aucun prénom écrit en dur, il suit planOpso de v2-comptes.js', () => {
+  const cadenas = ECRAN.match(/<span class="opv-verrou">[^\n]*?<\/span>'/);
+  assert.ok(cadenas, 'cadenas introuvable');
+  assert.ok(/<\/svg>' \+ esc\(qui\(\)/.test(cadenas[0]), 'le cadenas doit lire qui(), pas une liste écrite en dur : ' + cadenas[0]);
+  const c = {}; c.window = c;
+  vm.runInNewContext(lire('crm/v2/v2-comptes.js'), c);
+  const plan = c.V2_COMPTES.planOpso;
+  const noms = quiAvec(plan);
+  assert.equal(noms.length, plan.filter((e) => !/^claude-test@/.test(e)).length, 'une personne par compte, sans le compte des preuves');
+  assert.ok(!noms.some((n) => /claude/i.test(n)), 'le compte des preuves n’apparaît pas');
+});
+
+test('cadenas : prénom tiré de l’adresse, initiale du nom si deux prénoms identiques, liste vide = aucun nom', () => {
+  assert.deepEqual(quiAvec(['adresse-retiree@exemple.invalid', 'jean-paul.durand@x.fr', 'claude-test@x.fr']), ['Will', 'Jean-Paul']);
+  assert.deepEqual(quiAvec(['adresse-retiree@exemple.invalid', 'alexandre.lovy@x.fr', 'pascale.prieto@x.fr']), ['Alexandre M.', 'Alexandre L.', 'Pascale']);
+  assert.deepEqual(quiAvec([]), []);
+  assert.deepEqual(quiAvec(undefined), []);
+});
