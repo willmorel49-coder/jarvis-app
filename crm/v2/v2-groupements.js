@@ -180,7 +180,7 @@
     if (GP) { cb(); return; }
     fetch('points.json?v=7', { cache: 'force-cache' })
       .then(function (r) { return r.json(); })
-      .then(function (j) { GP = Array.isArray(j) ? j : []; cb(); })
+      .then(function (j) { GP = Array.isArray(j) ? j : []; GP.forEach(function (p) { if (p[3]) p[3] = V2.canonGrp(p[3]); }); cb(); })   // 30/11/2026 : noms canoniques (Aelia → Co&Pharm…)
       .catch(function () { GP = []; cb(); });
   }
   var GC_PALETTE = ['#0050E6', '#E5484D', '#12A150', '#F5A524', '#8E51FF', '#00B8D9', '#EC4899', '#7A5C2E', '#0EA5E9', '#84CC16', '#F97316', '#6366F1'];

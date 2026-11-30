@@ -3060,7 +3060,8 @@
     if (window.GRP_ALIAS) D.p.forEach(function (p) { var g = D.grp[p[3]]; if (g && g !== '—') { var cg = V2.canonGrp(g); if (cg !== g) p[3] = ensureGrp(cg); } });
     var OV = window.GRP_OVR;   // corrections manuelles de groupement (propagation)
     // 16/10/2026 — correction retirée : le groupement de la base revient tout de suite (V2.pfPoser l'a noté avant de le changer)
-    if (OV) D.p.forEach(function (p) { var id = String(p[13] || ''), g = OV[id.replace(/[^0-9]/g, '')]; if (g) V2.pfPoser(p, 3, ensureGrp(g)); else if (D._base && D._base[id] && D._base[id].hasOwnProperty(3)) p[3] = D._base[id][3]; });
+    if (OV) D.p.forEach(function (p) { var id = String(p[13] || ''), g = OV[id.replace(/[^0-9]/g, '')]; if (g) V2.pfPoser(p, 3, ensureGrp(V2.canonGrp(g)));   // 30/11/2026 : la saisie de l'équipe passe aussi par la table (« Lafayette » = « Pharmacie Lafayette »)
+       else if (D._base && D._base[id] && D._base[id].hasOwnProperty(3)) p[3] = D._base[id][3]; });
     // 16/10/2026 — ville et code postal corrigés sur une fiche : listes, recherche et carte lisent p[7] / p[8]
     var LO = V2.lieuOvr;
     if (LO) D.p.forEach(function (p) { var l = LO[String(p[13] || '')]; if (l) { if (l.ville) V2.pfPoser(p, 7, l.ville); if (l.cp) V2.pfPoser(p, 8, l.cp); } });
