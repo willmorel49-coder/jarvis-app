@@ -669,6 +669,91 @@ check("taux national : un fichier d'avant le 17/11 (lignes sans CA par famille) 
       gm.taux_national({'mois': ['2026-01'], 'r': [r[:14] for r in _dt21['r'][:1]]}) is None)
 check("taux national : clés exactes lues par la page (fdrNational)", _tn and sorted(_tn) == ['tauxFam', 'tauxTot'] and sorted(_tn['tauxFam']) == sorted(gm.FAMS_MOY), _tn)
 
+# ── 30/11/2026 : moyennes d'ESCALE (les 4 commerciaux Escale se comparent à Escale, plus au réseau Intégral) ──
+# Petit jeu INVENTÉ dont on connaît la réponse : Guy (Escale) a A et B, Pauline G. (hors Escale) a C. Coût de livraison 2 €.
+#   A : 2 livraisons, marge 10  -> jm 2, par livraison 5,  renta (10 - 2x2) / 1 = 6
+#   B : 3 livraisons, marge 30  -> jm 3, par livraison 10, renta (30 - 3x2) / 1 = 24     => moyenne Escale : n 2, jm 2,5, parJour 7,5, renta 15
+#   C : 5 livraisons, marge 1000                                                             => moyenne réseau : n 3
+import tempfile
+import json as _json
+
+check("Escale : la liste des commerciaux du générateur = celle du découpage",
+      gm.ESCALE_COMMS == dc.ESCALE_COMMS == ['Guy', 'Tiffany', 'Philippe', 'Germain'])
+
+
+def _ligne(ci, oi, ca, tot, liv):
+    return [ci, oi, 202601, ca, tot, tot, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, liv, ca, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+
+_de = {'v': 1, 'fait': '2026-11-30', 'jusqua': '2026-01', 'mois': ['2026-01'], 'reserves': {}, 'fam': gm.FAM,
+       'c': ['Guy', 'Pauline G.'], 'o': ['A', 'B', 'C'],
+       'r': [_ligne(0, 0, 100.0, 10.0, 2), _ligne(0, 1, 200.0, 30.0, 3), _ligne(1, 2, 5000.0, 1000.0, 5)]}
+_ne = {'fiche': ['absent'], 'produits': ['absent']}      # pas de fichiers de ventes dans ce petit test : seules livraison et pilotage
+_esc = gm.moyennes_escale(_de, _de['r'], 2.0, [], [], {}, _ne, True)
+_M = _esc and _esc['livraison']['moy']
+check("Escale : la moyenne ne compte QUE les officines des commerciaux Escale (2 officines, pas 3)", _M and _M['n'] == 2, _M)
+check("Escale : livraisons par mois, par livraison, par mois livraisons déduites = 2,5 · 7,5 · 15",
+      _M and proche(_M['jm'], 2.5) and proche(_M['parJour'], 7.5) and proche(_M['renta'], 15.0), _M)
+check("Escale : le coût de livraison est le même que celui du réseau", _esc and _esc['livraison']['cout'] == 2.0)
+_fe = _esc and _esc['pilotageMoy']['f']['2026-01|2026-01']
+check("Escale : la fenêtre entière du Pilotage retombe sur la moyenne de la fiche (n, jm, parJour, renta)",
+      _fe and _fe['n'] == 2 and proche(_fe['jm'], 2.5) and proche(_fe['parJour'], 7.5) and proche(_fe['renta'], 15.0), _fe)
+_reseau = gm.moyenne_livraison(_de, {('A', 202601): 2, ('B', 202601): 3, ('C', 202601): 5}, 2.0)
+check("Réseau : la moyenne du réseau compte 3 officines et diffère de celle d'Escale", _reseau and _reseau['n'] == 3 and _reseau['jm'] != _M['jm'], _reseau)
+check("Escale : taux de marge calculé sur les seules lignes Escale (10 + 30) / (100 + 200)",
+      _M and proche(_M['tauxTot'], round(40 / 300 * 100, 4), 1e-3), _M)
+check("Escale : aucun commercial Escale dans le fichier = rien (None), pas d'arrêt",
+      gm.moyennes_escale(dict(_de, r=[_de['r'][2]]), [_de['r'][2]], 2.0, [], [], {}, _ne, True) is None)
+check("Escale : coût de livraison absent = pas de livraison ni de pilotage (None)",
+      gm.moyennes_escale(_de, _de['r'], 0, [], [], {}, _ne, False) is None)
+
+# aller-retour du format : escaleMoy est facultatif, relu à l'identique ; absent, le fichier est celui d'avant
+_dd = dict(_de, livraison={'cout': 2.0, 'moy': _reseau}, escaleMoy=_esc)
+check("Format : escaleMoy relu à l'identique par analyser(formater(d))", gm.analyser(gm.formater(_dd)) == _dd)
+_sans = {k: v for k, v in _dd.items() if k != 'escaleMoy'}
+check("Format : sans escaleMoy, le texte écrit ne contient pas la clé (fichier d'avant inchangé) et se relit",
+      'escaleMoy' not in gm.formater(_sans) and gm.analyser(gm.formater(_sans)) == _sans)
+
+# lignes de ventes : produits ne gardent que les commerciaux demandés (comms=...). Ligne = [officine, mois, commercial, produit, boîtes, prix, montant]
+with tempfile.TemporaryDirectory() as _tmp:
+    _ventes = [[0, 1, 0, 0, 2, 5.0, 10.0], [0, 1, 0, 1, 1, 5.0, 5.0], [1, 1, 0, 0, 1, 5.0, 5.0], [2, 1, 1, 0, 4, 5.0, 20.0], [2, 1, 1, 2, 1, 5.0, 5.0]]
+    with open(os.path.join(_tmp, 'wml-ventes-01.js'), 'w', encoding='utf-8') as f:
+        f.write('var c=' + _json.dumps(_ventes) + ';for(var i=0;i<c.length;i++){}\n')
+    _tete = ('\nwindow.WML_D_OFFICINES = ["A","B","C"];\nwindow.WML_D_PRODUITS = ["1111111","2222222","3333333"];\n'
+             'window.WML_D_COMMERCIAUX = ["Guy","Pauline G."];\n')
+    with open(os.path.join(_tmp, 'national.json'), 'w', encoding='utf-8') as f:
+        _json.dump({'data': {'1111111': {'v': 9}, '2222222': {'v': 5}, '3333333': {'v': 1}}}, f)
+    _S = {'v2': _tmp, 'nT': 1, 'tete': _tete, 'national': os.path.join(_tmp, 'national.json')}
+    _d1 = dict(_de, livraison={'cout': 2.0, 'moy': _M})
+    _, _pe, _m1 = gm.calculer_moyennes_ventes(_d1, _S, False, True, comms=gm.ESCALE_COMMS)
+    _, _pr, _m2 = gm.calculer_moyennes_ventes(_d1, _S, False, True)
+check("Produits : avec comms=Escale, un seul secteur compte (Guy) : 2 clientes, 2 références, 4 boîtes",
+      _pe and _pe['secteurs'] == 1 and _pe['g']['nCl'] == 2.0 and _pe['g']['refs'] == 2.0 and proche(_pe['g']['bt'], 4.0, 1e-3), (_pe, _m1))
+check("Produits : sans comms, comme avant : 2 secteurs (Guy et Pauline G.), 1,5 cliente par secteur, 4,5 boîtes par secteur",
+      _pr and _pr['secteurs'] == 2 and _pr['g']['nCl'] == 1.5 and proche(_pr['g']['bt'], 4.5, 1e-3), (_pr, _m2))
+
+# découpage : un jeu ESCALE reçoit les moyennes d'Escale sous les clés habituelles, jamais celles du réseau, et escaleMoy n'est recopié nulle part
+_cplx = dict(_de, livraison={'cout': 2.0, 'moy': _reseau}, pilotageMoy={'f': {'2026-01|2026-01': {'n': 3}}, 'couv': {}},
+             produitsMoy={'secteurs': 2}, escaleMoy=dict(_esc, produitsMoy={'secteurs': 1}))
+_jg = dc.marge_clients_du_jeu(_cplx, set(dc.comms_du_jeu('Escale')))
+check("Découpage : jeu « Escale » = moyennes d'Escale (livraison, pilotage, produits)",
+      _jg['livraison'] == _cplx['escaleMoy']['livraison'] and _jg['pilotageMoy'] == _cplx['escaleMoy']['pilotageMoy'] and _jg['produitsMoy'] == {'secteurs': 1})
+check("Découpage : jeu « Escale » = aucune valeur du réseau (3 officines, 2 secteurs) et pas de clé escaleMoy",
+      'escaleMoy' not in _jg and _jg['livraison']['moy']['n'] == 2 and _jg['pilotageMoy']['f']['2026-01|2026-01']['n'] == 2)
+_j1 = dc.marge_clients_du_jeu(_cplx, {'Guy'})
+check("Découpage : le jeu d'un commercial Escale seul reçoit aussi celles d'Escale",
+      _j1['livraison']['moy']['n'] == 2 and _j1['produitsMoy'] == {'secteurs': 1} and 'escaleMoy' not in _j1)
+_jp = dc.marge_clients_du_jeu(_cplx, {'Pauline G.'})
+check("Découpage : un commercial hors Escale garde la moyenne du réseau, sans escaleMoy",
+      _jp['livraison']['moy'] == _reseau and _jp['pilotageMoy']['f']['2026-01|2026-01']['n'] == 3 and _jp['produitsMoy'] == {'secteurs': 2} and 'escaleMoy' not in _jp)
+_jm = dc.marge_clients_du_jeu(_cplx, {'Guy', 'Pauline G.'})
+check("Découpage : un jeu mêlant Escale et hors Escale reste au réseau", _jm['livraison']['moy'] == _reseau and 'escaleMoy' not in _jm)
+_jv = dc.marge_clients_du_jeu({k: v for k, v in _cplx.items() if k != 'escaleMoy'}, {'Guy'})
+check("Découpage : escaleMoy absent = clés absentes du jeu Escale (la page retombe sur l'écran d'avant), jamais le réseau",
+      'livraison' not in _jv and 'pilotageMoy' not in _jv and 'produitsMoy' not in _jv)
+_jv2 = dc.marge_clients_du_jeu(dict(_cplx, escaleMoy={'livraison': _esc['livraison']}), {'Guy'})
+check("Découpage : une partie d'escaleMoy absente = cette seule clé absente", 'livraison' in _jv2 and 'pilotageMoy' not in _jv2 and 'produitsMoy' not in _jv2)
+
 print()
 if ECHECS:
     print("ÉCHECS (%d) : %s" % (len(ECHECS), ", ".join(ECHECS)))

@@ -516,6 +516,8 @@ def formater(d):
         lignes.append('pilotageMoy:%s,' % j(d['pilotageMoy']))
     if 'produitsMoy' in d:
         lignes.append('produitsMoy:%s,' % j(d['produitsMoy']))
+    if 'escaleMoy' in d:
+        lignes.append('escaleMoy:%s,' % j(d['escaleMoy']))
     lignes.append('r:[')
     lignes.append(',\n'.join(j(r) for r in d['r']))
     lignes.append(']};')
@@ -544,6 +546,10 @@ def analyser(texte):
         if L[k].startswith('produitsMoy:'):      # facultative aussi (29/10/2026, moyenne Intégral de l'écran Produits)
             assert L[k].endswith(',')
             d['produitsMoy'] = json.loads(L[k][len('produitsMoy:'):-1])
+            k += 1
+        if L[k].startswith('escaleMoy:'):        # facultative aussi (30/11/2026, moyennes d'Escale : espace Escale seulement)
+            assert L[k].endswith(',')
+            d['escaleMoy'] = json.loads(L[k][len('escaleMoy:'):-1])
             k += 1
         assert L[k] == 'r:['
         fin = next(n for n in range(len(L) - 1, i, -1) if L[n] == ']};')
@@ -719,6 +725,7 @@ def fins_de_mois(chemins, meta):
 # Ces deux moyennes demandent les lignes de ventes COMPLÈTES (wml-ventes-NN.js + dictionnaires de wml-officines-data.js).
 # TOUT OU RIEN : si une source manque ou ne se lit pas, la moyenne concernée n'est PAS écrite (« ABSENT : … » dans la sortie) et
 # le générateur continue ; la page affiche alors l'écran d'avant. Jamais de valeur écrite en dur, jamais de moyenne partielle.
+ESCALE_COMMS = ['Guy', 'Tiffany', 'Philippe', 'Germain']   # = ESCALE_COMMS de decouper_par_commercial.py = V2_COMPTES.escale (v2-comptes.js)
 FAMS_MOY = ('p', 'p1', 'p2', 'i', 'c', 'fr', 'nr')
 SEUIL_PRODUITS = 3                  # confidentialité (écran Produits) : un produit pris par < 3 officines n'a pas de moyenne
 TOPS_PRODUITS = (50, 100, 200, 500)  # les quatre choix du sélecteur « Meilleures ventes France : top N »
@@ -949,8 +956,9 @@ def moyennes_produits(lignes, d_off, d_com, d_pro, national):
     return {'mois': mois, 'secteurs': nS, 'seuil': SEUIL_PRODUITS, 'g': g}
 
 
-def calculer_moyennes_ventes(d, S, avec_fiche=True, avec_produits=True):
-    """Orchestre les deux moyennes ; chaque échec devient un « ABSENT : … » (message) sans rien lever. -> (six clés ou None, produitsMoy ou None, messages)."""
+def calculer_moyennes_ventes(d, S, avec_fiche=True, avec_produits=True, comms=None):
+    """30/11/2026 — `comms` (ex. ESCALE_COMMS) : ne garde que les lignes de ventes de ces commerciaux (refs, marge pharmacien ET produits) ; None = tout le réseau, comme avant.
+    Orchestre les deux moyennes ; chaque échec devient un « ABSENT : … » (message) sans rien lever. -> (six clés ou None, produitsMoy ou None, messages)."""
     msgs = []
     six = prod = None
     if not (avec_fiche or avec_produits):
@@ -959,6 +967,11 @@ def calculer_moyennes_ventes(d, S, avec_fiche=True, avec_produits=True):
         d_off, d_pro = lire_dico_js(S['tete'], 'WML_D_OFFICINES'), lire_dico_js(S['tete'], 'WML_D_PRODUITS')
         d_com = lire_dico_js(S['tete'], 'WML_D_COMMERCIAUX')
         lignes = lignes_ventes(S['v2'], S['nT'])
+        if comms is not None:
+            tout, gardes = lignes, {i for i, c in enumerate(d_com) if c in comms}
+
+            def lignes():
+                return (r for r in tout() if r[2] in gardes)
     except (KeyError, AttributeError, ValueError, OSError) as e:
         return None, None, ['ABSENT : dictionnaires de wml-officines-data.js illisibles (%s) — fiche et produits sans moyenne' % e]
     if avec_fiche:
@@ -991,6 +1004,61 @@ def calculer_moyennes_ventes(d, S, avec_fiche=True, avec_produits=True):
             prod = None
             msgs.append('ABSENT : produitsMoy illisible (%s: %s)' % (type(e).__name__, e))
     return six, prod, msgs
+
+
+def moyennes_escale(d, rows, cout, chemins, meta, S_moy, manque_moy, avec_moy):
+    """30/11/2026 (Will) — les commerciaux Escale se comparent à la moyenne d'ESCALE, plus à celle du réseau Intégral. Même calcul que les
+    moyennes du réseau (livraison.moy, pilotageMoy, produitsMoy) sur les SEULES lignes dont le commercial est dans ESCALE_COMMS
+    (d_e : mêmes c et o, r filtré ; livraisons vus_e = celles des officine-mois de ces lignes, même coût, même `fin`).
+    -> {'livraison': {'cout', 'moy'}, 'pilotageMoy', 'produitsMoy'} (chaque partie seulement si calculable) ou None.
+    Contrôle : la fenêtre entière du Pilotage doit retomber sur livraison.moy ; sinon « ABSENT : … » (le générateur ne s'arrête PAS)."""
+    ok = {i for i, c in enumerate(d['c']) if c in ESCALE_COMMS}
+    r_e = [r for r in rows if r[0] in ok]
+    if not r_e:
+        print('ABSENT : escaleMoy — aucune ligne d\'un commercial Escale')
+        return None
+    d_e = dict(d, r=r_e)
+    for cle in ('livraison', 'pilotageMoy', 'produitsMoy', 'escaleMoy'):
+        d_e.pop(cle, None)
+    out = {}
+    mois_txt = d['mois']
+    if avec_moy and cout:
+        vus_e = {(d['o'][r[1]], r[2]): r[13] for r in r_e}
+        moy = moyenne_livraison(d_e, vus_e, cout)
+        if moy:
+            tn = taux_national(d_e)
+            if tn:
+                moy.update(tn)
+            d_e['livraison'] = {'cout': cout, 'moy': moy}
+            pm = moyennes_pilotage(d_e, cout, fins_de_mois(chemins, meta))
+            tout = pm['f'].get(mois_txt[0] + '|' + mois_txt[-1])
+            ecarts = [q for q in ('n', 'jm', 'parJour', 'renta') if tout is None or abs(tout[q] - moy[q]) > 0.001]
+            if ecarts:
+                print('ABSENT : escaleMoy — la fenêtre entière du Pilotage ne retombe pas sur livraison.moy d\'Escale (%s)' % ', '.join(ecarts))
+                d_e.pop('livraison')
+            else:
+                out['livraison'] = d_e['livraison']
+                out['pilotageMoy'] = pm
+        else:
+            print('ABSENT : escaleMoy — aucune officine Escale avec des livraisons')
+    avec_fiche = 'livraison' in out and not manque_moy['fiche']
+    avec_produits = not manque_moy['produits']
+    if avec_fiche or avec_produits:
+        six, prod, msgs = calculer_moyennes_ventes(d_e, S_moy, avec_fiche, avec_produits, comms=ESCALE_COMMS)
+        for m in msgs:
+            print(m.replace('ABSENT : ', 'ABSENT (Escale) : '))
+        if six and 'livraison' in out:
+            out['livraison']['moy'].update(six)
+        if prod:
+            out['produitsMoy'] = prod
+    if not out:
+        return None
+    L, P = out.get('livraison'), out.get('pilotageMoy')
+    tout = P['f'].get(mois_txt[0] + '|' + mois_txt[-1]) if P else None
+    print('Escale : moyenne de %s officines · %s secteurs (nSect %s) · produits : %s secteurs'
+          % (L['moy']['n'] if L else '—', tout['secteurs'] if tout else '—', tout['nSect'] if tout else '—',
+             out['produitsMoy']['secteurs'] if 'produitsMoy' in out else '—'))
+    return out
 
 
 def lire_wml_v2(chemin):
@@ -1397,6 +1465,10 @@ def main():
             d['produitsMoy'] = prod
             print('Produits : moyenne du secteur moyen (%d secteurs, mois %s) — %.1f clientes · %.0f références · %.0f boîtes et %.0f € par mois'
                   % (prod['secteurs'], prod['mois'], prod['g']['nCl'], prod['g']['refs'], prod['g']['bt'], prod['g']['ca']))
+    # ── 30/11/2026 : moyennes d'ESCALE (les 4 commerciaux Escale seuls) pour l'espace Escale : même calcul, mêmes c/o, lignes filtrées ──
+    esc = moyennes_escale(d, rows, cout, chemins, meta, S_moy, manque_moy, bool(moy))
+    if esc:
+        d['escaleMoy'] = esc
     for r in rows:
         assert abs(sum(r[5:12]) - r[4]) < 0.005, 'tot != somme des familles'
 

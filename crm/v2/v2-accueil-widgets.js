@@ -11,6 +11,8 @@
    ═══════════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
+  // 30/11/2026 — libellés des moyennes de comparaison : « Intégral » devient « Escale » dans l'espace Escale (V2.moyTxt, v2-boot.js) ; inchangés ailleurs.
+  function moyTxt(t) { return V2.moyTxt ? V2.moyTxt(t) : t; }
   var V2 = window.V2 = window.V2 || {};
   // 19/10/2026 — micro posé DANS le champ (V2.notes.champ, v2-notes.js) ; le champ reste tel quel si ce module n'est pas encore chargé ou si l'appareil n'a pas de dictée.
   function micChamp(h, t) { return (V2.notes && V2.notes.champ) ? V2.notes.champ(h, t) : h; }
@@ -40,7 +42,7 @@
      fam = rayon ; o = écran ouvert par le titre (page, ou page/param) ; t = tailles permises ; r = réglages de contenu ; ic = picto */
   var FAMS = [['clients', 'Mes clients'], ['journee', 'Ma journée'], ['veille', 'Veille du marché']];
   var LIB = {
-    secteur: { nom: 'Mon secteur comparé à la moyenne Intégral', ds: 'Vos chiffres clés à côté de la moyenne du réseau', ic: 'pilotage', fam: 'clients', o: 'pilotage', t: 'SML', r: [] },
+    secteur: { nom: moyTxt('Mon secteur comparé à la moyenne Intégral'), ds: 'Vos chiffres clés à côté de la moyenne du réseau', ic: 'pilotage', fam: 'clients', o: 'pilotage', t: 'SML', r: [] },
     relance: { nom: 'À relancer', ds: 'Les officines à rappeler, avec leur date', ic: 'clients', fam: 'clients', o: 'rdv', t: 'SML',
       r: [{ k: 'horizon', nom: 'Afficher', ch: [['retard', 'Seulement les retards'], ['jour', 'Retards et aujourd\'hui'], ['deux', 'Jusqu\'à dans 2 jours']], d: 'deux' }] },
     groupement: { nom: 'Un groupement à la loupe', ds: 'Ses adhérents actifs, en pourcentage', ic: 'carteGrp', fam: 'clients', o: 'pharma/groupements', t: 'SM',

@@ -6,6 +6,8 @@
    ═══════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
+  // 30/11/2026 — libellés des moyennes de comparaison : « Intégral » devient « Escale » dans l'espace Escale (V2.moyTxt, v2-boot.js) ; inchangés ailleurs.
+  function moyTxt(t) { return V2.moyTxt ? V2.moyTxt(t) : t; }
   var V2 = window.V2; if (!V2) return;
   // 26/11/2026 — thème d'un groupement : un bleu du socle JARVIS écrit dans ce module se lit dans une variable CSS posée par le thème
   // (essentiels-theme.css) ; sans elle (JARVIS, OPSO), repli = la valeur d'avant, à l'octet.
@@ -1447,11 +1449,11 @@
     var S = null;
     if (nom) { S = psSecteur(MC, nom, fen); if (!S) return { vide: 'Pas encore de chiffres de marge pour ' + (eqB ? 'l’équipe ' + esc(eqB) : esc(nom)) + ' sur ' + esc(pf.label) }; }
     var moi = nom && V2.user && V2.user.commercial && String(V2.user.commercial) === nom;
-    var titre = !nom ? 'Moyenne Intégral par client' : eqB ? 'L’équipe ' + esc(eqB) + ' comparée à la moyenne Intégral' : moi ? 'Mon secteur comparé à la moyenne Intégral' : 'Secteur de ' + esc(nom.split(' ')[0]) + ' comparé à la moyenne Intégral';
-    var sous = esc(psLibMois(fen)) + ' · par client, sur tout le réseau Intégral';
-    var L = function (cle, lib, fmt) { return psLigne(lib, S ? S[cle] : null, M[cle], fmt, fmt, 'Moy. Intégral', !S); };
-    var act = S ? psLigne('Clients actifs', S.n, M.nSect, psEnt, psDec, 'Secteur moyen Intégral', false)
-                : psLigne('Clients actifs sur le réseau', null, M.n, psEnt, psEnt, 'Réseau Intégral', true);
+    var titre = !nom ? moyTxt('Moyenne Intégral par client') : eqB ? 'L’équipe ' + esc(eqB) + moyTxt(' comparée à la moyenne Intégral') : moi ? moyTxt('Mon secteur comparé à la moyenne Intégral') : 'Secteur de ' + esc(nom.split(' ')[0]) + moyTxt(' comparé à la moyenne Intégral');
+    var sous = esc(psLibMois(fen)) + moyTxt(' · par client, sur tout le réseau Intégral');
+    var L = function (cle, lib, fmt) { return psLigne(lib, S ? S[cle] : null, M[cle], fmt, fmt, moyTxt('Moy. Intégral'), !S); };
+    var act = S ? psLigne('Clients actifs', S.n, M.nSect, psEnt, psDec, moyTxt('Secteur moyen Intégral'), false)
+                : psLigne('Clients actifs sur le réseau', null, M.n, psEnt, psEnt, moyTxt('Réseau Intégral'), true);
     var ca = L('caCl', 'CA par client / mois', psEur), mg = L('mgCl', 'Notre marge par client / mois', psEur),
         jm = L('jm', 'Livraisons / mois', psDec), pj = L('parJour', 'Marge par livraison', psEur),
         rt = L('renta', 'Marge − livraisons / mois', psEur);
@@ -1686,7 +1688,7 @@
   }
   function paSynthCl() { // 06/11 : la phrase « par client » seule (version liste : le grand chiffre dit déjà le reste)
     var cc = PA_REG.caCl;
-    return (cc && cc.ecart && !cc.reseau) ? 'Par client, c’est <b class="' + cc.ecart.cls + '">' + (cc.ecart.cls === 'eq' ? 'autant que' : paNb(Math.abs(cc.ecart.p), Math.abs(cc.ecart.p) < 10 ? 1 : 0) + '\u00a0% de ' + (cc.ecart.p > 0 ? 'plus que' : 'moins que')) + '</b> la Moyenne Intégral.' : '';
+    return (cc && cc.ecart && !cc.reseau) ? 'Par client, c’est <b class="' + cc.ecart.cls + '">' + (cc.ecart.cls === 'eq' ? 'autant que' : paNb(Math.abs(cc.ecart.p), Math.abs(cc.ecart.p) < 10 ? 1 : 0) + '\u00a0% de ' + (cc.ecart.p > 0 ? 'plus que' : 'moins que')) + moyTxt('</b> la Moyenne Intégral.') : '';
   }
   function paSynth(c, W) {
     var m = PA_REG.ca, pf = c.pf, h = paPeriode(pf) + ', ' + paSujet(c) + ' a fait <b>' + paTxt(m, m.val) + '</b> de ventes';
@@ -1712,12 +1714,12 @@
     var pf = c.pf;
     if (sect) {
       var a = PA_REG.caCl, b = PA_REG.mgCl, j = PA_REG.jm;
-      if (a && a.ecart) F.push({ m: a, t: 'En moyenne, ' + sj + ' achète pour <b>' + paTxt(a, a.val) + '</b> par mois, ' + ec(a.ecart) + ' la Moyenne Intégral.', bars: paDuel(a, qui, a.val, 'Moyenne Intégral', a.moy) });
-      if (b && b.ecart) F.push({ m: b, t: 'Il rapporte <b>' + paTxt(b, b.val) + '</b> de marge à Intégral par mois, ' + ec(b.ecart) + ' la Moyenne Intégral.', bars: paDuel(b, qui, b.val, 'Moyenne Intégral', b.moy) });
-      if (j && j.ecart) F.push({ m: j, t: 'Il est livré <b>' + paNb(j.val, 1) + ' fois</b> par mois, ' + ec(j.ecart) + ' la Moyenne Intégral.', bars: paDuel(j, qui, j.val, 'Moyenne Intégral', j.moy) });
+      if (a && a.ecart) F.push({ m: a, t: 'En moyenne, ' + sj + ' achète pour <b>' + paTxt(a, a.val) + '</b> par mois, ' + ec(a.ecart) + moyTxt(' la Moyenne Intégral.'), bars: paDuel(a, qui, a.val, moyTxt('Moyenne Intégral'), a.moy) });
+      if (b && b.ecart) F.push({ m: b, t: 'Il rapporte <b>' + paTxt(b, b.val) + '</b> de marge à Intégral par mois, ' + ec(b.ecart) + moyTxt(' la Moyenne Intégral.'), bars: paDuel(b, qui, b.val, moyTxt('Moyenne Intégral'), b.moy) });
+      if (j && j.ecart) F.push({ m: j, t: 'Il est livré <b>' + paNb(j.val, 1) + ' fois</b> par mois, ' + ec(j.ecart) + moyTxt(' la Moyenne Intégral.'), bars: paDuel(j, qui, j.val, moyTxt('Moyenne Intégral'), j.moy) });
       if (c.fm && c.fm.S && c.fm.M && c.fm.M.nSect != null) {
         var cm = { kind: 'dec', unit: '', col: cvg('--grp-bleu-0050e6', '#0050E6') }, e = paEcart(c.fm.S.n, c.fm.M.nSect);
-        F.push({ m: PA_REG.act, t: '<b>' + PA_NF.format(c.fm.S.n) + ' clients</b> ont été livrés, ' + (e ? ec(e) : 'contre') + ' le secteur moyen Intégral (' + paNb(c.fm.M.nSect, 1) + ').', bars: paDuel(cm, qui, c.fm.S.n, 'Secteur moyen Intégral', c.fm.M.nSect) });
+        F.push({ m: PA_REG.act, t: '<b>' + PA_NF.format(c.fm.S.n) + ' clients</b> ont été livrés, ' + (e ? ec(e) : 'contre') + moyTxt(' le secteur moyen Intégral (') + paNb(c.fm.M.nSect, 1) + ').', bars: paDuel(cm, qui, c.fm.S.n, moyTxt('Secteur moyen Intégral'), c.fm.M.nSect) });
       }
     } else {
       var ca = PA_REG.ca, mg = PA_REG.mg, ac = PA_REG.act, cc = PA_REG.caCl;
@@ -1728,7 +1730,7 @@
       F.push({ m: ca, t: 'Les officines ont acheté pour <b>' + paTxt(ca, ca.val) + '</b>' + (ca.delta && ca.delta.cls !== 'eq' ? ', ' + ec(ca.delta, paAvant(pf)) : '') + '.', bars: prevDuel(ca) });
       if (mg) F.push({ m: mg, t: 'Notre marge est de <b>' + paTxt(mg, mg.val) + '</b>, soit ' + paNb(c.margePct, 2) + '\u00a0% du chiffre d’affaires' + (mg.delta && mg.delta.cls !== 'eq' ? ', ' + ec(mg.delta, paAvant(pf)) : '') + '.', bars: prevDuel(mg) });
       F.push({ m: ac, t: '<b>' + PA_NF.format(ac.val) + ' officines</b> ont commandé, soit ' + c.activeRatio + '\u00a0% des\u00a0' + PA_NF.format((V2.pharmacies || []).length) + '.', bars: '' });
-      if (cc) F.push({ m: cc, t: 'Un client Intégral achète en moyenne pour <b>' + paTxt(cc, cc.val) + '</b> par mois : c’est la Moyenne Intégral.', bars: '' });
+      if (cc) F.push({ m: cc, t: moyTxt('Un client Intégral achète en moyenne pour <b>') + paTxt(cc, cc.val) + moyTxt('</b> par mois : c’est la Moyenne Intégral.'), bars: '' });
     }
     return F;
   }
@@ -1782,7 +1784,7 @@
     }
     host.querySelector('.pa-svg').innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(m.nom + ', mois par mois. ' + rd.join(' ; ')) + '">' + g + cols + line + '</svg>';
     var lec = host.querySelector('.pa-read'), def = lec.getAttribute('data-def');
-    var set = function (j) { lec.innerHTML = j == null ? def : '<b>' + esc(rd[j]) + '</b>'; if (ref && j != null && ref[j] != null) lec.innerHTML += ' <span>· Moyenne Intégral : ' + paTxt(m, ref[j]) + '</span>'; };
+    var set = function (j) { lec.innerHTML = j == null ? def : '<b>' + esc(rd[j]) + '</b>'; if (ref && j != null && ref[j] != null) lec.innerHTML += moyTxt(' <span>· Moyenne Intégral : ') + paTxt(m, ref[j]) + '</span>'; };
     Array.prototype.forEach.call(host.querySelectorAll('.pa-hit'), function (r) {
       var f = function () { set(+r.getAttribute('data-j')); };
       r.addEventListener('pointerenter', f); r.addEventListener('pointerdown', f); r.addEventListener('click', f);
@@ -1792,11 +1794,11 @@
   function paPanneau(m, c, avecTitre) {
     var f = paFmt(m, m.val), d = m.delta ? paPill(m.delta, paQue(paAvant(c.pf))) : '';
     var ref = '';
-    if (m.moy != null) ref = '<div class="pa-refl">Moyenne Intégral <b>' + paTxt(m, m.moy) + '</b> ' + paPill(m.ecart, '') + '</div>';
-    else if (m.reseau) ref = '<div class="pa-refl">Moyenne Intégral, sur tout le réseau</div>';
-    var duel = (m.moy != null) ? paDuel(m, c.sujetCourt, m.val, 'Moyenne Intégral', m.moy, m.col) : '';
+    if (m.moy != null) ref = moyTxt('<div class="pa-refl">Moyenne Intégral <b>') + paTxt(m, m.moy) + '</b> ' + paPill(m.ecart, '') + '</div>';
+    else if (m.reseau) ref = moyTxt('<div class="pa-refl">Moyenne Intégral, sur tout le réseau</div>');
+    var duel = (m.moy != null) ? paDuel(m, c.sujetCourt, m.val, moyTxt('Moyenne Intégral'), m.moy, m.col) : '';
     var lg = '<div class="pa-leg"><span><i style="background:' + m.col + '"></i>' + esc(c.pf.label) + '</span><span><i style="background:' + paMix(m.col, .62) + '"></i>Autres mois</span>' +
-      (m.serRef ? '<span><i class="pt"></i>Moyenne Intégral</span>' : '') + '<span class="inc"><i class="ha" style="border-color:' + m.col + '"></i>Mois incomplet</span></div>';
+      (m.serRef ? moyTxt('<span><i class="pt"></i>Moyenne Intégral</span>') : '') + '<span class="inc"><i class="ha" style="border-color:' + m.col + '"></i>Mois incomplet</span></div>';
     return (avecTitre ? '<h2 class="pa-pn" style="color:' + m.txt + '">' + esc(m.nom) + '</h2>' : '') +
       '<div class="pa-pbig"><span class="pa-n">' + f.n + '</span><span class="pa-u">' + esc(f.u) + '</span></div>' +
       '<div class="pa-pper">' + esc(c.pf.label) + ' · ' + esc(m.sub) + '</div>' + (d ? '<div class="pa-pd">' + d + '</div>' : '') + ref +
@@ -1830,7 +1832,7 @@
     var f = paFmt(m, m.val), e = m.ecart || m.delta, o = CL1_SENS[m.id] || {};
     var titre = m.id === 'act' ? m.nom + ' ' + cl1En(c.pf) : m.nom, l2 = '';
     if (m.grp === 'client') {
-      if (m.moy != null) l2 = 'moyenne Intégral : ' + paTxt(m, m.moy) + ' ' + cl1Mot(m.val, m.moy, o);
+      if (m.moy != null) l2 = moyTxt('moyenne Intégral : ') + paTxt(m, m.moy) + ' ' + cl1Mot(m.val, m.moy, o);
       else if (c.mien && c.mien[m.id] != null) l2 = 'le mien (' + esc(c.mienNom) + ') : ' + paTxt(m, c.mien[m.id]) + ' ' + cl1Mot(c.mien[m.id], m.val, o);
     }
     return '<button type="button" class="pa-row' + (sel ? ' on' : '') + '" data-m="' + m.id + '"' + (sel ? ' aria-current="true"' : '') + '>' +
@@ -1844,7 +1846,7 @@
     var g = { ventes: [], client: [] }; c.mes.L.forEach(function (m) { g[m.grp].push(m); });
     var rows = function (A) { return A.map(function (m) { return paLigne(m, c, mini, m.id === selId); }).join(''); };
     return '<div class="pa-grp"><h3 class="pa-gh">Les ventes</h3><div class="pa-list">' + rows(g.ventes) + pmLigneListe(c) + '</div></div>' +
-      (g.client.length ? '<div class="pa-grp"><h3 class="pa-gh">Par client' + (c.mes.S ? ', face à la Moyenne Intégral' : ', Moyenne Intégral du réseau') + '</h3><div class="pa-list">' + rows(g.client) + '</div></div>' : '');
+      (g.client.length ? '<div class="pa-grp"><h3 class="pa-gh">Par client' + (c.mes.S ? moyTxt(', face à la Moyenne Intégral') : moyTxt(', Moyenne Intégral du réseau')) + '</h3><div class="pa-list">' + rows(g.client) + '</div></div>' : '');
   }
 
   // ═══════════════════════════════════════════════════════════════════
@@ -2030,7 +2032,7 @@
     var corps;
     var ca = PA_REG.ca, f0 = paFmt(ca, ca.val);
     var hero = '<section class="pa-hero pa-rise" style="--i:1"><div class="pa-hl">' + esc(ca.nom) + ' · ' + esc(pf.label) + '</div><div class="pa-hbig"><span class="pa-n">' + f0.n + '</span><span class="pa-u">' + esc(f0.u) + '</span></div>' +
-      '<div class="pa-hr">' + (ca.delta ? paPill(ca.delta, paQue(paAvant(pf))) : '') + (PA_REG.caCl ? '<span class="pa-hm">Moyenne Intégral : <b>' + paTxt(PA_REG.caCl, PA_REG.caCl.moy != null ? PA_REG.caCl.moy : PA_REG.caCl.val) + '</b> par client et par mois</span>' : '') + '</div>' +
+      '<div class="pa-hr">' + (ca.delta ? paPill(ca.delta, paQue(paAvant(pf))) : '') + (PA_REG.caCl ? moyTxt('<span class="pa-hm">Moyenne Intégral : <b>') + paTxt(PA_REG.caCl, PA_REG.caCl.moy != null ? PA_REG.caCl.moy : PA_REG.caCl.val) + '</b> par client et par mois</span>' : '') + '</div>' +
       (PFM === 'liste' && t ? '<p class="pa-note cl1-note" role="note">' + esc(t) + '</p>' : '') + '</section>';   // 11/11/2026 — Façon 1 : le mois incomplet dit à côté du chiffre qu'il touche
     if (PFM === 'resume') {
       var faits = paFaits(c).map(function (x, i) {
@@ -2040,7 +2042,7 @@
         var f = paFmt(m, m.val), e = m.ecart || m.delta;
         return '<button type="button" class="pa-carte pa-rise" style="--i:' + (i + 4) + '" data-m="' + m.id + '"><span class="pa-cl" style="color:' + m.txt + '">' + esc(m.nom) + '</span>' +
           '<span class="pa-cbig"><span class="pa-n">' + f.n + '</span><span class="pa-u">' + esc(f.u) + '</span></span><span class="pa-cp">' + esc(pf.label) + ' · ' + esc(m.sub) + '</span>' +
-          '<span class="pa-cs">' + paSpark(m, 150, 36) + '</span>' + (e ? '<span class="pa-ce">' + paPill(e, m.ecart ? 'Moyenne Intégral' : '') + '</span>' : (m.reseau ? '<span class="pa-ce"><span class="pa-pill eq">Moyenne Intégral</span></span>' : '')) + '</button>';
+          '<span class="pa-cs">' + paSpark(m, 150, 36) + '</span>' + (e ? '<span class="pa-ce">' + paPill(e, m.ecart ? moyTxt('Moyenne Intégral') : '') + '</span>' : (m.reseau ? moyTxt('<span class="pa-ce"><span class="pa-pill eq">Moyenne Intégral</span></span>') : '')) + '</button>';
       }).join('');
       corps = '<p class="pa-synth pa-rise" style="--i:1">' + paSynth(c) + '</p>' + note +
         '<h2 class="pa-h2 pa-rise" style="--i:2">Ce qu’il faut retenir</h2><ul class="pa-faits">' + faits + '</ul>' +

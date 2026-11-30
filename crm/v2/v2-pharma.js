@@ -4398,16 +4398,16 @@
     r.moisCouverts.forEach(function (m) { var rs = NM.reserve(m); if (rs) notes.push(cap(NM.nomMoisLong(m)) + ' : ' + rs); });
     var ng = NM.noteGen(r); if (ng) notes.push(ng);
     return '<div class="fdr-bloc fdr-mt"><div class="fdr-mt-h"><h3>Notre marge par tranche de prix</h3>' +
-        '<div class="fdr-mt-tot"><b class="cl1-num">' + V2.fmtNum(Math.round(r.tot)) + '\u00a0€' + '</b><span>' + fdrPc(txT) + (nat.tot != null ? ' · national ' + fdrPc(nat.tot) : '') + '</span></div></div>' +
+        '<div class="fdr-mt-tot"><b class="cl1-num">' + V2.fmtNum(Math.round(r.tot)) + '\u00a0€' + '</b><span>' + fdrPc(txT) + (nat.tot != null ? ' · ' + (isEscale() ? 'Escale' : 'national') + ' ' + fdrPc(nat.tot) : '') + '</span></div></div>' +
       '<div class="fdr-mt-t" role="table" aria-label="Notre marge par tranche de prix">' +
-        '<div class="fdr-mt-r fdr-mt-th" role="row"><span role="columnheader">Tranche</span><span role="columnheader">Notre marge</span><span role="columnheader">Taux · national</span><span role="columnheader">Écart</span></div>' +
+        '<div class="fdr-mt-r fdr-mt-th" role="row"><span role="columnheader">Tranche</span><span role="columnheader">Notre marge</span><span role="columnheader">Taux · ' + (isEscale() ? 'Escale' : 'national') + '</span><span role="columnheader">Écart</span></div>' +
         lignes.map(function (x) {
           return '<div class="fdr-mt-r" role="row"><span role="cell" class="fdr-mt-l">' + esc(x.l) + '</span>' +
             '<span role="cell" class="cl1-num fdr-mt-m">' + V2.fmtNum(Math.round(x.m)) + '\u00a0€' + '</span>' +
             '<span role="cell" class="fdr-mt-x"><span class="cl1-num">' + fdrPc(x.tx) + '</span>' + barre(x) + '<span class="cl1-num fdr-mt-nat">' + fdrPc(x.tn) + '</span></span>' +
             '<span role="cell">' + ecart(x.d) + '</span></div>';
         }).join('') + '</div>' +
-      '<p class="fdr-leg fdr-mt-leg"><span class="fdr-mt-k"><i></i>son taux</span>' + (natV ? '<span class="fdr-mt-k"><b></b>national : toutes nos officines clientes, mêmes mois</span>' : '') + '</p>' +
+      '<p class="fdr-leg fdr-mt-leg"><span class="fdr-mt-k"><i></i>son taux</span>' + (natV ? '<span class="fdr-mt-k"><b></b>' + (isEscale() ? 'Escale : toutes les officines clientes d’Escale, mêmes mois' : 'national : toutes nos officines clientes, mêmes mois') + '</span>' : '') + '</p>' +
       '<details class="pha-nm-det"><summary>Notes sur le calcul</summary><div class="pha-sub pha-nm-n">' + notes.map(esc).join(' · ') + '</div></details></div>';
   }
   // Le chapitre interne : l'alerte de baisse, notre marge par tranche, la comparaison à nos clients
