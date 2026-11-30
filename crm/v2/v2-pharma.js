@@ -762,11 +762,11 @@
     _nouv = out; _nouvSig = sig;
     return out;
   }
-  function buildRecoCats(pid, scope, pidOffre) {
+  function buildRecoCats(pid, scope, pidOffre, grpForce) {   // grpForce { name, set } : le groupement d'un PROSPECT (absent de V2.pharmacies)
     cipStats();
     var st, total;
     if (scope === 'groupement') {
-      var g = groupementPids(pid);
+      var g = grpForce || groupementPids(pid);
       if (!g.set || g.set.size < 2) return { cats: [], panel: 0, total: 0 };
       st = computeStats('grp:' + g.name, g.set); total = st.total;
     } else { st = computeStats('__net__', null); total = st.total; }
@@ -818,6 +818,18 @@
       }).filter(function (o) { return o.rows.length; }))
     };
   }
+  // 30/11/2026 — diaporama de premier RDV (Will seul, v2-diapo-rdv.js) : le listing montré à un PROSPECT. Celui de son groupement
+  // (nom canonique) s'il compte au moins `seuil` pharmacies clientes, sinon celui du réseau Intégral. Mêmes calculs que les listings
+  // de la fiche (buildRecoCats) ; un prospect ne commande rien chez nous, donc rien n'est retiré.
+  V2.diapoListing = function (pid, grp, seuil) {
+    // index du catalogue figé VIDE s'il a été construit avant l'arrivée de BENCHMARK (piège du 21/09 et du 06/11) : on le refait
+    if (_benchIdx && !_benchIdx.size && (window.BENCHMARK || []).length) _benchIdx = null;
+    var cg = grp ? canonG(String(grp).trim()) : '', set = new Set();
+    if (cg) (V2.pharmacies || []).forEach(function (x) { var xg = String(x.groupement || '').trim(); if (xg && canonG(xg) === cg) set.add(String(x.id)); });
+    var parGrp = !!cg && set.size >= (seuil || 5);
+    var r = parGrp ? buildRecoCats(pid, 'groupement', null, { name: cg, set: set }) : buildRecoCats(pid, 'reseau');
+    return { grp: parGrp ? cg : '', nClientesGrp: set.size, mois: _statsMonths || 0, cats: r.cats || [] };
+  };
   // Best rotations du groupement (ou réseau si pas de groupement), avec marqueur
   // "commande / ne commande pas" pour CETTE officine. Pour cibler en RDV.
   function grpBestRotations(pid, limit) {
@@ -2162,6 +2174,7 @@
             ? '<span class="v2-btn v2-btn-ghost" style="cursor:default;color:var(--c-opp);border-color:var(--c-opp)">✓ Passé en client</span>'
             : '<button class="v2-btn v2-btn-primary" onclick="V2.promoteToClient(\'' + esc(String(pid)) + '\')">➕ Passer en client</button>') +
           txProspectBtn(pid) +
+          (V2.diapoRdv ? V2.diapoRdv.bouton(pid) : '') +   // 30/11/2026 — diaporama de premier RDV, Will seul (v2-diapo-rdv.js)
           '<a class="v2-btn v2-btn-ghost" href="https://www.google.com/maps/search/?api=1&query=' + q + '" target="_blank" rel="noopener">Voir sur Google Maps</a>' +
         '</div></div>';
     root.innerHTML = V2.topbar({ back: true, backTo: 'pharma', backLabel: 'Officines' }) +
