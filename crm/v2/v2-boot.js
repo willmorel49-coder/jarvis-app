@@ -862,7 +862,7 @@
     var phs = (window.WML_OFFICINES || []).map(function (p) {
       return { id: String(p.id), name: p.name, code: p.code, color: p.color,
                ville: p.ville, cp: p.cp, tel: p.tel,
-               groupement: (window.GRP_DEPART && window.GRP_DEPART[String(p.id).replace(/[^0-9]/g, '')]) || p.groupement, potentiel: p.potentiel,
+               groupement: (window.GRP_DEPART && window.GRP_DEPART[String(p.id).replace(/[^0-9]/g, '')]) || (p.groupement && V2.canonGrp ? V2.canonGrp(p.groupement) : p.groupement), potentiel: p.potentiel,   // 30/11/2026 : nom canonique
                lat: (typeof p.lat === 'number' ? p.lat : null), lng: (typeof p.lng === 'number' ? p.lng : null),
                comms: p.comms || [] };
     });
@@ -1789,7 +1789,7 @@
     // Bumpé 29/09/2026 : v2-offilog.js change (union catalogue OPSO, retrait
     // Pharmazon/achat côté OPSO) — sans ce bump, un appareil ayant déjà l'app
     // ouverte continuerait de servir l'ancien fichier depuis le cache.
-    var V = '?v=20261130q' + (window.V2_VER || '20260915g');
+    var V = '?v=20261130r' + (window.V2_VER || '20260915g');
     return Promise.all(urls.map(function (u) {
       return new Promise(function (resolve) {
         var s = document.createElement('script');
@@ -2040,6 +2040,9 @@
   // régénéré sans re-découpage), on NE fusionne PAS : des prix décalés d'une
   // ligne seraient pires que des prix absents — et on le dit en console.
   var _fusionsFaites = {};
+  // 30/11/2026 — même règle que V2.canonGrp (v2-app.js, chargé après ce fichier) : clé = minuscules sans ponctuation, table window.GRP_ALIAS.
+  var _wmlGrpFait = null;
+  function grpCanonBoot(g) { var A = window.GRP_ALIAS || {}; return A[String(g || '').toLowerCase().replace(/[^a-z0-9]/g, '')] || g; }
   function fusionParIndex(nom, publicArr, cond, applique) {
     if (_fusionsFaites[nom] || !publicArr || !cond) return;
     if (cond.n !== publicArr.length) {
@@ -2172,6 +2175,13 @@
         if (v) { cl.potentielGx = v[0]; cl.ca2023 = v[1]; }
       }
       _fusionsFaites.clientscond = true;
+    }
+    // 30/11/2026 — noms de groupements nettoyés UNE fois à l'arrivée des clientes (Lafayette/LAFAYETTE/LAF SANTE → « Pharmacie Lafayette »,
+    // Aelia → Co&Pharm, laboratoires → « — ») : ~105 écrans lisent o.groupement brut, on ne les patche pas un par un. Idempotent ; jamais de vide.
+    if (window.WML_OFFICINES && window.GRP_ALIAS && _wmlGrpFait !== window.WML_OFFICINES) {
+      window.WML_OFFICINES.forEach(function (o) { if (o && o.groupement) o.groupement = grpCanonBoot(o.groupement); });
+      (V2.pharmacies || []).forEach(function (o) { if (o && o.groupement) o.groupement = grpCanonBoot(o.groupement); });
+      _wmlGrpFait = window.WML_OFFICINES;
     }
     // 10/09/2026 — la base clients (export du 07/09) est la source OFFICIELLE de
     // l'enseigne (colonne TIRENSEIGNE, celle-là même que generate_wml_v2.py lit
@@ -2368,7 +2378,7 @@
     // de le servir, et le lecteur compacté ne trouverait pas ses dictionnaires.
     // Pas besoin de le suivre à chaque déploiement en revanche : quand `VER` de
     // sw.js change, l'activation du service worker efface tous les caches.
-    var V = '?v=20261130q';
+    var V = '?v=20261130r';
     V2.versionDonnees = V;   // lu par chargerScriptProtege (fiche carte)
     var promises = keys.map(function (k) {
       var src = (window.V2_DATA_BASE || '../') + DATA_FILES[k];

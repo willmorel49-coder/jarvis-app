@@ -10,7 +10,7 @@
   V2.pages = V2.pages || {};
   var esc = function (s) { return V2.esc ? V2.esc(s) : String(s == null ? '' : s); };
   var ICO = window.ICO || function () { return ''; };
-  var CB = '?v=20260717i';   // bumpé au déploiement (aligné index.html)
+  var CB = '?v=20261130r';   // 30/11/2026 : monté pour que groupements-data.js (fiche « Aelia » retirée) soit retéléchargé ; bumpé au déploiement (aligné index.html)
 
   var D = null, map = null, layer = null, markers = {}, sel = '', GIDX = null;
   // Clients : vert par segment, GROS + contour = ressortent. Prospects : ambre discret.
@@ -529,6 +529,7 @@
 
   // ── Corrections manuelles : changer une pharmacie de groupement (persisté Supabase, propagé) ──
   function grpIndexOf(name) {
+    name = canonGrp(name);   // 30/11/2026 : une saisie « Lafayette » ne crée plus un 2e groupement à côté de « Pharmacie Lafayette »
     var cc = function (x) { return String(x || '').normalize ? String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '') : String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); };
     var k = cc(name); for (var i = 0; i < D.grp.length; i++) if (cc(D.grp[i]) === k) return i;
     D.grp.push(name); return D.grp.length - 1;
@@ -570,9 +571,9 @@
     var p = D && D.p[idx]; if (!p) return;
     var inp = document.getElementById('cg-reov-in'); var val = inp ? inp.value.trim() : '';
     if (!val) { V2.cgReassignClose(); return; }
-    window.GRP_OVR = window.GRP_OVR || {}; window.GRP_OVR[String(p[13] || '').replace(/[^0-9]/g, '')] = val;
+    window.GRP_OVR = window.GRP_OVR || {}; window.GRP_OVR[String(p[13] || '').replace(/[^0-9]/g, '')] = canonGrp(val);   // 30/11/2026 : nom canonique
     p[3] = grpIndexOf(val);
-    if (V2.profil && V2.profil.saveOverride) V2.profil.saveOverride(String(p[13]), { groupement: val });
+    if (V2.profil && V2.profil.saveOverride) V2.profil.saveOverride(String(p[13]), { groupement: canonGrp(val) });
     V2.cgReassignClose();
     buildIndex();
     var s = document.getElementById('cg-sel'); if (s) s.innerHTML = selectOptions();
