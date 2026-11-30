@@ -20,12 +20,12 @@ const TOURNEES = {
     T10: { code: 'T10', jours: ['lundi', 'mercredi', 'vendredi'], jours_statut: 'connus', arrets: [{ id: '9000003' }], prospects: [['9000002', 47.4, -0.5, 1, 1, 2, 0.1, 1]] }
   }
 };
-function charger({ tournees = TOURNEES, email = 'prenom.nom@integralpharma.fr' } = {}) {
+function charger({ tournees = TOURNEES, email = 'prenom.nom@integralpharma.fr', rdvMail = '' } = {}) {
   const window = {
     PHARMA_FR: { p: [ligne('9000001', 'PHARMACIE DE LA GARE', 'LE MANS'), ligne('9000002', 'PHARMACIE DU PONT', 'ANGERS'), ligne('9000003', 'PHARMACIE DES HALLES', 'ANGERS'), ligne('9000009', 'PHARMACIE DU PORT', 'BREST')], grp: {} },
     TOURNEES_ECRAN: tournees
   };
-  window.V2 = { user: { name: 'Prénom Nom', email }, rdvTel: '' };
+  window.V2 = { user: { name: 'Prénom Nom', email }, rdvTel: '', rdvMail };
   vm.runInNewContext(src, { window, document: {}, Promise, setTimeout, console });
   return window.V2;
 }
@@ -81,6 +81,12 @@ test('adresse mail personnelle du compte : pas affichée ; téléphone absent : 
   const P = charger({ email: 'quelquun@exemple.fr' }).diapoRdv._fabriquer('9000001', {});
   assert.equal(P.contact.mail, '');
   assert.equal(P.contact.tel, '');
+});
+
+test('compte personnel + adresse pro saisie dans Mes disponibilités : c’est elle qui s’affiche ; une adresse saisie non pro est écartée', () => {
+  assert.equal(charger({ email: 'quelquun@exemple.fr', rdvMail: 'prenom.nom@integralpharma.fr' }).diapoRdv._fabriquer('9000001', {}).contact.mail, 'prenom.nom@integralpharma.fr');
+  assert.equal(charger({ email: 'quelquun@exemple.fr', rdvMail: 'autre@exemple.fr' }).diapoRdv._fabriquer('9000001', {}).contact.mail, '');
+  assert.equal(charger({ email: 'prenom.nom@integralpharma.fr', rdvMail: 'autre@exemple.fr' }).diapoRdv._fabriquer('9000001', {}).contact.mail, 'prenom.nom@integralpharma.fr', 'saisie non pro : repli sur le compte s’il est pro');
 });
 
 test('Offilog : les produits retenus d’abord, complétés par le mieux classé ; photo détourée et prix obligatoires', () => {

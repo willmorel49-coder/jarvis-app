@@ -13,7 +13,8 @@
    - Établissement et jours de livraison : la tournée à laquelle le prospect est rattaché dans le fichier protégé des tournées
      (tournees-etablissements.js, écran « Tournées ») ; prospect absent du fichier, ou jours non connus : la diapo disparaît.
    - Téléphone : celui que Will a saisi dans « Mes disponibilités » (V2.rdvTelCharger, table rdv_dispo, jamais dans le dépôt).
-     Adresse mail : seulement une adresse @integralpharma.fr (le compte JARVIS peut être une adresse personnelle).
+     Adresse mail : seulement une adresse @integralpharma.fr — celle saisie dans « Mes disponibilités » (rdv_dispo.mail, V2.rdvMail),
+     sinon celle du compte (le compte JARVIS de Will est une adresse personnelle : sans saisie, aucune ligne).
    - Offilog : les cinq produits de la version validée sur la Chasse Royale, prix et photos détourées lus dans la vitrine Offilog
      (V2.offVitrinePreparer) ; un produit absent est remplacé par le mieux classé qui a une photo détourée.
    - Ce que JARVIS ne sait pas : la diapo ou la ligne disparaît, rien d'inventé.
@@ -186,7 +187,8 @@
     var n = offs.length > 1 ? offs.length : 1;
     var L = listing(pid, grp);
     var u = V2.user || {}, tr = tourneeDe(pid, p), E = tr && tr.e ? ETAB[tr.e.s] : null;
-    var mail = /@integralpharma\.fr$/i.test(String(u.email || '').trim()) ? String(u.email).trim() : '';
+    var pro = function (m) { m = String(m || '').trim(); return /@integralpharma\.fr$/i.test(m) ? m : ''; };
+    var mail = pro(V2.rdvMail) || pro(u.email);   // l'adresse saisie dans « Mes disponibilités », sinon celle du compte si elle est pro
     return {
       id: 'jarvis-' + String(pid).replace(/[^0-9A-Za-z_-]/g, ''), nom: nom, nomCourt: nom, enseigne: grp, ville: ville, date: dateFr(new Date()),
       pour: n > 1 ? 'Préparé pour vos ' + mot(n) + ' officines' : (tit ? 'Préparé pour ' + tit : ''),
@@ -280,6 +282,7 @@
       Promise.all([cat, sai, trn, tel, off]).then(function (r) { fin(r[1], { tel: r[3], off: r[4] }); }, function () { fin({}, {}); });
     },
     fermer: fermer,
+    verifier: verifier,   // la case « adresse mail » de Mes disponibilités, réservée au même compte
     pret: function () { var x = document.querySelector('#drv .drv-x'); if (x) x.hidden = true; },
     _fabriquer: fabriquer, _exemples: exemplesDe, _offilog: offilogDe, _tournee: tourneeDe, _livraisons: livraisonsDe, _lisible: lisible, _nomProduit: nomProduit   // pour les tests
   };

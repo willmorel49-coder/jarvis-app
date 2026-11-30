@@ -250,18 +250,20 @@
   V2.rdvTel = '';
   V2.rdvDuree = 45;
   V2.rdvFonction = '';
+  V2.rdvMail = '';   // adresse pro saisie dans « Mes disponibilités » (diapo contact du diaporama de RDV, 30/11/2026)
   var _telPromesse = null;
   V2.rdvTelCharger = function () {
     if (_telPromesse) return _telPromesse;
     var c = sb(), u = uid();
     if (!c || !u) return Promise.resolve('');
-    _telPromesse = c.from('rdv_dispo').select('tel, duree_min, fonction')
+    _telPromesse = c.from('rdv_dispo').select('tel, duree_min, fonction, mail')
       .eq('user_id', u).maybeSingle()
       .then(function (d) {
         var r = (d && d.data) || {};
         V2.rdvTel = r.tel || '';
         V2.rdvDuree = parseInt(r.duree_min, 10) || 45;
         V2.rdvFonction = r.fonction || '';
+        V2.rdvMail = r.mail || '';
         return V2.rdvTel;
       })
       .catch(function () { return ''; });

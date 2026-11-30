@@ -147,6 +147,10 @@
       // Si le géocodage échoue, on garde le texte SANS coordonnées — le moteur
       // se comporte alors comme avant plutôt que d'écarter des journées sur un
       // point faux. Et on le dit au commercial.
+      // 30/11/2026 — l'adresse pro (Will : « Oui, l'adresse pro »). Une adresse incomplète
+      // serait refusée par la base et ferait échouer TOUT l'enregistrement : on l'arrête ici.
+      var mail = (val('rd-mail') || '').trim().toLowerCase();
+      if (mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { V2.toast('Adresse mail incomplète : vérifiez-la avant d’enregistrer.'); return; }
       var depart = (val('rd-depart') || '').trim();
       var avant = depart ? geocoder(depart) : Promise.resolve({ vide: true });
 
@@ -161,12 +165,14 @@
           // modèles n'invente aucun titre, et un titre faux dans un mail à un
           // pharmacien décrédibilise tout le reste.
           fonction: (val('rd-fonction') || '').trim() || null,
+          mail: mail || null,
           depart_label: depart || null,
           depart_lat: (g && g.lat != null) ? g.lat : null,
           depart_lon: (g && g.lon != null) ? g.lon : null,
           maj_le: new Date().toISOString()
         }, { onConflict: 'user_id' }).then(function (r) {
           if (r.error) { V2.toast('Enregistrement impossible.'); return; }
+          V2.rdvMail = mail;   // le diaporama ouvert ensuite dans la même séance lit la nouvelle adresse
           if (depart && (!g || g.lat == null)) {
             V2.toast('Enregistré, mais « ' + depart + ' » est introuvable : le temps de route depuis chez vous ne sera pas compté.');
           } else {
@@ -421,6 +427,10 @@
                 ? 'apparaît sous votre nom dans la signature de vos mails'
                 : 'sans elle, votre signature n’affiche que votre nom — rien n’est inventé') +
               '</small></div>' +
+            // Réservée au compte qui a le diaporama de RDV (Will) : affichée plus bas si la base le confirme.
+            '<div id="rd-mail-bloc" style="display:none"><b>Mon adresse mail</b><input type="email" id="rd-mail" maxlength="120" value="' +
+              esc(d.mail || '') + '" placeholder="prenom.nom@integralpharma.fr" autocomplete="email" /><small>' +
+              'votre adresse @integralpharma.fr, sur la diapo contact de votre diaporama de RDV</small></div>' +
             '<div><b>Je pars de</b><input type="text" id="rd-depart" value="' + esc(d.depart_label || '') +
               '" placeholder="Nantes" /><small>' +
               (d.depart_lat != null
@@ -461,6 +471,9 @@
         // 23/11/2026 : sans argument, l'outil présélectionné (agenda branché, sinon adresse du compte).
         if (V2.rdvAgenda) V2.rdvAgenda.aide();
         if (V2.rdvFlux) V2.rdvFlux.aide('iphone');
+        if (V2.diapoRdv && V2.diapoRdv.verifier) V2.diapoRdv.verifier().then(function (ok) {
+          var b = document.getElementById('rd-mail-bloc'); if (ok && b) b.style.display = '';
+        });
       });
     }
   };
