@@ -455,6 +455,8 @@
 
   // ── API sans écran (lue par les tests) ───────────────
   V2.offVitrineDonnees = function (n) { return donnees(n); };
+  // 30/11/2026 — le diaporama de RDV (v2-diapo-rdv.js) : mêmes fichiers attendus et mêmes photos que la fenêtre, sans l'ouvrir.
+  V2.offVitrinePreparer = function (n) { return preparer(n); };
   // 18/11/2026 — onglet « Très bien placés » (v2-offilog.js) : la MÊME liste que le catalogue (marques exclues retirées, ordre du
   // dernier relevé, position sans trou), avec la marque et le nom nettoyés. null tant que la liste privée manque : l'onglet reste fermé.
   V2.offVitrineClasses = function () {
