@@ -289,3 +289,44 @@ test('sans annonce de moins de 14 jours : la liste le dit, elle n\'invente rien'
   assert.equal(taches(groupe(html, 'secteur')).length, 0);
   assert.match(html, /<p class="inf-t-vide" id="inf-t-v-secteur" data-vide="[^"]*">Rien de neuf ces 14 derniers jours dans votre secteur\.<\/p>/);
 });
+
+// 30/11/2026, Will, pour Philippine (compte générique d'Escale, profil commercial « Escale ») : « dans les infos du matin elle peut voir
+// celles des commerciaux, en gros le secteur d'Escale ». Son secteur = les départements des quatre commerciaux d'Escale RÉUNIS
+// (3 officines au moins par département, comptées ensemble). Dans l'espace Escale, le démarrage lui écrit commercial '' et voitTous true,
+// voitTousReel restant false (v2-boot.js).
+function monterEscale(fx, o = {}) {
+  const sb = monter(fx);
+  if (o.espace !== false) sb.V2_BRAND = { escale: true };
+  sb.V2.user = { commercial: '', voitTous: true, voitTousReel: !!o.voitTousReel };
+  sb.V2.mesComms = () => [];
+  sb.V2.ESCALE_COMMS = ['Guy', 'Tiffany', 'Philippe', 'Germain'];
+  // deux officines de Guy et deux de Tiffany dans le 49 : aucun des deux n'y atteint 3, ensemble ils sont 4 → le 49 est le secteur Escale
+  sb.V2.pharmacies = [['Guy', '49001'], ['Guy', '49002'], ['Tiffany', '49003'], ['Tiffany', '49004'], ['Philippe', '59001']]
+    .map(([c, cp], i) => ({ cp, comms: [c], nom: 'Pharmacie ' + i }));
+  return sb;
+}
+test('compte générique d\'Escale : le secteur des quatre commerciaux réunis, titres « secteur Escale », pas de liste France', async () => {
+  const html = await rendreSb(monterEscale(fixtures()));
+  assert.match(html, /<h2 id="inf-t-h-secteur">Dans le secteur Escale<\/h2>/, 'marqueur positif : la colonne du secteur est là, à son nom');
+  assert.doesNotMatch(html, /inf-t-cols is-seul/, 'deux colonnes, plus « En France » seul');
+  assert.deepEqual(taches(groupe(html, 'secteur')).map(action), [
+    'Prendre rendez-vous avec la Pharmacie du Mail',
+    'Appeler les officines voisines de la Pharmacie de la Gare',
+    'Se présenter au nouveau dirigeant de la Pharmacie des Halles'
+  ], 'les mêmes tâches qu\'un commercial du 49');
+  assert.equal(annSection(html, 'inf-t-h-ann').titre, 'Annonces du secteur Escale · 3 derniers mois');
+  assert.doesNotMatch(html, /inf-t-h-annfr|Ventes et rachats en France/, 'pas la liste France de la direction');
+  assert.doesNotMatch(texte(html), /Lille/, 'le 59 n\'a qu\'une officine Escale : hors secteur');
+  const vide = fixtures(); vide['bodacc-secteur.json'].ev = vide['bodacc-secteur.json'].ev.filter((e) => e.id === 'b6');
+  assert.match(await rendreSb(monterEscale(vide)), /data-vide="[^"]*">Rien de neuf ces 14 derniers jours dans le secteur Escale\.<\/p>/);
+});
+test('compte générique d\'Escale : rien ne change hors de l\'espace Escale, ni pour un compte qui voit tout (Alexandre Lovy)', async () => {
+  // même compte hors de l'espace Escale : pas de secteur, « En France » seul (l'essai sait rendre autre chose que le secteur Escale)
+  const hors = await rendreSb(monterEscale(fixtures(), { espace: false }));
+  assert.match(hors, /inf-t-cols is-seul/);
+  assert.doesNotMatch(hors, /secteur Escale/);
+  // compte qui voit tout dans l'espace Escale : la vue direction d'avant, toute la France
+  const dir = await rendreSb(monterEscale(fixtures(), { voitTousReel: true }));
+  assert.match(dir, /<h2 id="inf-t-h-secteur">Les officines, toute la France<\/h2>/);
+  assert.doesNotMatch(dir, /secteur Escale/);
+});

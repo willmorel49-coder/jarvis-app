@@ -273,10 +273,21 @@
     return !!(u && u.voitTousReel && (!u.commercial || SCT_DIRECTION.indexOf(String(u.commercial)) >= 0));
   }
 
+  /* 30/11/2026 (Will, pour Philippine : « dans les infos du matin elle peut voir celles des commerciaux, en gros le secteur
+     d'Escale ») — le compte générique d'Escale (profil commercial « Escale », sans prénom) n'a aucun secteur à lui : son secteur
+     est celui des quatre commerciaux d'Escale réunis (V2.ESCALE_COMMS). Signe : dans l'espace Escale, le démarrage écrit
+     voitTous à true pour ce seul compte en laissant voitTousReel à false (v2-boot.js). Un compte qui voit tout (voitTousReel,
+     Alexandre Lovy) garde sa vue direction, inchangée. */
+  function sctEscaleEntier() {
+    var u = V2.user;
+    return !!(window.V2_BRAND && window.V2_BRAND.escale && u && !u.commercial && u.voitTous && !u.voitTousReel);
+  }
+
   /* Ses départements : ceux où V2.pharmacies (WML_OFFICINES) lui donne au moins
      3 officines. Rien de tout ça n'est écrit en dur — recalculé à chaque visite. */
   function sctMonSecteur() {
     var mes = (V2.mesComms && V2.mesComms()) || [];
+    if (!mes.length && sctEscaleEntier()) mes = (V2.ESCALE_COMMS || []).slice();
     if (!mes.length) return null;
     var liste = (window.V2 && V2.pharmacies) || [];
     var cnt = {};
@@ -751,7 +762,7 @@
       var dansPer = tout.filter(function (e) { return ppJ(e.d) <= per; });
       var V = dansPer.filter(function (e) { return etat.f === 'tout' || e.f === etat.f; });
       var cpt = {}; dansPer.forEach(function (e) { cpt[e.f] = (cpt[e.f] || 0) + 1; });
-      var h = '<h2>Votre secteur</h2><div class="pp-chapo">' + (S.deps ? 'Les officines qui bougent au Bodacc dans ' + (S.deps.length > 1 ? 'vos ' + S.deps.length + ' départements' : 'votre département') : 'Les officines qui bougent au Bodacc dans toute la France') + ', et le geste à faire pour chacune.</div>';
+      var h = '<h2>' + (S.deps && sctEscaleEntier() ? 'Le secteur Escale' : 'Votre secteur') + '</h2><div class="pp-chapo">' + (S.deps ? 'Les officines qui bougent au Bodacc dans ' + (S.deps.length > 1 ? 'vos ' + S.deps.length + ' départements' : 'votre département') : 'Les officines qui bougent au Bodacc dans toute la France') + ', et le geste à faire pour chacune.</div>';
       if (!SECTEUR || !(SECTEUR.ev || []).length) { c.innerHTML = h + '<div class="pp-bloc" style="margin-top:14px"><div class="pp-vide">Les annonces du Bodacc ne sont pas disponibles pour l’instant.</div></div>'; return; }
       if (!S.deps && !S.dir) { c.innerHTML = h + '<div class="pp-bloc" style="margin-top:14px"><div class="pp-vide">Votre secteur n’est pas encore connu : il se calcule à partir des officines de votre fichier (au moins 3 par département).</div></div>'; return; }
       if (S.dir) {
@@ -1064,7 +1075,7 @@
       L.forEach(function (t) { deja[t.id] = 1; });
       var nrm = function (s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
       var A = sec.filter(function (e) { return !deja['b-' + nrm(e.id || e.nom + '-' + e.d)]; }).sort(function (a, b) { return (rg(a) - rg(b)) || recent(a, b); }).slice(0, 5);
-      cS = '<section class="inf-t-groupe inf-t-ann" aria-labelledby="inf-t-h-ann"><h2 id="inf-t-h-ann">' + (S.deps ? 'Annonces de votre secteur' : 'Annonces des officines, toute la France') + ' <span class="inf-t-ann-p">· 3 derniers mois</span></h2>' +
+      cS = '<section class="inf-t-groupe inf-t-ann" aria-labelledby="inf-t-h-ann"><h2 id="inf-t-h-ann">' + (S.deps ? (sctEscaleEntier() ? 'Annonces du secteur Escale' : 'Annonces de votre secteur') : 'Annonces des officines, toute la France') + ' <span class="inf-t-ann-p">· 3 derniers mois</span></h2>' +
         '<ul class="inf-t-rls">' + A.map(itAnnLi).join('') + '<li><button type="button" class="inf-t-rl inf-t-ann-v" data-it-vue="secteur"><span class="inf-t-rt"><b>Voir les ' + sec.length + ' annonces et la carte</b></span>' + IT_CHEV + '</button></li></ul></section>';
     }
     if (S.deps && S.dir) {
@@ -1086,9 +1097,9 @@
     L.forEach(function (t, i) { IT.par[t.id] = t; IT.ordre[t.id] = i; });
     IT.sig = L.filter(function (t) { return itFait(t.id); }).map(function (t) { return t.id; }).join('|');
     var vide0 = {
-      secteur: !SECTEUR ? 'Les annonces légales ne sont pas disponibles pour l’instant.' : !S.deps && !S.dir ? 'Votre secteur n’est pas encore connu : il se calcule à partir des officines de votre fichier.' : 'Rien de neuf ces 14 derniers jours dans ' + (S.deps ? 'votre secteur' : 'les officines') + '.',
+      secteur: !SECTEUR ? 'Les annonces légales ne sont pas disponibles pour l’instant.' : !S.deps && !S.dir ? 'Votre secteur n’est pas encore connu : il se calcule à partir des officines de votre fichier.' : 'Rien de neuf ces 14 derniers jours dans ' + (S.deps ? (sctEscaleEntier() ? 'le secteur Escale' : 'votre secteur') : 'les officines') + '.',
       france: 'Rien à faire en France aujourd’hui.' };
-    var G = [['secteur', S.deps || !S.dir ? 'Dans votre secteur' : 'Les officines, toute la France'], ['france', 'En France']];
+    var G = [['secteur', S.deps && sctEscaleEntier() ? 'Dans le secteur Escale' : S.deps || !S.dir ? 'Dans votre secteur' : 'Les officines, toute la France'], ['france', 'En France']];
     var faits = L.filter(function (t) { return itFait(t.id); }), nF = faits.length;
     var A = itAnnonces(S, L), sansSecteur = !S.deps && !S.dir;   // un compte sans secteur : pas de colonne vide, « En France » prend la place
     var col = G.map(function (g) {
