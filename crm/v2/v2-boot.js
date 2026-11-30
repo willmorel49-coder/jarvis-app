@@ -543,6 +543,28 @@
   };
 
   // ── AUTH ──────────────────────────────────────
+  // 30/11/2026 — les accès que seule l'app décide (entrée OPSO, Essentiels, plan OPSO, Tournées, suivi des groupements) suivent
+  // la base : jarvis_mes_droits() rend les droits du compte connecté. Les listes de v2-comptes.js sont modifiées SUR PLACE, pour
+  // l'adresse du compte seulement (V2.OPSO_ACCES, la liste des Tournées… gardent la même liste). Base muette ou hors ligne : les
+  // listes du fichier restent telles quelles.
+  var DROITS_LISTES = { opso: 'opso', plan_opso: 'planOpso', essentiels: 'essentiels', tournees: 'tournees', tournees_cpr: 'tourneesCpr', contacts_groupement: 'contactsGroupement' };
+  function lireMesDroits(c) {
+    var lecture = Promise.resolve().then(function () { return c.rpc('jarvis_mes_droits'); })
+      .then(function (r) { return r && !r.error && Array.isArray(r.data) ? r.data : null; }, function () { return null; });
+    var delai = new Promise(function (ok) { setTimeout(function () { ok(null); }, 4000); });
+    return Promise.race([lecture, delai]);
+  }
+  function alignerComptes(email, droits) {
+    var C = window.V2_COMPTES, mail = String(email || '').toLowerCase();
+    if (!C || !mail || !Array.isArray(droits)) return;
+    Object.keys(DROITS_LISTES).forEach(function (d) {
+      var l = C[DROITS_LISTES[d]]; if (!Array.isArray(l)) return;
+      var a = droits.indexOf(d) >= 0, i;
+      if (a && l.indexOf(mail) < 0) l.push(mail);
+      if (!a) while ((i = l.indexOf(mail)) >= 0) l.splice(i, 1);
+    });
+  }
+  V2.alignerComptes = alignerComptes;
   V2.loadUserProfile = async function () {
     try {
       var c = getSb(); if (!c) return false;
@@ -557,9 +579,12 @@
       var enLigne = !!user;
       if (!user && V2.hl && V2.hl.coupure(u && u.error)) user = V2.hl.ouvrirSansReseau();
       if (!user) return false;
+      // 30/11/2026 — droits EN BASE (table jarvis_droits, modifiée depuis l'écran Admin) : lus en même temps que le profil.
+      var droitsP = enLigne && window.V2_COMPTES ? lireMesDroits(c) : null;
       var pr = await c.from('user_profiles').select('*').eq('id', user.id).single();
       if ((pr.error || !pr.data) && pr.status === 0) return false;   // coupure : surtout pas de signOut
       if (pr.error || !pr.data) { await c.auth.signOut(); return false; }
+      if (droitsP) alignerComptes(user.email, await droitsP);
       if (enLigne && V2.hl) { V2.hl.memoriser(user); setTimeout(V2.hl.envoyer, 1500); V2.hl.rangerPlusTard(); }
       // Utilisateur « OPSO seulement » (ex. Normandie Pharma) : n'a pas accès au CRM Intégral.
       // S'il ouvre l'app Intégral (brand non-opso), on le renvoie vers son espace OPSO.

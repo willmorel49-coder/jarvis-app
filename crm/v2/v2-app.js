@@ -590,6 +590,8 @@
     if (m && V2.listings2027 && V2.listings2027.menu) V2.listings2027.menu(m);
     // 24/10/2026 — « Sécurité » : ligne posée seulement si la base répond oui (v2-securite.js).
     if (m && V2.securite && V2.securite.menu) V2.securite.menu(m);
+    // 30/11/2026 — « Admin » (équipe, accès, santé) : ligne posée seulement si la base répond oui (v2-admin.js).
+    if (m && V2.admin && V2.admin.menu) V2.admin.menu(m);
     if (m) fopsMenu(m);
     if (m) groupementsMenu(m);
   };
@@ -2040,6 +2042,7 @@
     if (e && V2.etonnement && V2.etonnement.menu) { try { V2.etonnement.menu(e); } catch (x) {} }
     if (e && V2.listings2027 && V2.listings2027.menu) { try { V2.listings2027.menu(e); } catch (x) {} }
     if (e && V2.securite && V2.securite.menu) { try { V2.securite.menu(e); } catch (x) {} }
+    if (e && V2.admin && V2.admin.menu) { try { V2.admin.menu(e); } catch (x) {} }
     if (e) { try { fopsMenu(e); } catch (x) {} }
     if (e) { try { groupementsMenu(e); } catch (x) {} }
   }
