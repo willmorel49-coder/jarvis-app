@@ -10,6 +10,8 @@
   function moyTxt(t) { return V2.moyTxt ? V2.moyTxt(t) : t; }
   // 30/11/2026 nuit — moyennes tirées des VENTES (pas du fichier de marge) : « Escale » dans l'espace Escale seulement (V2.moyTxtVentes, v2-boot.js).
   function moyTxtVentes(t) { return V2.moyTxtVentes ? V2.moyTxtVentes(t) : t; }
+  // 30/11/2026 — à qui rapporte « Notre marge » : « Escale Pharma » dans l'espace Escale, « Intégral » ailleurs (même mot que la carte de marge).
+  function marqueNom() { return (V2.notreMarge && V2.notreMarge.marque) ? V2.notreMarge.marque() : 'Intégral'; }
   var V2 = window.V2; if (!V2) return;
   // 26/11/2026 — thème d'un groupement : un bleu du socle JARVIS écrit dans ce module se lit dans une variable CSS posée par le thème
   // (essentiels-theme.css) ; sans elle (JARVIS, OPSO), repli = la valeur d'avant, à l'octet.
@@ -1632,7 +1634,7 @@
     if (c.totalCarte != null) {
       A = ci('mg', ser.mg, c.totalCarte);
       push({ id: 'mg', grp: 'ventes', nom: 'Notre marge', kind: 'eur', col: '#16A06B', txt: '#0B6E4A', val: c.totalCarte, ser: ser.mg, delta: A.d, sub: paNb(c.margePct, 2) + '\u00a0% du chiffre d’affaires',
-        def: 'Ce que les ventes de la période rapportent à Intégral.' });
+        def: 'Ce que les ventes de la période rapportent à ' + marqueNom() + '.' });
     }
     A = ci('mdl', ser.mdl, c.mdlCur);
     push({ id: 'mdl', grp: 'ventes', nom: 'Marge pharmacien générée', kind: 'eur', col: '#6D4FC4', txt: '#5B3FB0', val: c.mdlCur, ser: ser.mdl, delta: A.d, sub: paNb(c.mdlPct, 1) + '\u00a0% du chiffre d’affaires',
@@ -1654,7 +1656,7 @@
     };
     var CL = [
       { id: 'caCl', cle: 'caCl', nom: 'Chiffre d’affaires par client', kind: 'eur', col: '#2F6BFF', txt: cvg('--grp-bleu-0050e6', '#0050E6'), sub: 'par client et par mois', def: 'Ce qu’un client achète en moyenne chaque mois.' },
-      { id: 'mgCl', cle: 'mgCl', nom: 'Notre marge par client', kind: 'eur', col: '#16A06B', txt: '#0B6E4A', sub: 'par client et par mois', def: 'Ce qu’un client rapporte en moyenne à Intégral chaque mois.' },
+      { id: 'mgCl', cle: 'mgCl', nom: 'Notre marge par client', kind: 'eur', col: '#16A06B', txt: '#0B6E4A', sub: 'par client et par mois', def: 'Ce qu’un client rapporte en moyenne à ' + marqueNom() + ' chaque mois.' },
       { id: 'jm', cle: 'jm', nom: 'Livraisons par client', kind: 'dec', unit: 'par mois', col: '#4F6AA8', txt: '#3C5590', sub: 'en moyenne', def: 'Nombre de livraisons reçues par un client chaque mois.' },
       { id: 'parJour', cle: 'parJour', nom: 'Marge par livraison', kind: 'eur', col: '#9B4FB0', txt: '#82399A', sub: 'par livraison', def: 'Notre marge divisée par le nombre de livraisons.' },
       { id: 'renta', cle: 'renta', nom: 'Marge après livraisons', kind: 'eur', col: '#0F8F7C', txt: '#0A6E5F', sub: 'par client et par mois', def: 'Notre marge moins le coût des livraisons, par client et par mois.' }

@@ -108,3 +108,36 @@ test('écran : le bloc ne montre ni prénom d\'un autre ni nom hors JARVIS à un
   assert.equal(O.bloc(TOUS), '');                         // table sans ventes : aucun bloc
   delete globalThis.WML_OFF_CA; delete globalThis.WML_OFFICINES;
 });
+
+// 30/11/2026 — espace Escale, table COMPLÈTE (compte à accès total, Alexandre Lovy) : même règle que decouper_par_commercial.py.
+// Ici « Anne » joue un commercial d'Escale, « Béa » un commercial d'Intégral. Périmètre Escale = officines dont un commercial est Anne : P1, P3, P4.
+test('espace Escale : le bloc ne garde que les pharmacies et les commerciaux d\'Escale', () => {
+  const b = O.borneEscale(OFF, OFFICINES, ['Anne']);
+  // v : P1 et P3 (périmètre), P8 (attribuée à Anne, hors annuaire) ; P2 (Béa), P6 (hors JARVIS), P7 (sans commercial) sortent
+  assert.deepEqual(Object.keys(b.v).sort(), ['1', '3', '8']);
+  assert.deepEqual(b.va, { 1: 'Anne', 3: 'Anne', 8: 'Anne' });
+  assert.deepEqual(b.vn, {});                                   // « PHARMACIE SIX » (P6) ne sort plus
+  // notées clientes : périmètre seul (P1, P3, P4) — P2 (Béa) et P9 (sans commercial) ne sont plus « à relancer »
+  assert.deepEqual(Object.keys(b.m).sort(), ['1', '3', '4']);
+  assert.equal(b.pr, OFF.pr); assert.equal(b.vm, OFF.vm);        // mois et réglage de la prime inchangés
+  assert.equal(OFF.v[2][1], 100);                                // la table d'origine n'est pas touchée
+  // une pharmacie du périmètre attribuée à un commercial d'Intégral : gardée, attribution effacée (« sans commercial »)
+  const c = O.borneEscale({ ...OFF, va: { ...OFF.va, 3: 'Béa' } }, OFFICINES, ['Anne']);
+  assert.equal(c.va[3], '');
+});
+
+test('espace Escale : le bloc rendu ne cite plus aucun commercial d\'Intégral ; espace Intégral inchangé', () => {
+  const V2 = globalThis.V2 || (globalThis.V2 = {});
+  const avant = V2.ESCALE_COMMS; V2.ESCALE_COMMS = ['Anne'];
+  globalThis.WML_OFF_CA = { off: OFF }; globalThis.WML_OFFICINES = OFFICINES; O._reset();
+  O.choisirMois('2026-09');
+  const integral = O.bloc(TOUS);
+  assert.match(integral, /Béa/); assert.match(integral, /Greg Hors/);
+  globalThis.V2_BRAND = { escale: true }; O._reset(); O.choisirMois('2026-09');
+  const escale = O.bloc(TOUS);
+  assert.doesNotMatch(escale, /Béa|Greg Hors|PHARMACIE SIX|P2|P9/);
+  assert.match(escale, /Anne/);
+  // prime de septembre (seuil 100, 7 par client) : P1 150 et P3 300 → 2 clients d'Anne = 14 € ; P8 (−50) sous le seuil
+  assert.match(escale, new RegExp('14' + N + '€'));
+  delete globalThis.V2_BRAND; delete globalThis.WML_OFF_CA; delete globalThis.WML_OFFICINES; V2.ESCALE_COMMS = avant; O._reset();
+});
