@@ -92,6 +92,12 @@ test('espace Intégral : le fichier de marge n\'est pas touché (escaleMoy compr
 
 test('le chargement de « margeclients » appelle l\'application juste après bridge()', () => {
   assert.match(BOOT, /bridge\(\);\n\s*if \(k === 'margeclients'\) V2\.moyenneEscaleAppliquer\(\);/);
+  // 30/11/2026 soir : marge-clients.js est un fichier PROTÉGÉ, chargé par texteProtege → poserTexte → bridge() : l'appel doit y être aussi
+  // (preuve WebKit en production : sans lui, MARGE_CLIENTS._moyEscale restait absent).
+  const prot = BOOT.indexOf('texteProtege(PROTEGES[k], V, function (texte) {');
+  assert.ok(prot > 0, 'chargement des fichiers protégés introuvable');
+  const bloc = BOOT.slice(prot, BOOT.indexOf('loaded[src] = true;', prot));
+  assert.match(bloc, /bridge\(\);[\s\S]*?if \(k === 'margeclients'\) V2\.moyenneEscaleAppliquer\(\);[\s\S]*?TEMOIN\[k\]/);
 });
 
 test('écrans : tout libellé « moyenne Intégral » de la comparaison passe par moyTxt', () => {
