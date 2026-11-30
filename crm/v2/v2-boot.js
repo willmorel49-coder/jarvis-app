@@ -104,6 +104,31 @@
   // Comptes admis à l'écran dans l'espace du groupement. Liste absente = personne (jamais la liste d'un autre groupement).
   V2.accesGroupement = function () { var g = window.V2_GROUPEMENT; return g ? (COMPTES[g.acces] || []) : V2.OPSO_ACCES; };
   V2.estCommEscale = function (c) { c = String(c || ''); return c === 'Escale' || V2.ESCALE_COMMS.indexOf(c) >= 0; };
+
+  // 30/11/2026 (Will) — dans l'espace Escale, les commerciaux se comparent à la moyenne d'ESCALE, plus à celle du réseau Intégral.
+  // moyNom() = le mot à mettre dans tout libellé de ces moyennes ; moyTxt(texte) = ce texte, « Intégral » devenant « Escale » dans
+  // l'espace Escale (espace Intégral : le texte, inchangé au caractère près).
+  V2.moyNom = function () { return (window.V2_BRAND && window.V2_BRAND.escale) ? 'Escale' : 'Intégral'; };
+  V2.moyTxt = function (t) { return (window.V2_BRAND && window.V2_BRAND.escale) ? String(t).replace(/Intégral/g, 'Escale') : t; };
+  // Fichier de marge COMPLET lu dans l'espace Escale (compte qui voit tout) : les moyennes du réseau Intégral cèdent la place à celles d'Escale
+  // (`escaleMoy`, écrites par generate_marge_clients.py). escaleMoy absent (ou une partie) = moyenne retirée, jamais affichée sous un libellé
+  // Escale. Un jeu déjà découpé pour Escale (decouper_par_commercial.py : seulement des prénoms Escale) porte déjà ces valeurs : on n'y touche pas.
+  // Appelée une seule fois, juste après le chargement de `margeclients` ; sans effet hors de l'espace Escale.
+  V2.moyenneEscaleAppliquer = function () {
+    var MC = window.MARGE_CLIENTS;
+    if (!(window.V2_BRAND && window.V2_BRAND.escale) || !MC || MC._moyEscale || !MC.c) return;
+    var esc = V2.ESCALE_COMMS || [];
+    if (!MC.c.some(function (c) { return esc.indexOf(c) < 0; })) { MC._moyEscale = true; return; }
+    var E = MC.escaleMoy || {};
+    if (MC.livraison) {
+      if (E.livraison && E.livraison.moy) MC.livraison = { cout: MC.livraison.cout, moy: E.livraison.moy };
+      else delete MC.livraison.moy;
+    }
+    if (E.pilotageMoy) MC.pilotageMoy = E.pilotageMoy; else delete MC.pilotageMoy;
+    if (E.produitsMoy) MC.produitsMoy = E.produitsMoy; else delete MC.produitsMoy;
+    delete MC.escaleMoy;
+    MC._moyEscale = true;
+  };
   // ventes du commercial filtré (ou toutes)
   // 11/09/2026 — perf : mémorisé sur (V2.sales, V2.commFilter). Le Pilotage
   // l'appelle à chaque rendu (5 rendus par clic) : une passe complète à chaque fois.
@@ -2505,6 +2530,7 @@
           // en échec des fichiers parfaitement chargés — constaté le 14/08/2026
           // sur `sagitta`, qui se retéléchargeait à chaque ouverture.
           bridge();
+          if (k === 'margeclients') V2.moyenneEscaleAppliquer();   // 30/11/2026 : moyennes d'Escale dans l'espace Escale (fichier complet)
           if (TEMOIN[k] && typeof window[TEMOIN[k]] === 'undefined') {
             console.warn('[V2] ' + src + ' chargé mais ' + TEMOIN[k] + ' absent — réponse vide ou tronquée');
             if (secours) { secours(); return; }

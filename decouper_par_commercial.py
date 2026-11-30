@@ -26,7 +26,8 @@ CE QU'IL Y A DANS UN JEU (crm/v2/ventes/<empreinte>/)
                         aucun produit commandé par une seule officine). Sans lui, « son
                         groupement » se comptait sur SES officines seules (05/10/2026).
   carte-detail.js       fiche de la carte : SES officines seulement
-  marge-clients.js      « Notre marge » par client : SES lignes seulement (tiré de marge-clients.js, generate_marge_clients.py)
+  marge-clients.js      « Notre marge » par client : SES lignes seulement (tiré de marge-clients.js, generate_marge_clients.py) ;
+                        les moyennes de comparaison y sont celles du réseau Intégral, sauf pour un jeu Escale : celles d'ESCALE (escaleMoy)
 
 QUI A UN JEU
   · chaque prénom du dictionnaire des ventes (un compte créé demain marche tout de suite) ;
@@ -153,7 +154,8 @@ def marge_clients_du_jeu(complet, mes):
     """14/10/2026 — « Notre marge » par client : les lignes de marge-clients.js (fichier complet, déjà analysé
     par generate_marge_clients.analyser) dont le prénom est dans `mes`. Les listes c (prénoms) et o (officines)
     sont réduites à ce que les lignes gardées utilisent et les rangs sont renumérotés : le jeu ne contient donc
-    NI la ligne NI le code d'une officine d'un collègue. Mêmes métadonnées (v, fait, jusqua, mois, reserves, fam, livraison, pilotageMoy, produitsMoy).
+    NI la ligne NI le code d'une officine d'un collègue. Mêmes métadonnées (v, fait, jusqua, mois, reserves, fam, livraison, pilotageMoy, produitsMoy) ;
+    pour un jeu Escale (`mes` inclus dans ESCALE_COMMS), ces trois moyennes sont celles d'Escale (complet['escaleMoy']), jamais celles du réseau.
     Fonction pure : ne lit ni n'écrit rien."""
     ok = {i for i, c in enumerate(complet['c']) if c in mes}
     lignes = [r for r in complet['r'] if r[0] in ok]
@@ -162,12 +164,18 @@ def marge_clients_du_jeu(complet, mes):
     ci = {a: i for i, a in enumerate(cs)}
     oi = {a: i for i, a in enumerate(os_)}
     jeu = {k: complet[k] for k in ('v', 'fait', 'jusqua', 'mois', 'reserves', 'fam')}
-    if 'livraison' in complet:     # moyenne de TOUS les clients, recopiée telle quelle : jamais recalculée sur le jeu
-        jeu['livraison'] = complet['livraison']
-    if 'pilotageMoy' in complet:   # idem (bloc « Mon secteur » du Pilotage) : moyenne du réseau entier, 45 fenêtres, jamais recalculée sur le jeu
-        jeu['pilotageMoy'] = complet['pilotageMoy']
-    if 'produitsMoy' in complet:   # idem (écran Produits, 29/10/2026) : moyenne du réseau entier, aucun nom, TELLE QUELLE dans chaque jeu
-        jeu['produitsMoy'] = complet['produitsMoy']
+    # 30/11/2026 (Will) — un jeu ESCALE (les 4 commerciaux Escale, ensemble ou seuls) reçoit, sous les clés habituelles, les moyennes
+    # d'ESCALE (complet['escaleMoy']) et JAMAIS celles du réseau Intégral ; une partie absente d'escaleMoy = clé absente (la page retombe
+    # sur « l'écran d'avant »). `escaleMoy` n'est recopié dans AUCUN jeu. Tous les autres jeux : moyennes du réseau, strictement comme avant.
+    source = complet
+    if mes and set(mes) <= set(ESCALE_COMMS):
+        source = complet.get('escaleMoy') or {}
+    if 'livraison' in source:     # moyenne de TOUS les clients, recopiée telle quelle : jamais recalculée sur le jeu
+        jeu['livraison'] = source['livraison']
+    if 'pilotageMoy' in source:   # idem (bloc « Mon secteur » du Pilotage) : moyenne du réseau entier, 45 fenêtres, jamais recalculée sur le jeu
+        jeu['pilotageMoy'] = source['pilotageMoy']
+    if 'produitsMoy' in source:   # idem (écran Produits, 29/10/2026) : moyenne du réseau entier, aucun nom, TELLE QUELLE dans chaque jeu
+        jeu['produitsMoy'] = source['produitsMoy']
     jeu['c'] = [complet['c'][i] for i in cs]
     jeu['o'] = [complet['o'][i] for i in os_]
     jeu['r'] = [[ci[r[0]], oi[r[1]]] + r[2:] for r in lignes]

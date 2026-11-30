@@ -1,0 +1,120 @@
+/* moyenne-escale.test.mjs — les commerciaux Escale se comparent à la moyenne d'ESCALE (30/11/2026)
+ *
+ * Trois choses à tenir :
+ *  1. V2.moyNom / V2.moyTxt : « Intégral » devient « Escale » dans l'espace Escale seulement ; espace Intégral = texte inchangé ;
+ *  2. V2.moyenneEscaleAppliquer : fichier de marge COMPLET lu dans l'espace Escale = moyennes d'escaleMoy à la place de celles du réseau
+ *     (escaleMoy absent = moyenne retirée, jamais affichée sous un libellé Escale) ; un jeu déjà découpé pour Escale n'est pas touché ;
+ *  3. les écrans : chaque libellé de ces moyennes passe par moyTxt (aucune phrase « moyenne Intégral » écrite en dur à côté).
+ * Toutes les données ci-dessous sont INVENTÉES. On exécute le code livré (v2-boot.js), pas une copie.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const RACINE = dirname(dirname(fileURLToPath(import.meta.url)));
+const DIR = join(RACINE, 'crm', 'v2');
+const lire = (f) => readFileSync(join(DIR, f), 'utf8');
+
+const BOOT = lire('v2-boot.js');
+const i = BOOT.indexOf('V2.moyNom = function');
+const FIN = 'MC._moyEscale = true;\n  };';
+const j = BOOT.indexOf(FIN, i);
+assert.ok(i > 0 && j > i, 'bloc moyNom / moyTxt / moyenneEscaleAppliquer introuvable dans v2-boot.js');
+const SRC = BOOT.slice(i, j + FIN.length);
+
+function monde(escale, marge) {
+  const win = { V2_BRAND: escale ? { escale: true } : { name: 'JARVIS Pharma' }, MARGE_CLIENTS: marge };
+  const V2 = { ESCALE_COMMS: ['Guy', 'Tiffany', 'Philippe', 'Germain'] };
+  new Function('V2', 'window', SRC)(V2, win);
+  return { V2, win };
+}
+const complet = () => ({
+  c: ['Guy', 'Pauline G.'], o: ['A'], r: [],
+  livraison: { cout: 20, moy: { n: 2112, jm: 3.3 } },
+  pilotageMoy: { f: { x: { n: 2112 } }, couv: {} },
+  produitsMoy: { secteurs: 27 },
+  escaleMoy: { livraison: { cout: 20, moy: { n: 482, jm: 2.1 } }, pilotageMoy: { f: { x: { n: 482 } }, couv: {} }, produitsMoy: { secteurs: 4 } },
+});
+
+test('moyNom et moyTxt : Escale dans l\'espace Escale, rien ne change dans l\'espace Intégral', () => {
+  const e = monde(true).V2, t = monde(false).V2;
+  assert.equal(e.moyNom(), 'Escale');
+  assert.equal(t.moyNom(), 'Intégral');
+  const phrases = ['Mon secteur comparé à la moyenne Intégral', 'Moy. Intégral', 'Secteur moyen Intégral', 'Réseau Intégral',
+    ' · par client, sur tout le réseau Intégral', 'Un client Intégral achète en moyenne pour', ', Moyenne Intégral du réseau'];
+  for (const p of phrases) {
+    assert.equal(t.moyTxt(p), p, 'espace Intégral : texte identique');
+    assert.equal(e.moyTxt(p), p.replace(/Intégral/g, 'Escale'));
+    assert.ok(!/Intégral/.test(e.moyTxt(p)), p);
+  }
+});
+
+test('fichier complet dans l\'espace Escale : moyennes d\'Escale à la place de celles du réseau', () => {
+  const { V2, win } = monde(true, complet());
+  V2.moyenneEscaleAppliquer();
+  const M = win.MARGE_CLIENTS;
+  assert.equal(M.livraison.cout, 20, 'le coût de livraison est gardé');
+  assert.equal(M.livraison.moy.n, 482);
+  assert.equal(M.pilotageMoy.f.x.n, 482);
+  assert.equal(M.produitsMoy.secteurs, 4);
+  assert.ok(!('escaleMoy' in M), 'escaleMoy ne reste pas en mémoire');
+  assert.ok(!JSON.stringify(M).includes('2112') && !JSON.stringify(M).includes('27'), 'aucune valeur du réseau ne reste');
+  V2.moyenneEscaleAppliquer();   // une seconde fois : sans effet
+  assert.equal(M.livraison.moy.n, 482);
+});
+
+test('escaleMoy absent (ou en partie) : la moyenne du réseau est RETIRÉE, jamais montrée sous un libellé Escale', () => {
+  const sans = complet(); delete sans.escaleMoy;
+  const a = monde(true, sans); a.V2.moyenneEscaleAppliquer();
+  assert.equal(a.win.MARGE_CLIENTS.livraison.cout, 20);
+  assert.ok(!a.win.MARGE_CLIENTS.livraison.moy && !a.win.MARGE_CLIENTS.pilotageMoy && !a.win.MARGE_CLIENTS.produitsMoy);
+  const part = complet(); delete part.escaleMoy.pilotageMoy;
+  const b = monde(true, part); b.V2.moyenneEscaleAppliquer();
+  assert.equal(b.win.MARGE_CLIENTS.livraison.moy.n, 482);
+  assert.ok(!b.win.MARGE_CLIENTS.pilotageMoy);
+  assert.equal(b.win.MARGE_CLIENTS.produitsMoy.secteurs, 4);
+});
+
+test('jeu déjà découpé pour Escale (seulement des prénoms Escale) : les valeurs d\'Escale sont déjà là, on n\'y touche pas', () => {
+  const jeu = { c: ['Guy', 'Tiffany'], o: ['A'], r: [], livraison: { cout: 20, moy: { n: 482 } }, pilotageMoy: { f: {}, couv: {} }, produitsMoy: { secteurs: 4 } };
+  const { V2, win } = monde(true, jeu); V2.moyenneEscaleAppliquer();
+  assert.equal(win.MARGE_CLIENTS.livraison.moy.n, 482);
+  assert.ok(win.MARGE_CLIENTS.pilotageMoy && win.MARGE_CLIENTS.produitsMoy);
+});
+
+test('espace Intégral : le fichier de marge n\'est pas touché (escaleMoy compris)', () => {
+  const m = complet(), avant = JSON.stringify(m);
+  const { V2, win } = monde(false, m); V2.moyenneEscaleAppliquer();
+  assert.equal(JSON.stringify(win.MARGE_CLIENTS), avant);
+});
+
+test('le chargement de « margeclients » appelle l\'application juste après bridge()', () => {
+  assert.match(BOOT, /bridge\(\);\n\s*if \(k === 'margeclients'\) V2\.moyenneEscaleAppliquer\(\);/);
+});
+
+test('écrans : tout libellé « moyenne Intégral » de la comparaison passe par moyTxt', () => {
+  const fichiers = ['v2-pilotage.js', 'v2-accueil-cinq.js', 'v2-accueil-widgets.js', 'v2-comptoir.js'];
+  // ces phrases parlent d'autre chose que de la moyenne de marge d'Escale (part de marché réseau, molécules, « rapporte à Intégral »)
+  const autres = /prix net Intégral|part moyenne Intégral|moyenne Intégral \(|Tout le réseau Intégral|Le réseau Intégral vend|moyenne Intégral : <b>' \+ molPctP|le réseau Intégral'|'Le réseau Intégral'|à Intégral|la moyenne Intégral'\]|moyenne Intégral : nombre moyen|La moyenne Intégral par secteur|moyenne Intégral : ' \+ pmFr|moyenne Intégral'\]/;
+  const nus = [];
+  for (const f of fichiers) {
+    lire(f).split('\n').forEach((l, n) => {
+      if (/^\s*(\/\/|\/\*|\*)/.test(l)) return;
+      if (!/(moyenne|Moyenne|Moy\.|Secteur moyen|Réseau Intégral|client Intégral)/.test(l) || !/Intégral/.test(l)) return;
+      // on retire ce qui est déjà dans moyTxt('…') puis on cherche un « Intégral » resté nu
+      const reste = l.replace(/\s\/\/ .*$/, '').replace(/moyTxt\('(?:[^'\\]|\\.)*'\)/g, '');
+      if (/Intégral/.test(reste) && !autres.test(reste)) nus.push(f + ':' + (n + 1) + ' ' + l.trim().slice(0, 120));
+    });
+  }
+  assert.deepEqual(nus, []);
+  for (const f of fichiers) assert.match(lire(f), /function moyTxt\(t\) \{ return V2\.moyTxt \? V2\.moyTxt\(t\) : t; \}/, f);
+});
+
+test('fiche : « national » devient « Escale » dans l\'espace Escale seulement (taux par tranche)', () => {
+  const src = lire('v2-pharma.js');
+  assert.match(src, /isEscale\(\) \? 'Escale' : 'national'/);
+  assert.match(src, /Escale : toutes les officines clientes d’Escale, mêmes mois/);
+  assert.match(src, /national : toutes nos officines clientes, mêmes mois/);
+});

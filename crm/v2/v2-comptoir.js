@@ -18,6 +18,8 @@
    ═══════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
+  // 30/11/2026 — libellés des moyennes de comparaison : « Intégral » devient « Escale » dans l'espace Escale (V2.moyTxt, v2-boot.js) ; inchangés ailleurs.
+  function moyTxt(t) { return V2.moyTxt ? V2.moyTxt(t) : t; }
   var V2 = window.V2 = window.V2 || {};
   var esc = function (s) { return V2.esc ? V2.esc(s) : String(s == null ? '' : s); };
   var escAttr = function (s) { return esc(String(s == null ? '' : s).replace(/[\\'"<>&]/g, '')); };
@@ -1832,7 +1834,7 @@
       '<div class="pm-b"><span class="pm-tr">' + barre(v, fV) + '</span><span class="pm-sp"></span></div>' +
       '<div class="pm-b fr"><span class="pm-tr">' + barre(f, fF) + '</span><span class="pm-lb">' + libF + '</span></div></div>';
   }
-  var PM_NOM = 'Moy. Intégral', PM_MOY = 'Moy. Intégral';
+  var PM_NOM = moyTxt('Moy. Intégral'), PM_MOY = moyTxt('Moy. Intégral');
   // Bloc en tête de l'écran (v1 : une carte et 4 lignes ; v3 : deux cartes et 6 lignes).
   function pmTete(d) {
     if (!PM_V.tete) return '';
@@ -1840,10 +1842,10 @@
       var sec = pmSecteur(d), M = pmMoy(d), g = M && M.g, top = C.top, L, h;
       if (!sec) return '';
       if (!(window.MARGE_CLIENTS && window.MARGE_CLIENTS.produitsMoy)) return '';   // fichier sans moyenne : l'écran d'avant, comme la fiche
-      var titre = '<div class="pm-t">Mon secteur comparé à la moyenne Intégral</div>' +
-        '<div class="pm-s">' + esc(pmPer(d)) + ' · tout le réseau Intégral</div>' + pmCouv(d);
+      var titre = moyTxt('<div class="pm-t">Mon secteur comparé à la moyenne Intégral</div>') +
+        '<div class="pm-s">' + esc(pmPer(d)) + moyTxt(' · tout le réseau Intégral</div>') + pmCouv(d);
       if (!g || !g.top || g.top[String(top)] == null) {
-        return '<div class="pm-wrap" data-pm="tete">' + '<div class="pm-card">' + titre + '<div class="pm-vide">La moyenne Intégral n\'est pas disponible pour ces mois.</div></div></div>';
+        return '<div class="pm-wrap" data-pm="tete">' + '<div class="pm-card">' + titre + moyTxt('<div class="pm-vide">La moyenne Intégral n\'est pas disponible pour ces mois.</div></div></div>');
       }
       var base = '<div class="pm-s pm-base">' + fr(sec.nCl) + ' officines clientes actives dans mon secteur · ' + pmDec(g.nCl) + ' dans un secteur moyen</div>';
       var topN = 'Meilleures ventes France (top ' + fr(top) + ') : produits achetés';
@@ -1871,11 +1873,11 @@
       if (!sec || !M) return '';
       g = M.g; m = M.p[l.cip]; x = sec.par[l.cip];
       n = x ? x.n : 0; bt = x ? x.bt / sec.nm : 0; ca = x ? x.ca / sec.nm : 0;
-      var titre = '<div class="pm-t">Mon secteur comparé à la moyenne Intégral</div>' +
+      var titre = moyTxt('<div class="pm-t">Mon secteur comparé à la moyenne Intégral</div>') +
         '<div class="pm-s">Ce produit · ' + esc(pmPer(d)) + '</div>' + pmCouv(d);
       if (!m) {
         return '<div class="pm-wrap pm-fiche" data-pm="fiche"><div class="pm-card">' + titre +
-          '<div class="pm-vide">Moins de ' + fr(M.seuil) + ' officines achètent ce produit sur tout le réseau : pas de moyenne Intégral. ' +
+          '<div class="pm-vide">Moins de ' + fr(M.seuil) + moyTxt(' officines achètent ce produit sur tout le réseau : pas de moyenne Intégral. ') +
           (n > 0 ? 'Dans mon secteur, ' + fr(n) + ' officine' + (n > 1 ? 's l\'achètent' : ' l\'achète') + '.' : 'Aucune de mes clientes ne l\'a acheté.') + '</div></div></div>';
       }
       return '<div class="pm-wrap pm-fiche" data-pm="fiche"><div class="pm-card">' + titre +

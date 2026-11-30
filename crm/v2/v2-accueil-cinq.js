@@ -10,6 +10,8 @@
    ═══════════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
+  // 30/11/2026 — libellés des moyennes de comparaison : « Intégral » devient « Escale » dans l'espace Escale (V2.moyTxt, v2-boot.js) ; inchangés ailleurs.
+  function moyTxt(t) { return V2.moyTxt ? V2.moyTxt(t) : t; }
   var V2 = window.V2 = window.V2 || {};
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fr(n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
@@ -299,12 +301,12 @@
   }
   function cmpLignes(D, cles) {
     var S = D.S, M = D.M, t = {
-      n: ['Clients actifs de la période', S.n, M.nSect, cEnt, cDec, 'Secteur moyen Intégral'],
-      caCl: ['Chiffre d’affaires par client et par mois', S.caCl, M.caCl, cEur, cEur, 'Moyenne Intégral'],
-      mgCl: ['Notre marge par client et par mois', S.mgCl, M.mgCl, cEur, cEur, 'Moyenne Intégral'],
-      jm: ['Livraisons par mois', S.jm, M.jm, cDec, cDec, 'Moyenne Intégral'],
-      parJour: ['Marge par livraison', S.parJour, M.parJour, cEur, cEur, 'Moyenne Intégral'],
-      renta: ['Marge moins coût des livraisons, par mois', S.renta, M.renta, cEur, cEur, 'Moyenne Intégral']
+      n: ['Clients actifs de la période', S.n, M.nSect, cEnt, cDec, moyTxt('Secteur moyen Intégral')],
+      caCl: ['Chiffre d’affaires par client et par mois', S.caCl, M.caCl, cEur, cEur, moyTxt('Moyenne Intégral')],
+      mgCl: ['Notre marge par client et par mois', S.mgCl, M.mgCl, cEur, cEur, moyTxt('Moyenne Intégral')],
+      jm: ['Livraisons par mois', S.jm, M.jm, cDec, cDec, moyTxt('Moyenne Intégral')],
+      parJour: ['Marge par livraison', S.parJour, M.parJour, cEur, cEur, moyTxt('Moyenne Intégral')],
+      renta: ['Marge moins coût des livraisons, par mois', S.renta, M.renta, cEur, cEur, moyTxt('Moyenne Intégral')]
     };
     return cles.map(function (k) { var x = t[k]; return cmpLigne(x[0], x[1], x[2], x[3], x[4], x[5]); }).join('');
   }
@@ -313,12 +315,12 @@
   function cmpMob() {
     var Wd = V2.accueilWidgets; if (!Wd || !Wd.pose || !Wd.pose('secteur')) return '';
     var D = cmpDonnees(); if (!D) return '';
-    return '<span class="cm-mt">Mon secteur comparé à la moyenne Intégral</span>' + cmpWidget('M');
+    return moyTxt('<span class="cm-mt">Mon secteur comparé à la moyenne Intégral</span>') + cmpWidget('M');
   }
   var CMP_HERO = ['n', 'caCl', 'mgCl'];
   function cmpHero() {
     var D = cmpDonnees(); if (!D) return '';
-    return '<span class="cm-h"><b>Mon secteur comparé à la moyenne Intégral</b><span>' + esc(D.lib + D.note) + ' · par client</span></span>' +
+    return moyTxt('<span class="cm-h"><b>Mon secteur comparé à la moyenne Intégral</b><span>') + esc(D.lib + D.note) + ' · par client</span></span>' +
       '<span class="cm-g">' + cmpLignes(D, CMP_HERO) + '</span>';
   }
   // Le widget : v2 = tout le modèle (2, 4 ou 6 lignes selon la taille) ; v3 = la moitié « Rentabilité » (le haut de l'accueil porte « Ventes »)
@@ -326,7 +328,7 @@
     var D = cmpDonnees();
     if (!D) return '<p class="aw-v">' + (window.MARGE_CLIENTS && window.MARGE_CLIENTS.r ? 'Pas encore de chiffres de marge pour votre secteur.' : 'Les chiffres de marge se chargent : le détail arrive.') + '</p>';
     var v3 = CMP_MODE === 'v3', cles = v3 ? (t === 'S' ? ['parJour', 'renta'] : ['jm', 'parJour', 'renta']) : t === 'S' ? ['n', 'mgCl'] : t === 'M' ? ['n', 'caCl', 'mgCl', 'jm'] : ['n', 'caCl', 'mgCl', 'jm', 'parJour', 'renta'];
-    return '<div class="aw-cmp"><span class="cm-s">' + (v3 ? 'Comparée à la moyenne Intégral · ' : '') + esc(cl1LibMarge(D)) + (v3 ? '' : ' · par client') + '</span><span class="cm-g">' + cmpLignes(D, cles) + '</span></div>';
+    return '<div class="aw-cmp"><span class="cm-s">' + (v3 ? moyTxt('Comparée à la moyenne Intégral · ') : '') + esc(cl1LibMarge(D)) + (v3 ? '' : ' · par client') + '</span><span class="cm-g">' + cmpLignes(D, cles) + '</span></div>';
   }
 
   /* ── Le contenu vivant de chaque carte : une fonction par zone, rendue seulement quand sa donnée change ── */
@@ -584,7 +586,7 @@
     return '<div class="m1-vs-h"><span>Chiffre d’affaires par client et par mois</span></div>' +   // 16/11/2026 : « votre secteur face à la moyenne » retiré, les deux barres le disent juste dessous
       (mot ? '<div class="cl1-mot-l">' + mot + ecart + '</div>' : '') +
       '<div class="m1-vs-r"><span>Mon secteur</span><i class="m1-trk"><i class="m1-fill" style="width:' + w(v) + '%"></i></i><b>' + esc(cEur(v)) + '</b></div>' +
-      '<div class="m1-vs-r"><span>Moyenne Intégral</span><i class="m1-trk"><i class="m1-fill m1-grey" style="width:' + w(f) + '%"></i></i><b>' + esc(cEur(f)) + '</b></div>' +
+      moyTxt('<div class="m1-vs-r"><span>Moyenne Intégral</span><i class="m1-trk"><i class="m1-fill m1-grey" style="width:') + w(f) + '%"></i></i><b>' + esc(cEur(f)) + '</b></div>' +
       '<div class="m1-per">' + esc(per) + ' · même échelle pour les deux barres, de 0 à ' + esc(cEur(mx)) + '</div>';
   }
   function m1Rel() {
