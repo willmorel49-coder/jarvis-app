@@ -42,7 +42,8 @@
      fam = rayon ; o = écran ouvert par le titre (page, ou page/param) ; t = tailles permises ; r = réglages de contenu ; ic = picto */
   var FAMS = [['clients', 'Mes clients'], ['journee', 'Ma journée'], ['veille', 'Veille du marché']];
   var LIB = {
-    secteur: { nom: moyTxt('Mon secteur comparé à la moyenne Intégral'), ds: 'Vos chiffres clés à côté de la moyenne du réseau', ic: 'pilotage', fam: 'clients', o: 'pilotage', t: 'SML', r: [] },
+    // 30/11/2026 nuit — `nom` lu à chaque affichage : V2.user (donc le jeu Escale, V2.moyEscale) n'est pas connu au chargement de ce fichier.
+    secteur: { get nom() { return moyTxt('Mon secteur comparé à la moyenne Intégral'); }, ds: 'Vos chiffres clés à côté de la moyenne du réseau', ic: 'pilotage', fam: 'clients', o: 'pilotage', t: 'SML', r: [] },
     relance: { nom: 'À relancer', ds: 'Les officines à rappeler, avec leur date', ic: 'clients', fam: 'clients', o: 'rdv', t: 'SML',
       r: [{ k: 'horizon', nom: 'Afficher', ch: [['retard', 'Seulement les retards'], ['jour', 'Retards et aujourd\'hui'], ['deux', 'Jusqu\'à dans 2 jours']], d: 'deux' }] },
     groupement: { nom: 'Un groupement à la loupe', ds: 'Ses adhérents actifs, en pourcentage', ic: 'carteGrp', fam: 'clients', o: 'pharma/groupements', t: 'SM',

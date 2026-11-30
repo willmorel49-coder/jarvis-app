@@ -20,6 +20,8 @@
   'use strict';
   // 30/11/2026 — libellés des moyennes de comparaison : « Intégral » devient « Escale » dans l'espace Escale (V2.moyTxt, v2-boot.js) ; inchangés ailleurs.
   function moyTxt(t) { return V2.moyTxt ? V2.moyTxt(t) : t; }
+  // 30/11/2026 nuit — moyennes tirées des VENTES (part moyenne du réseau) : « Escale » dans l'espace Escale seulement (V2.moyTxtVentes, v2-boot.js).
+  function moyTxtVentes(t) { return V2.moyTxtVentes ? V2.moyTxtVentes(t) : t; }
   var V2 = window.V2 = window.V2 || {};
   var esc = function (s) { return V2.esc ? V2.esc(s) : String(s == null ? '' : s); };
   var escAttr = function (s) { return esc(String(s == null ? '' : s).replace(/[\\'"<>&]/g, '')); };
@@ -1477,7 +1479,7 @@
     var h = '<p class="mo-note">Nos ventes : réseau, ' + esc(molPeriode(d)) + ', ramenées à l\'année. France : boîtes remboursées par an (Medic\'AM)' +
       (d.natGen ? ', mis à jour le ' + esc(dateFr(String(d.natGen))) : '') + '. ' +
       (M.avecNat && M.nProdNat < M.nProd ? 'Le chiffre France existe pour ' + fr(M.nProdNat) + ' produit' + (M.nProdNat > 1 ? 's' : '') + ' sur ' + fr(M.nProd) + ' : la part ne compare que ces produits-là. ' : '') +
-      moyTxt('La part moyenne Intégral (') + molPctP(d.partMoy) + ') est celle de tout le réseau sur tous les produits. ' +
+      moyTxtVentes('La part moyenne Intégral (') + molPctP(d.partMoy) + ') est celle de tout le réseau sur tous les produits. ' +
       (pmCouvT(d) ? esc(pmCouvT(d)) + ' ' : '') +
       (M.restreint ? 'Vue commerciale : vous voyez votre ligne, le réseau et la France.' : '') + '</p>';
     return h;
@@ -1561,7 +1563,7 @@
           '<span><b>' + esc(molEuros(r.ca)) + '</b> de chiffre d\'affaires · ' + molPluriel(r.clientes, 'cliente', 'clientes') + '</span></div>' +
         '<div class="mo-big"><em>Notre part du marché</em><b>' + molPctP(r.part) + '</b>' +
           '<span>' + molPill(r.ratio, 'notre moyenne') + '</span>' +
-          moyTxt('<span>moyenne Intégral : <b>') + molPctP(d.partMoy) + '</b></span>' +
+          moyTxtVentes('<span>moyenne Intégral : <b>') + molPctP(d.partMoy) + '</b></span>' +
           molTrack(r.part, d.partMoy, ech, 'Notre part ' + molPctP(r.part) + ', part moyenne ' + molPctP(d.partMoy)) + '</div></div>';
       var s = molSens(r.ratio);
       h += '<p class="mo-phrase">Nous vendons <b>' + fr(r.boites) + '</b> boîtes par an sur les <b>' + esc(molGros(M.france)) + '</b> que la France achète : c\'est <b class="' + s + '">' +
@@ -1834,7 +1836,8 @@
       '<div class="pm-b"><span class="pm-tr">' + barre(v, fV) + '</span><span class="pm-sp"></span></div>' +
       '<div class="pm-b fr"><span class="pm-tr">' + barre(f, fF) + '</span><span class="pm-lb">' + libF + '</span></div></div>';
   }
-  var PM_NOM = moyTxt('Moy. Intégral'), PM_MOY = moyTxt('Moy. Intégral');
+  // 30/11/2026 nuit — lu au moment d'écrire (V2.user, donc le jeu Escale, n'est pas encore connu au chargement de ce fichier).
+  function pmMoyLib() { return moyTxt('Moy. Intégral'); }
   // Bloc en tête de l'écran (v1 : une carte et 4 lignes ; v3 : deux cartes et 6 lignes).
   function pmTete(d) {
     if (!PM_V.tete) return '';
@@ -1849,15 +1852,15 @@
       }
       var base = '<div class="pm-s pm-base">' + fr(sec.nCl) + ' officines clientes actives dans mon secteur · ' + pmDec(g.nCl) + ' dans un secteur moyen</div>';
       var topN = 'Meilleures ventes France (top ' + fr(top) + ') : produits achetés';
-      var lRef = pmLigne('refs', 'Produits différents achetés', sec.nRef, g.refs, pmEnt, pmDec, PM_NOM),
-          lTop = pmLigne('top', topN, pmTop(sec, d, top), g.top[String(top)], pmEnt, pmDec, PM_NOM),
-          lBt = pmLigne('bt', 'Boîtes par mois', sec.bt, g.bt, pmEnt, pmEnt, PM_MOY),
-          lCa = pmLigne('ca', 'Chiffre d\'affaires par mois (HT)', sec.ca, g.ca, pmEur, pmEur, PM_MOY);
+      var lRef = pmLigne('refs', 'Produits différents achetés', sec.nRef, g.refs, pmEnt, pmDec, pmMoyLib()),
+          lTop = pmLigne('top', topN, pmTop(sec, d, top), g.top[String(top)], pmEnt, pmDec, pmMoyLib()),
+          lBt = pmLigne('bt', 'Boîtes par mois', sec.bt, g.bt, pmEnt, pmEnt, pmMoyLib()),
+          lCa = pmLigne('ca', 'Chiffre d\'affaires par mois (HT)', sec.ca, g.ca, pmEur, pmEur, pmMoyLib());
       if (PM_V.tete === 1) {
         h = '<div class="pm-wrap" data-pm="tete"><div class="pm-card">' + titre + base + lRef + lTop + lBt + lCa + '</div></div>';
       } else {
-        var lRc = pmLigne('refsCl', 'Produits différents par cliente', sec.refsCl, g.refsCl, pmEnt, pmEnt, PM_MOY),
-            lBc = pmLigne('btCl', 'Boîtes par cliente et par mois', sec.bt / sec.nCl, g.bt / g.nCl, pmEnt, pmEnt, PM_MOY);
+        var lRc = pmLigne('refsCl', 'Produits différents par cliente', sec.refsCl, g.refsCl, pmEnt, pmEnt, pmMoyLib()),
+            lBc = pmLigne('btCl', 'Boîtes par cliente et par mois', sec.bt / sec.nCl, g.bt / g.nCl, pmEnt, pmEnt, pmMoyLib());
         h = '<div class="pm-wrap pm-v3" data-pm="tete"><div class="pm-card pm-tete">' + titre + base + '</div><div class="pm-g2">' +
           '<div class="pm-card"><div class="pm-k">Ce que mes clientes achètent</div>' + lRef + lRc + lTop + '</div>' +
           '<div class="pm-card"><div class="pm-k">Ce que ça représente</div>' + lBt + lBc + lCa + '</div></div></div>';
@@ -1881,11 +1884,11 @@
           (n > 0 ? 'Dans mon secteur, ' + fr(n) + ' officine' + (n > 1 ? 's l\'achètent' : ' l\'achète') + '.' : 'Aucune de mes clientes ne l\'a acheté.') + '</div></div></div>';
       }
       return '<div class="pm-wrap pm-fiche" data-pm="fiche"><div class="pm-card">' + titre +
-        pmLigne('n', 'Mes clientes qui l\'achètent', n, m[0], pmEnt, pmDec, PM_NOM) +
-        pmLigne('part', 'Part de mes clientes qui l\'achètent', n / sec.nCl, m[0] / g.nCl, pmPct, pmPct, PM_MOY) +
-        pmLigne('bt', 'Boîtes par mois', bt, m[1], pmNb, pmNb, PM_MOY) +
-        pmLigne('ca', 'Chiffre d\'affaires par mois (HT)', ca, m[2], pmEur, pmEur, PM_MOY) +
-        pmLigne('btCl', 'Boîtes par cliente qui l\'achète, par mois', n > 0 ? bt / n : 0, m[1] / m[0], pmNb, pmNb, PM_MOY) +
+        pmLigne('n', 'Mes clientes qui l\'achètent', n, m[0], pmEnt, pmDec, pmMoyLib()) +
+        pmLigne('part', 'Part de mes clientes qui l\'achètent', n / sec.nCl, m[0] / g.nCl, pmPct, pmPct, pmMoyLib()) +
+        pmLigne('bt', 'Boîtes par mois', bt, m[1], pmNb, pmNb, pmMoyLib()) +
+        pmLigne('ca', 'Chiffre d\'affaires par mois (HT)', ca, m[2], pmEur, pmEur, pmMoyLib()) +
+        pmLigne('btCl', 'Boîtes par cliente qui l\'achète, par mois', n > 0 ? bt / n : 0, m[1] / m[0], pmNb, pmNb, pmMoyLib()) +
         '</div></div>';
     } catch (e) { return ''; }
   }
@@ -1899,7 +1902,7 @@
       x = sec.par[l.cip];
       return '<span class="pm-s2" data-pm="liste"><span class="pm-n">Mes clientes qui l\'achètent</span><span class="pm-bs">' +
         '<span class="pm-b"><span class="pm-tr">' + pmBarre(x ? x.n : 0, Math.max(x ? x.n : 0, m[0])) + '</span><span class="pm-sp"></span></span>' +
-        '<span class="pm-b fr"><span class="pm-tr">' + pmBarre(m[0], Math.max(x ? x.n : 0, m[0]), pmDec) + '</span><span class="pm-lb">' + PM_NOM + '</span></span></span></span>';
+        '<span class="pm-b fr"><span class="pm-tr">' + pmBarre(m[0], Math.max(x ? x.n : 0, m[0]), pmDec) + '</span><span class="pm-lb">' + pmMoyLib() + '</span></span></span></span>';
     } catch (e) { return ''; }
   }
   function pmBarre(v, max, fmt) {

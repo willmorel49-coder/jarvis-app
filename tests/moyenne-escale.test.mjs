@@ -4,7 +4,10 @@
  *  1. V2.moyNom / V2.moyTxt : « Intégral » devient « Escale » dans l'espace Escale seulement ; espace Intégral = texte inchangé ;
  *  2. V2.moyenneEscaleAppliquer : fichier de marge COMPLET lu dans l'espace Escale = moyennes d'escaleMoy à la place de celles du réseau
  *     (escaleMoy absent = moyenne retirée, jamais affichée sous un libellé Escale) ; un jeu déjà découpé pour Escale n'est pas touché ;
- *  3. les écrans : chaque libellé de ces moyennes passe par moyTxt (aucune phrase « moyenne Intégral » écrite en dur à côté).
+ *  3. les écrans : chaque libellé de ces moyennes passe par moyTxt (aucune phrase « moyenne Intégral » écrite en dur à côté) ;
+ *  4. (30/11/2026 nuit) moyTxt suit les moyennes du FICHIER DE MARGE : « Escale » aussi dans l'espace Intégral pour un compte qui reçoit un
+ *     jeu Escale (V2.jeuEscale = règle de decouper_par_commercial.py) ; les moyennes tirées des VENTES passent par moyTxtVentes (espace seul),
+ *     dont le bloc Produits du Pilotage (« Le réseau Intégral » sur des ventes bornées à Escale).
  * Toutes les données ci-dessous sont INVENTÉES. On exécute le code livré (v2-boot.js), pas une copie.
  */
 import { test } from 'node:test';
@@ -18,15 +21,15 @@ const DIR = join(RACINE, 'crm', 'v2');
 const lire = (f) => readFileSync(join(DIR, f), 'utf8');
 
 const BOOT = lire('v2-boot.js');
-const i = BOOT.indexOf('V2.moyNom = function');
+const i = BOOT.indexOf('V2.jeuEscale = function');
 const FIN = 'MC._moyEscale = true;\n  };';
 const j = BOOT.indexOf(FIN, i);
-assert.ok(i > 0 && j > i, 'bloc moyNom / moyTxt / moyenneEscaleAppliquer introuvable dans v2-boot.js');
+assert.ok(i > 0 && j > i, 'bloc jeuEscale / moyNom / moyTxt / moyenneEscaleAppliquer introuvable dans v2-boot.js');
 const SRC = BOOT.slice(i, j + FIN.length);
 
-function monde(escale, marge) {
+function monde(escale, marge, user) {
   const win = { V2_BRAND: escale ? { escale: true } : { name: 'JARVIS Pharma' }, MARGE_CLIENTS: marge };
-  const V2 = { ESCALE_COMMS: ['Guy', 'Tiffany', 'Philippe', 'Germain'] };
+  const V2 = { ESCALE_COMMS: ['Guy', 'Tiffany', 'Philippe', 'Germain'], user };
   new Function('V2', 'window', SRC)(V2, win);
   return { V2, win };
 }
@@ -110,7 +113,7 @@ test('écrans : tout libellé « moyenne Intégral » de la comparaison passe pa
       if (/^\s*(\/\/|\/\*|\*)/.test(l)) return;
       if (!/(moyenne|Moyenne|Moy\.|Secteur moyen|Réseau Intégral|client Intégral)/.test(l) || !/Intégral/.test(l)) return;
       // on retire ce qui est déjà dans moyTxt('…') puis on cherche un « Intégral » resté nu
-      const reste = l.replace(/\s\/\/ .*$/, '').replace(/moyTxt\('(?:[^'\\]|\\.)*'\)/g, '');
+      const reste = l.replace(/\s\/\/ .*$/, '').replace(/moyTxt(?:Ventes)?\('(?:[^'\\]|\\.)*'\)/g, '');
       if (/Intégral/.test(reste) && !autres.test(reste)) nus.push(f + ':' + (n + 1) + ' ' + l.trim().slice(0, 120));
     });
   }
@@ -120,7 +123,58 @@ test('écrans : tout libellé « moyenne Intégral » de la comparaison passe pa
 
 test('fiche : « national » devient « Escale » dans l\'espace Escale seulement (taux par tranche)', () => {
   const src = lire('v2-pharma.js');
-  assert.match(src, /isEscale\(\) \? 'Escale' : 'national'/);
+  assert.match(src, /moyEscale\(\) \? 'Escale' : 'national'/);
   assert.match(src, /Escale : toutes les officines clientes d’Escale, mêmes mois/);
   assert.match(src, /national : toutes nos officines clientes, mêmes mois/);
+});
+
+// ── 30/11/2026 nuit ──────────────────────────────────────────────────────────────────────────────────────────────
+test('jeuEscale : la règle de decouper_par_commercial.py (« Escale », ou des prénoms coupés sur « + », tous Escale)', () => {
+  const { V2 } = monde(false);
+  for (const c of ['Escale', 'Guy', 'Tiffany', 'Philippe', 'Germain', 'Guy+Tiffany', ' Guy + Germain ', 'Philippe+Germain+Guy+Tiffany']) assert.equal(V2.jeuEscale(c), true, c);
+  for (const c of ['', '   ', '+', 'Karine', 'Guy+Karine', 'Karine+Guy', 'OPSO', 'Escale+Guy', 'guy', null, undefined]) assert.equal(V2.jeuEscale(c), false, String(c));
+  // la règle Python, telle qu'elle est écrite : si elle change, ce test doit changer avec elle
+  const py = readFileSync(join(RACINE, 'decouper_par_commercial.py'), 'utf8');
+  assert.match(py, /parts = \[p\.strip\(\) for p in commercial\.split\('\+'\) if p\.strip\(\)\]\n\s+if commercial == 'Escale':\n\s+return set\(ESCALE_COMMS\)\n\s+return set\(parts\)/);
+  assert.match(py, /if mes and set\(mes\) <= set\(ESCALE_COMMS\):\n\s+source = complet\.get\('escaleMoy'\) or \{\}/);
+  assert.match(py, /ESCALE_COMMS = \['Guy', 'Tiffany', 'Philippe', 'Germain'\]/);
+});
+
+test('espace Intégral + jeu Escale (Guy…) : les moyennes du fichier de marge disent « Escale », celles des ventes « Intégral »', () => {
+  const guy = monde(false, undefined, { commercial: 'Guy', jeuEscale: true }).V2;
+  const karine = monde(false, undefined, { commercial: 'Karine', jeuEscale: false }).V2;
+  const escale = monde(true, undefined, { commercial: '', jeuEscale: false }).V2;
+  const p = 'Mon secteur comparé à la moyenne Intégral';
+  assert.equal(guy.moyEscale(), true); assert.equal(guy.moyNom(), 'Escale');
+  assert.equal(guy.moyTxt(p), 'Mon secteur comparé à la moyenne Escale');
+  assert.equal(guy.moyTxtVentes(p), p, 'ventes du réseau (lignes « 0 », bloc T) dans l\'espace Intégral : texte inchangé');
+  assert.equal(karine.moyEscale(), false); assert.equal(karine.moyTxt(p), p); assert.equal(karine.moyTxtVentes(p), p);
+  assert.equal(escale.moyEscale(), true); assert.equal(escale.moyTxt(p), 'Mon secteur comparé à la moyenne Escale');
+  assert.equal(escale.moyTxtVentes('Le réseau Intégral'), 'Le réseau Escale', 'espace Escale : ventes bornées à Escale');
+  assert.equal(monde(false).V2.moyTxt(p), p, 'utilisateur pas encore connu : texte inchangé');
+});
+
+test('démarrage : jeuEscale posé sur le jeu réellement chargé (commJeu), jamais pour un compte qui voit tout', () => {
+  assert.match(BOOT, /V2\.user\.jeuEscale = !!\(commProfil\.trim\(\) && !V2\.user\.voitTousReel && V2\.jeuEscale\(commJeu\)\);/);
+  // même condition que le chargement du jeu, juste au-dessus
+  assert.match(BOOT, /V2\._dossierVentesPret = \(commProfil\.trim\(\) && !V2\.user\.voitTousReel\)\n\s+\? dossierVentes\(commJeu\)[^\n]*\n[^\n]*\n\s+V2\.user\.jeuEscale = /);
+});
+
+test('libellés tirés des VENTES : moyTxtVentes (bloc Produits, part moyenne, molécules par secteur)', () => {
+  const pil = lire('v2-pilotage.js'), cpt = lire('v2-comptoir.js');
+  assert.match(pil, /nom: monSecteur \? 'Mon secteur' : moyTxtVentes\('Le réseau Intégral'\),/, 'A : bloc Produits');
+  assert.ok(!/'Le réseau Intégral'(?!\))/.test(pil.replace(/moyTxtVentes\('Le réseau Intégral'\)/g, '')), 'plus aucun « Le réseau Intégral » nu');
+  for (const t of ["moyTxtVentes(' fois la moyenne Intégral')", "moyTxtVentes(R.moy ? 'Moyenne Intégral : nombre moyen de molécules", "moyTxtVentes(' · moyenne Intégral : ')"]) assert.ok(pil.includes(t), t);
+  for (const t of ["moyTxtVentes('La part moyenne Intégral (')", "moyTxtVentes('<span>moyenne Intégral : <b>')"]) assert.ok(cpt.includes(t), t);
+  for (const [f, src] of [['v2-pilotage.js', pil], ['v2-comptoir.js', cpt]]) assert.match(src, /function moyTxtVentes\(t\) \{ return V2\.moyTxtVentes \? V2\.moyTxtVentes\(t\) : t; \}/, f);
+});
+
+test('aucun libellé de moyenne figé au chargement du fichier (V2.user n\'est connu qu\'après)', () => {
+  for (const f of ['v2-pilotage.js', 'v2-accueil-cinq.js', 'v2-accueil-widgets.js', 'v2-comptoir.js']) {
+    const fige = lire(f).split('\n').filter((l) => /^ {2}var [^=]+= *moyTxt/.test(l) || /^ {4}\w+: \{ nom: moyTxt\(/.test(l));
+    assert.deepEqual(fige, [], f);
+  }
+  assert.ok(!/PM_NOM|PM_MOY/.test(lire('v2-comptoir.js')));
+  assert.match(lire('v2-accueil-widgets.js'), /secteur: \{ get nom\(\) \{ return moyTxt\('Mon secteur comparé à la moyenne Intégral'\); \}/);
+  assert.match(lire('v2-pharma.js'), /function moyEscale\(\) \{ return V2\.moyEscale \? V2\.moyEscale\(\) : isEscale\(\); \}/);
 });
