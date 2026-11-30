@@ -7155,7 +7155,7 @@
           return [id, ov.nom || p.name || o[8] || '', o[8] || '', pr.adresse || b[11] || o[0] || '', pr.cp || b[12] || p.cp || '', pr.ville || b[13] || p.ville || '',
             b[8] || '', pr.tel || b[0] || o[1] || p.tel || '', pr.tel_perso || b[1] || '', b[15] || o[2] || '', pr.email || b[2] || '',
             pr.titulaire || ov.titulaire || b[3] || '', b[4] || '', o[6] !== 'C' ? (o[5] || '') : '', rp, fr(o[4]),
-            pr.groupement || ov.groupement || b[6] || p.groupement || '', b[16] || '', pr.lgo || b[5] || '', pr.robot || '',
+            (V2.canonGrp ? V2.canonGrp(pr.groupement || ov.groupement || b[6] || p.groupement || '') : (pr.groupement || ov.groupement || b[6] || p.groupement || '')), b[16] || '', pr.lgo || b[5] || '', pr.robot || '',
             ou('gros1', 'Grossiste 1', pr.gros1 || b[18]), ou('gros2', 'Grossiste 2', pr.gros2), [pr.gros3, pr.gros4].filter(Boolean).join(' / '),
             ou('gen1', 'Génériqueur 1', pr.gen1 || gens[0]), ou('gen2', 'Génériqueur 2', pr.gen2 || gens[1]), pr.gen3 || gens.slice(2).join(' / '), pr.biosim || '',
             pourquoi.join('\n')]
