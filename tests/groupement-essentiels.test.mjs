@@ -170,10 +170,11 @@ test('menu « Suivi des groupements » : chaque lien porte sa liste d’accès ;
     assert.ok(C.planOpso.includes(m), m); assert.ok(C.tournees.includes(m), m); assert.ok(!C.tourneesCpr.includes(m), m + ' reste sur OPS par défaut');
   }
   assert.ok(!C.planOpso.includes('adresse-retiree@exemple.invalid') && !C.planOpso.includes('adresse-retiree@exemple.invalid'));
-  // 30/11/2026 (Will) : Philippine Genevey (Escale) = « visu global », comme Pascale : les deux apps, le plan OPSO 2027, la case « Tournées ».
+  // 30/11/2026 (Will, après-midi) : Philippine Genevey voit Escale (« pas tous les commerciaux dans le detail ») et, en plus, OPSO Santé seul
+  // (choix cliqué) : ni Essentiels, ni plan OPSO 2027, ni case « Tournées ». Le matin, elle avait le « visu global » de Pascale.
   const ph = 'adresse-retiree@exemple.invalid';
-  assert.deepEqual(vus(ph), ['Essentiels Pharma', 'OPSO']); assert.ok(C.contactsGroupement.includes(ph));
-  assert.ok(C.planOpso.includes(ph)); assert.ok(C.tournees.includes(ph)); assert.ok(!C.tourneesCpr.includes(ph));
+  assert.deepEqual(vus(ph), ['OPSO']); assert.ok(C.contactsGroupement.includes(ph));
+  assert.ok(!C.planOpso.includes(ph)); assert.ok(!C.tournees.includes(ph)); assert.ok(!C.tourneesCpr.includes(ph));
   // Alexandre Lovy (Escale) : OPSO Santé seulement (livraisons, positionnement des pharmacies) — ni Essentiels, ni plan 2027, ni Tournées.
   const al = 'adresse-retiree@exemple.invalid';
   assert.deepEqual(vus(al), ['OPSO']); assert.ok(C.contactsGroupement.includes(al));

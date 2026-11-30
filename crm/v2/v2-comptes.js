@@ -15,6 +15,10 @@ window.V2_COMPTES = {
   // Pascale Prieto […] un visu global » ; Alexandre Lovy et elle « doivent aussi avoir accès à OPSO Santé » (livraisons, positionnement des
   // pharmacies). Philippine entre dans opso, planOpso, contactsGroupement, essentiels et tournees (comme Pascale) ; Alexandre Lovy dans opso
   // et contactsGroupement (lien OPSO de son menu). Côté serveur : jarvis_acces_opso, _plan_opso, _essentiels, _factures_ops élargis le même jour.
+  // 30/11/2026 (après-midi) — Will : « au final elle doit voir escale pas tous les commerciaux dans le detail comme ca » ; choix cliqués :
+  // « OPSO Santé seul » en plus d'Escale, et le détail des quatre commerciaux Escale. Philippine ne reste que dans opso et contactsGroupement
+  // (lien OPSO de son menu) ; sortie de planOpso, essentiels et tournees. Sa fiche passe à commercial='Escale' (confinée à l'espace Escale).
+  // Côté serveur : sortie de jarvis_acces_plan_opso, _essentiels, _factures_ops et des Documents (acces-philippine-escale-seul-2026-11-30.sql).
   // 30/11/2026 — Will : (Vincent Minchella, Pascale, Arthur) « les memes acces que moi par rapports a ces 2 groupements quils voit tout
   // et y accede via jarvis ». Vincent Minchella entre dans opso, planOpso, contactsGroupement, essentiels et tournees ; Arthur dans planOpso ;
   // Pascale dans tournees (case « Tournées » en haut, comme Will). Côté serveur : jarvis_acces_opso, _plan_opso, _essentiels élargis le même jour.
@@ -35,7 +39,7 @@ window.V2_COMPTES = {
   // Will, Pascale, Alexandre (même accès que Will), claude-test (preuves). Ni Emmanuel (OPSO, le client), ni Arthur, ni Guy.
   // Le verrou réel est côté serveur (jarvis_acces_plan_opso, crm/v2/_sql/plan-opso-2027.sql) : cette liste ne fait qu'afficher la tuile.
   // 30/11/2026 — Will : Arthur et Vincent Minchella y entrent aussi (même accès que lui sur OPSO et Essentiels, note en tête de fichier).
-  planOpso: ['adresse-retiree@exemple.invalid', 'pascale.prieto@integralpharma.fr', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid'],
+  planOpso: ['adresse-retiree@exemple.invalid', 'pascale.prieto@integralpharma.fr', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid'],
   // 26/11/2026 — Will : « pour pascale et moi on doit pouvoir avoir ça pour les suivis groupement genre essentiel, opso etc. et y'a pascale et moi en contact groupement ».
   // Entrée « Groupements » du menu du compte (liens vers Essentiels Pharma et OPSO). Comme planOpso : cette liste ne fait qu'AFFICHER l'entrée ; le vrai verrou
   // est celui de chaque app côté serveur (jarvis_acces_essentiels, jarvis_acces_opso).
@@ -49,12 +53,12 @@ window.V2_COMPTES = {
   // Même liste côté serveur : jarvis_acces_essentiels() (étape 3, 26/11/2026). Cette liste décide de l'écran et du renvoi.
   // 27/11/2026 — Will : Arthur Le Houerou y entre aussi (même demande que ci-dessus). Commercial restreint : dans l'espace Essentiels il charge
   // le jeu de ventes « ESSENTIELS » (adhérentes seules, groupements/config/essentiels.js `jeuVentes`), dans le CRM toujours le sien.
-  essentiels: ['adresse-retiree@exemple.invalid', 'pascale.prieto@integralpharma.fr', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid'],
+  essentiels: ['adresse-retiree@exemple.invalid', 'pascale.prieto@integralpharma.fr', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid'],
   // 10/11/2026 (Will) — équipe OPS : Will, Alexandre Morel (même accès que Will), Arthur Lehouerou, Valérie Morlaix, Karine (KV).
   // Lu par v2-app.js (V2.tourneesEquipe).
   // 27/11/2026 (Will, choix cliqué) — case « Tournées » aussi sur l'accueil de l'équipe CPR : Pauline G., Manon, Ingrid L., Morgane, Aurélie (compte adresse-retiree@exemple.invalid).
   tournees: ['adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid',
-    'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'pascale.prieto@integralpharma.fr', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid'],
+    'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'pascale.prieto@integralpharma.fr', 'adresse-retiree@exemple.invalid'],
   // 27/11/2026 — équipe CPR (Comptoir Pharmaceutique du Rhône) : l'écran Tournées s'ouvre sur CPR au lieu d'OPS (lu par v2-tournees.js, V2.tourneesCpr).
   tourneesCpr: ['adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid']
 };
