@@ -1931,7 +1931,7 @@
   }
   function pmPill(v, moy) {
     if (moy == null || !(moy > 0)) return '';
-    var r = v / moy, e = r >= 1.1 ? ['up', '▲', pmFr(r, 1) + V2.moyTxt(' fois la moyenne Intégral')] : r <= 0.9 ? ['dn', '▼', r < 0.55 ? V2.moyTxt('moitié moins que la moyenne Intégral') : pmFr(Math.round((1 - r) * 100)) + V2.moyTxt(' % de moins que la moyenne Intégral')] : ['eq', '=', V2.moyTxt('dans la moyenne Intégral')];
+    var r = v / moy, e = r >= 1.1 ? ['up', '▲', pmFr(r, 1) + moyTxt(' fois la moyenne Intégral')] : r <= 0.9 ? ['dn', '▼', r < 0.55 ? moyTxt('moitié moins que la moyenne Intégral') : pmFr(Math.round((1 - r) * 100)) + moyTxt(' % de moins que la moyenne Intégral')] : ['eq', '=', moyTxt('dans la moyenne Intégral')];
     return '<span class="pa-pill ' + e[0] + '"><i aria-hidden="true">' + e[1] + '</i>' + e[2] + '</span>';
   }
   function pmPrixBoite(m) { return m.chB > 0 ? m.chCa / m.chB : 0; }
@@ -1954,7 +1954,7 @@
     return '<p class="plm-note">' + (c.pf ? esc(c.pf.label) + ' · ' : '') + 'Prix net de la boîte vendue. ' + pmFr(R.sans) + ' produit' + (R.sans > 1 ? 's' : '') +
       ' sans molécule (surtout de la parapharmacie) ne sont pas comptés. Molécule du catalogue, ou à défaut la substance de la base nationale, comme dans Produits. ' +
       (R.ab.length ? pmFr(R.ab.length) + (R.ab.length > 1 ? ' ventes écartées' : ' vente écartée') + ' : ' + R.ab.map(function (a) { return pmEur(a.pu) + ' la boîte de ' + esc(pmAff(a.nom)); }).join(', ') + ', un prix manifestement erroné dans le fichier des ventes. ' : '') +
-      V2.moyTxt(R.moy ? 'Moyenne Intégral : nombre moyen de molécules par secteur (' + pmFr(R.moy.n) + ' secteurs, mêmes mois). ' : 'La moyenne Intégral par secteur apparaît quand vous choisissez un secteur. ') + '</p>';
+      moyTxt(R.moy ? 'Moyenne Intégral : nombre moyen de molécules par secteur (' + pmFr(R.moy.n) + ' secteurs, mêmes mois). ' : 'La moyenne Intégral par secteur apparaît quand vous choisissez un secteur. ') + '</p>';
   }
   // Clics des boutons « voir plus » / « toutes les molécules » de la feuille : un seul écouteur sur l'écran.
   function pmLier(haut, c) {
@@ -1982,7 +1982,7 @@
     var h = '<h2 class="pa-pn" id="pa-sh-t">Molécules</h2>' +
       '<div class="plm-duo plm-duo-s"><div class="plm-k"><span class="pa-n">' + pmFr(R.n) + '</span><span class="pa-u">molécules vendues</span>' + (R.moy ? '<div class="plm-kp">' + pmPill(R.n, R.moy.mols) + '</div>' : '') + '</div>' +
       '<div class="plm-k plm-k2"><span class="pa-n">' + pmFr(R.nCh) + '</span><span class="pa-u">dont chères</span>' + (R.moy ? '<div class="plm-kp">' + pmPill(R.nCh, R.moy.chers) + '</div>' : '') + '</div></div>' +
-      '<div class="pa-pper">' + esc(c.pf ? c.pf.label : '') + (R.moy ? V2.moyTxt(' · moyenne Intégral : ') + pmFr(R.moy.mols, 0) + ' molécules, dont ' + pmFr(R.moy.chers, 0) + ' chères, par secteur' : '') + '</div>' +
+      '<div class="pa-pper">' + esc(c.pf ? c.pf.label : '') + (R.moy ? moyTxt(' · moyenne Intégral : ') + pmFr(R.moy.mols, 0) + ' molécules, dont ' + pmFr(R.moy.chers, 0) + ' chères, par secteur' : '') + '</div>' +
       '<p class="pa-def">' + pmReglePhrase() + '</p>' +
       '<h3 class="pa-h3">' + (PM.tout ? 'Toutes les molécules vendues' : 'Les molécules chères') + ' <span class="plm-cnt">' + pmFr(L.length) + '</span></h3>' +
       (L.length ? pmListeHtml(vis) : '<p class="pa-def">Aucune molécule vendue à 468 € ou plus sur cette période.</p>');

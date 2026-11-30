@@ -1477,7 +1477,7 @@
     var h = '<p class="mo-note">Nos ventes : réseau, ' + esc(molPeriode(d)) + ', ramenées à l\'année. France : boîtes remboursées par an (Medic\'AM)' +
       (d.natGen ? ', mis à jour le ' + esc(dateFr(String(d.natGen))) : '') + '. ' +
       (M.avecNat && M.nProdNat < M.nProd ? 'Le chiffre France existe pour ' + fr(M.nProdNat) + ' produit' + (M.nProdNat > 1 ? 's' : '') + ' sur ' + fr(M.nProd) + ' : la part ne compare que ces produits-là. ' : '') +
-      V2.moyTxt('La part moyenne Intégral (') + molPctP(d.partMoy) + ') est celle de tout le réseau sur tous les produits. ' +
+      moyTxt('La part moyenne Intégral (') + molPctP(d.partMoy) + ') est celle de tout le réseau sur tous les produits. ' +
       (pmCouvT(d) ? esc(pmCouvT(d)) + ' ' : '') +
       (M.restreint ? 'Vue commerciale : vous voyez votre ligne, le réseau et la France.' : '') + '</p>';
     return h;
@@ -1561,7 +1561,7 @@
           '<span><b>' + esc(molEuros(r.ca)) + '</b> de chiffre d\'affaires · ' + molPluriel(r.clientes, 'cliente', 'clientes') + '</span></div>' +
         '<div class="mo-big"><em>Notre part du marché</em><b>' + molPctP(r.part) + '</b>' +
           '<span>' + molPill(r.ratio, 'notre moyenne') + '</span>' +
-          V2.moyTxt('<span>moyenne Intégral : <b>') + molPctP(d.partMoy) + '</b></span>' +
+          moyTxt('<span>moyenne Intégral : <b>') + molPctP(d.partMoy) + '</b></span>' +
           molTrack(r.part, d.partMoy, ech, 'Notre part ' + molPctP(r.part) + ', part moyenne ' + molPctP(d.partMoy)) + '</div></div>';
       var s = molSens(r.ratio);
       h += '<p class="mo-phrase">Nous vendons <b>' + fr(r.boites) + '</b> boîtes par an sur les <b>' + esc(molGros(M.france)) + '</b> que la France achète : c\'est <b class="' + s + '">' +
