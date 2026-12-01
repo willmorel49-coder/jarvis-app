@@ -593,7 +593,8 @@ describe('corrections 30/11 : une famille de défaut, un test', { skip: fichiers
 })
 
 // Périmètre (Will, 30/11/2026) : « uniquement l'hexagone » — Corse et outre-mer refusées, l'hexagone accepté.
-test('hexagone seul : Corse et outre-mer refusées', () => {
+// 01/12/2026 : garde comme les autres tests sur études réelles : sans les études d'essai (CI de GitHub), le test se saute au lieu d'échouer
+test('hexagone seul : Corse et outre-mer refusées', { skip: !(fs.existsSync(BASE + 'dixb/sortie/2A0000956.json.gz') && fs.existsSync('/Users/williammorel/JARVIS/ETUDES-ZONE/expertise/contenu-2026-11-29/essais/H/dixd/sortie/440014827.json.gz')) && 'études d’essai absentes de ce Mac' }, () => {
   const P = req('../phirst/v2/phirst-dossier-pur.js');
   const lireEtude = (f) => JSON.parse(zlib.gunzipSync(fs.readFileSync('/Users/williammorel/JARVIS/ETUDES-ZONE/expertise/contenu-2026-11-29/essais/H/dixd/sortie/' + f + '.json.gz')));
   const corse = JSON.parse(zlib.gunzipSync(fs.readFileSync(BASE + 'dixb/sortie/2A0000956.json.gz'))), foret = lireEtude('440014827');   // Calcatoggio n'est plus dans dixd (Menton la remplace)
