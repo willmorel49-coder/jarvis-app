@@ -42,6 +42,7 @@ CLAUDE.local.md
 /TODO.md
 /DESIGN.md
 /docs/supabase/
+/tasks/
 /.claude/*
 !/.claude/settings.json
 !/.claude/hooks/
