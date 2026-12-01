@@ -113,6 +113,7 @@
         var sansSommes = r[0] || S.yann === false, l = r[1] && !r[1].error && (r[1].data || [])[0], f = l ? String(l.finess || '') : '', mq = r[2];
         if (!/^[0-9][0-9AB][0-9]{7}$/.test(f)) return null;
         if (M.retenue && M.retenue(f)) return { retenue: true };   // 01/12/2026 : étude retenue (décision de Will) : « non disponible », sans l'ancienne étude
+        var fm = M.fermee ? M.fermee(f) : null; if (fm) return { fermee: fm };   // 01/12/2026 : officine fermée, texte déjà échappé
         function lireGz(dossier) {
           return Promise.resolve(b.storage.from('etudes-zone').download(dossier + '/' + M.VERSION_DONNEES + '/' + f + '.json.gz')).then(function (x) {
             if (!x || x.error || !x.data) return null;
@@ -169,6 +170,7 @@
     lireEnrichie(S.cles).then(function (x) {
       if (tok !== S.jeton || !S.ouverte) return;
       if (x && x.retenue) return dire('<p>' + window.ETUDE_M1.MSG_RETENUE + '</p>');
+      if (x && x.fermee) return dire('<p>' + x.fermee + '</p>');
       if (x) { try { monterM1(x); return; } catch (e) { demonterM1(); } }
       chargerAncienne(tok);
     });

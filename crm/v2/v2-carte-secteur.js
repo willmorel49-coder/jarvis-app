@@ -596,6 +596,7 @@
       if (tok !== S.pe.jeton || !S.pe.ouverte) return;
       // 01/12/2026 : étude retenue (décision de Will) : « non disponible », jamais l'ancienne étude en secours (elle porte le même défaut de lieu)
       if (res.retenue) { direPE('<p>' + window.ETUDE_M1.MSG_RETENUE + '</p>'); return; }
+      if (res.fermee) { direPE('<p>' + res.fermee + '</p>'); return; }   // 01/12/2026 : officine fermée (texte déjà échappé par le module)
       if (!res.m1 || !res.etude) { ouvrirAncienne(finess, tok); return; }
       try { monterM1(res.etude); } catch (e) { demonterM1(); ouvrirAncienne(finess, tok); }
     }
@@ -605,6 +606,8 @@
       res.m1 = ok;
       if (!ok) { pret(); return; }
       if (window.ETUDE_M1.retenue && window.ETUDE_M1.retenue(finess)) { res.retenue = true; pret(); return; }
+      res.fermee = window.ETUDE_M1.fermee ? window.ETUDE_M1.fermee(finess) : null;
+      if (res.fermee) { pret(); return; }
       chargerEnrichie(finess, function (E) { res.etude = E; pret(); });
     });
   }
