@@ -1669,8 +1669,8 @@
   // 28/11/2026, 6 h — r3 : correctifs de vérité (transfert, synthèse, périmètres, PDA sans accueil de jour ni EHPAD à pharmacie
   // interne, transmission), même version remplacée sur place ; les copies r2 et plus anciennes sont effacées au passage.
   V2.binaireProtege = function (fichier, cb) {
-    var cle = 'https://protege.local/' + fichier + '?v=fige-r6';   // 01/12 : nouvelle version 2026-12-01 (recalcul de l'hexagone) ; fige-r5 = 28/11 soir, lot « experts »
-    try { caches.open(CACHE_EMPREINTES).then(function (c) { ['fige', 'fige-r2', 'fige-r3', 'fige-r4', 'fige-r5'].forEach(function (v) { c.delete('https://protege.local/' + fichier + '?v=' + v); }); }, function () {}); } catch (e) {}
+    var cle = 'https://protege.local/' + fichier + '?v=fige-r7';   // 01/12 soir : 34 études retenues refaites + 47 (centre de santé fermé) redéposées sur place ; fige-r6 = 01/12, version 2026-12-01 ; fige-r5 = 28/11 soir
+    try { caches.open(CACHE_EMPREINTES).then(function (c) { ['fige', 'fige-r2', 'fige-r3', 'fige-r4', 'fige-r5', 'fige-r6'].forEach(function (v) { c.delete('https://protege.local/' + fichier + '?v=' + v); }); }, function () {}); } catch (e) {}
     function rien() { delete V2.protegeEchec[fichier]; cb(null); }
     function telecharger(c) {
       adresseProtegee(fichier).then(function (url) {

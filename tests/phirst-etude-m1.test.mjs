@@ -309,10 +309,10 @@ describe('recalcul du 28/11 après-midi (population réelle, niveau de vie)', ()
     assert.match(js, /'habitants à moins de ' \+ S\.z \+ ' minutes', 'INSEE, population légale 2023 \(carrés Filosofi 2021\)'\]/)
     assert.ok(!/'INSEE, Filosofi · 2021'/.test(js))
   })
-  test('JARVIS relit les études redéposées : suffixe fige-r6, et l’ancienne copie fige-r5 est effacée', () => {
+  test('JARVIS relit les études redéposées : suffixe fige-r7, et les anciennes copies jusqu’à fige-r6 sont effacées', () => {
     const boot = lire('../crm/v2/v2-boot.js')
-    assert.match(boot, /\?v=fige-r6';/)
-    assert.match(boot, /\['fige', 'fige-r2', 'fige-r3', 'fige-r4', 'fige-r5'\]\.forEach/)
+    assert.match(boot, /\?v=fige-r7';/)
+    assert.match(boot, /\['fige', 'fige-r2', 'fige-r3', 'fige-r4', 'fige-r5', 'fige-r6'\]\.forEach/)
   })
 })
 
