@@ -594,6 +594,8 @@
     function pret() {
       if (--attente > 0) return;
       if (tok !== S.pe.jeton || !S.pe.ouverte) return;
+      // 01/12/2026 : étude retenue (décision de Will) : « non disponible », jamais l'ancienne étude en secours (elle porte le même défaut de lieu)
+      if (res.retenue) { direPE('<p>' + window.ETUDE_M1.MSG_RETENUE + '</p>'); return; }
       if (!res.m1 || !res.etude) { ouvrirAncienne(finess, tok); return; }
       try { monterM1(res.etude); } catch (e) { demonterM1(); ouvrirAncienne(finess, tok); }
     }
@@ -602,6 +604,7 @@
     chargerM1(function (ok) {
       res.m1 = ok;
       if (!ok) { pret(); return; }
+      if (window.ETUDE_M1.retenue && window.ETUDE_M1.retenue(finess)) { res.retenue = true; pret(); return; }
       chargerEnrichie(finess, function (E) { res.etude = E; pret(); });
     });
   }

@@ -1,10 +1,15 @@
 /* Étude de zone · rendu commun « m1 · Le dossier vivant » (27/11/2026), partagé par JARVIS et Phirst.
    Tout vient de l'étude reçue : aucun chiffre tapé à la main. Tout est sous une racine <div class="em1"> ; aucun écouteur sur document/window
-   ne survit à demonter(). Contrat : window.ETUDE_M1 = { VERSION_DONNEES, recoller, degonfler, pret, monter }. */
+   ne survit à demonter(). Contrat : window.ETUDE_M1 = { VERSION_DONNEES, retenue, MSG_RETENUE, recoller, degonfler, pret, monter }. */
 (function () {
 'use strict';
 var SCRIPT = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
 var VERSION_DONNEES = '2026-11-27'; // dossier daté des fichiers en ligne, lu par les deux apps
+/* 01/12/2026, décision de Will (« Les retenir ») : études calculées au mauvais lieu ou dans la mauvaise commune, NON publiées tant qu'elles ne sont pas
+   corrigées. Même liste que G-france/chaine/perimetre.json (« retenues »). Les deux apps disent alors « non disponible », sans l'ancienne étude en secours. */
+var RETENUES = ["060033529", "120003926", "140009218", "170013130", "220025043", "300004090", "310038047", "330038860", "330062464", "340794726", "380009332", "380028589", "410004394", "440014124", "490532694", "490532983", "490533957", "490536430", "490537545", "510018146", "580001014", "680008984", "690010657", "690050141", "740002449", "740017595", "770012177", "770015584", "770028900", "770029387", "780030300", "820003325", "850016437", "930036470"];
+var MSG_RETENUE = 'L’étude de zone de cette pharmacie est en cours de vérification : elle n’est pas disponible pour le moment.';
+function retenue(finess) { return RETENUES.indexOf(String(finess || '')) >= 0; }
 /* Logo officiel de Phirst (phirst.fr, wp-content/uploads/2023/11/Logo-Phirst.svg, relevé le 28/11/2026), pour le thème « phirst » seulement. */
 var LOGO_PHIRST = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGlkPSJDYWxxdWVfMSIgZGF0YS1uYW1lPSJDYWxxdWUgMSIgdmlld0JveD0iMCAwIDk1My42IDMyMy4yNSI+PGRlZnM+PHN0eWxlPiAgICAgIC5jbHMtMSB7ICAgICAgICBmaWxsOiAjMWQxZDFiOyAgICAgICAgc3Ryb2tlLXdpZHRoOiAwcHg7ICAgICAgfSAgICA8L3N0eWxlPjwvZGVmcz48Zz48Zz48cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0zMTkuNzksMTc5Ljk0aC00MC45OGMtMy43MywwLTcuODktMy4xOS03Ljg5LTguMjZzNC4xNi04LjA3LDcuODktOC4wN2gzOS4wMWMyNi43NCwwLDM3LjQ3LTguMDcsMzcuNDctMjUuMzR2LTEzLjUxYzAtMTcuMDgtMTAuMy0yNi4yOC0zNy4yNi0yNi4yOGgtNjMuOTljLTIuODUsMC01LjA0LDEuODgtNS4wNCw0LjMydjEyNy42M2MwLDMuMTktMy4yOSw2Ljc2LTkuNDIsNi43NnMtOS42NC0zLjU3LTkuNjQtNi43NlY5NS44NmMwLTcuODgsNS45Mi0xMy43LDE1LjU2LTEzLjdoNzQuMjljNDEuNDIsMCw1NC43OSwxNS41OCw1NC43OSw0MS4yOXYxNi4xNGMwLDI0LjQtMTMuODEsNDAuMzUtNTQuNzksNDAuMzVaIj48L3BhdGg+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNTU4LjQ0LDEwNy42OGMtNS43LDAtOS42NC0zLjM4LTkuNjQtNi41N3YtMTIuNTdjMC0zLDMuOTQtNi4zOCw5LjY0LTYuMzhzOS42NCwzLjM4LDkuNjQsNi4zOHYxMi41N2MwLDMuMTktMy43Myw2LjU3LTkuNjQsNi41N1pNNTU4LjQ0LDIzNy4xOWMtNS43LDAtOS42NC0zLjM2LTkuNjQtNi43M3YtMTA0LjY0YzAtMy4xOCwzLjk0LTYuNzMsOS42NC02LjczczkuNjQsMy41NSw5LjY0LDYuNzN2MTA0LjY0YzAsMy4zNi0zLjczLDYuNzMtOS42NCw2LjczWiI+PC9wYXRoPjxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTY5Mi4xMiwxMzUuODRoLTI5LjU5Yy0zMC40NiwwLTQzLjM5LDE2Ljg5LTQzLjM5LDI3LjIxdjY3LjM4YzAsMy4zOC0zLjczLDYuNzYtOS44Niw2Ljc2LTUuNywwLTkuMi0zLjM4LTkuMi02Ljc2di0xMDQuNThjMC0zLjE5LDMuNTEtNi43Niw5LjItNi43Niw2LjE0LDAsOS44NiwyLjgyLDkuODYsNi4wMXY4LjNjOS4yLTcuODgsMjMuNDUtMTQuMDgsNDMuMzktMTQuMDhoMjkuNTljMy41MSwwLDcuODksMy4zOCw3Ljg5LDguMDcsMCw1LjA3LTQuMzgsOC40NS03Ljg5LDguNDVaIj48L3BhdGg+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNzkyLjkyLDIzNy4xOWgtMjguMjdjLTQzLjYxLDAtNDcuNTYtMTUuNDctNDkuMzEtMzIuNjd2LS4zOGMwLTMuMDYsMi4xOS03LjA3LDkuMi03LjA3LDIzLjY3LDAtNi4zNiwyNS4yMiw0My42MSwyNS4yMmgyMi4zNWMyOC4wNSwwLDM2LjM4LTQuOTcsMzYuMzgtMTYuNjJ2LTIuNDhjMC0xMi45OS01LjA0LTE5LjY4LTQzLjM5LTE5Ljg3LTQ4Ljg3LS4zOC02My45OS04Ljc5LTYzLjk5LTI4LjQ2di01LjkyYzAtMTguMzQsMTUuNTYtMjkuNjEsNTQuNTctMjkuNjFoMzQuMTljMy41MSwwLDcuNDUsMy4wNiw3LjQ1LDcuNjRzLTMuOTQsNy42NC03LjQ1LDcuNjRoLTMyLjY1Yy0yNi4wOCwwLTM1Ljk0LDQuOTctMzUuOTQsMTUuODZ2My44MmMwLDEwLjg5LDguNzcsMTUuNDcsNTEuMjgsMTYuMDUsNDUuOC41Nyw1Ni4zMiwxMC44OSw1Ni4zMiwzMi40OHY0LjAxYzAsMTcuNzctMTIuNzEsMzAuMzctNTQuMzUsMzAuMzdaIj48L3BhdGg+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNOTQ1LjMyLDEzNi43NWgtNTQuNzl2NjMuMTVjMCwxNC44NCw4LjI4LDIwLjU0LDI3LjM4LDIwLjU0aDI3LjE5YzMuOTEsMCw4LjUxLDMuNjEsOC41MSw4LjU2cy00LjYsOC4xOC04LjUxLDguMThoLTMwLjg3Yy0zMC44MywwLTQzLjk0LTEyLjE3LTQzLjk0LTMzLjg2di0xMTQuMzJjMC0zLjIzLDMuOTEtNi44NSwxMC4xMi02Ljg1czEwLjEyLDMuNjEsMTAuMTIsNi44NXYzMC44Mmg1NC43OWMzLjkxLDAsOC4yOCwzLjQyLDguMjgsOC4zN3MtNC4zNyw4LjU2LTguMjgsOC41NloiPjwvcGF0aD48L2c+PGc+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNDE3LjMxLDExOS4zMnYxMTEuMTFjMCwzLjM4LTMuNzMsNi43Ni05LjY0LDYuNzZzLTkuNjQtMy4zOC05LjY0LTYuNzZWODguOTJjMC0zLjM4LDMuNzMtNi43Niw5LjY0LTYuNzZzOS42NCwzLjM4LDkuNjQsNi43NnYzMC40Ij48L3BhdGg+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNDE3LjMxLDExOS4zMmg0OC42NWMzNS41LDAsNTQuMzUsMTUuNzcsNTQuMzUsNDUuMjN2NjUuODhjMCwzLjE5LTMuOTQsNi43Ni05LjY0LDYuNzZzLTkuNjQtMy41Ny05LjY0LTYuNzZ2LTY0Ljc1YzAtMjAuNDYtMTUuMzktMjkuOTgtMzcuMy0yOS45OGwtOC4wNS0uMDVoLTM4LjM2Ij48L3BhdGg+PC9nPjwvZz48Zz48cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0yMDQuMjUsMzIuMjhMMTQwLjYyLjI5Yy0uNzgtLjM5LTEuNjktLjM5LTIuNDcsMGwtNjMuNTMsMzEuOTljLTIuMDIsMS4wMi0yLjAxLDMuOSwwLDQuOTFsNjMuNTMsMzEuNjljLjc3LjM4LDEuNjguMzgsMi40NSwwbDYzLjY0LTMxLjY5YzIuMDItMS4wMSwyLjAzLTMuODksMC00LjkxWiI+PC9wYXRoPjxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTEzNS40LDE0MC4zNWwtNjQuMTctMzIuNDdjLS45Mi0uNDctMS41MS0xLjQxLTEuNTEtMi40NXYtNjMuMzdjMC0yLjA0LDIuMTUtMy4zNywzLjk3LTIuNDZsNjQuMTcsMzJjLjkzLjQ2LDEuNTIsMS40MiwxLjUyLDIuNDZ2NjMuODNjMCwyLjA1LTIuMTYsMy4zNy0zLjk5LDIuNDVaIj48L3BhdGg+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMTM0LjU0LDE0Mi42OWwtNjMuNjQtMzEuOTljLS43OC0uMzktMS42OS0uMzktMi40NywwbC02My41MywzMS45OWMtMi4wMiwxLjAyLTIuMDEsMy45LDAsNC45MWw2My41MywzMS42OWMuNzcuMzgsMS42OC4zOCwyLjQ1LDBsNjMuNjQtMzEuNjljMi4wMi0xLjAxLDIuMDMtMy44OSwwLTQuOTFaIj48L3BhdGg+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNjUuNjgsMjUwLjc2TDEuNTEsMjE4LjI5Yy0uOTItLjQ3LTEuNTEtMS40MS0xLjUxLTIuNDV2LTYzLjM3YzAtMi4wNCwyLjE1LTMuMzcsMy45Ny0yLjQ2bDY0LjE3LDMyYy45My40NiwxLjUyLDEuNDIsMS41MiwyLjQ2djYzLjgzYzAsMi4wNS0yLjE2LDMuMzctMy45OSwyLjQ1WiI+PC9wYXRoPjxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTEzNS4zNCwyMjIuNmwtNjQuMTcsMzIuMzFjLS45My40Ny0xLjUxLDEuNDItMS41MSwyLjQ2djMwLjcxYzAsMSwuNTQsMS45MiwxLjQxLDIuNGw2NC4xNywzMi40NGMxLjgzLDEuMDEsNC4wNy0uMzEsNC4wNy0yLjR2LTk1LjQ2YzAtMi4wNC0yLjE1LTMuMzctMy45OC0yLjQ1WiI+PC9wYXRoPjwvZz48L3N2Zz4=';
 
@@ -37,14 +42,15 @@ var REECRITURES = [["D'où viennent réellement ses clients et ce qu'ils achète
 function reecrire(s) {
   s = String(s == null ? '' : s);
   REECRITURES.forEach(function (r) { if (s.indexOf(r[0]) >= 0) s = s.split(r[0]).join(r[1]); });
-  return s.replace(/\s*\(né en [^)]*\)/g, '');   // aucun âge ni année de naissance imprimés
+  /* « lu le JJ/MM/AAAA » se dit « consulté le » dans ce qui part au pharmacien (30/11/2026) */
+  return s.replace(/\s*\(né en [^)]*\)/g, '').replace(/\blus le (\d)/g, 'consultés le $1').replace(/\blu le (\d)/g, 'consulté le $1');   // aucun âge ni année de naissance imprimés
 }
 /* Sociétés à nombreux établissements (nb_etablissements >= 20 dans l'annuaire, croisées avec exploitant.siren des études, 29/11/2026) :
    leurs comptes sont ceux d'un réseau (audioprothèse, mutuelle), pas ceux de l'officine. Aucun nom, dirigeant, effectif ni chiffre n'est présenté. */
 var GROS_SIREN = ["513750042", "423228915", "308895770", "318083110", "753300904", "450791520", "775567761", "441543030"];
 var MSG_GROS = "La société rattachée à cette adresse dans les fichiers publics compte de nombreux établissements : son nom, son effectif et ses comptes ne sont pas repris.";
-/* Verdict des études sans chiffre d'affaires ni effectif (code a_demander), repris tel quel d'une étude réelle (identique dans les 4 014 études de ce code). */
-var VERDICT_A_DEMANDER = {"verdict": {"code": "a_demander", "texte": "Nous ne connaissons pas l'effectif de l'exploitant actuel : à demander au pharmacien (taille de l'équipe) et à confirmer avec son chiffre d'affaires.", "regle": "CA non publié (65 % des sociétés) : verdict sur l'effectif seul, écrit « à confirmer avec votre chiffre d'affaires ».", "citations": [{"texte": "« à partir de 4 personnes dans l'équipe et pour les officines de plus d'1 million d'euros de CA annuel, la proportion de robots correspond à près de 50 % des équipements totaux » ; les officines de moins d'1 million de CA « étaient très peu concernées par ces solutions » (p. 70).", "source": "Labart 2022", "page": 72, "source_id": "labart"}], "complements": [{"texte": "Le retour sur investissement se mesure en général au bout de 24 à 36 mois d'utilisation ; la rentabilité est plus grande si l'installation a augmenté la surface de vente.", "citation": "« Généralement, le retour sur investissement se mesure au bout de 24 à 36 mois d'utilisation. La rentabilité d'un appareil est plus grande si son installation a engendré une augmentation de la surface de vente. »", "source": "Houot 2020", "page": 57, "source_id": "houot"}, {"texte": "Pour un gain significatif au back-office, il faut que l'automatisation représente au moins 80 % des médicaments référencés.", "citation": "« il faut que l'automatisation représente au moins 80 % des médicaments référencés pour avoir un gain significatif au niveau du back office »", "source": "Houot 2020", "page": 58, "source_id": "houot"}, {"texte": "La place regagnée va au back-office (48,8 % des répondants) et à l'espace de vente (43,4 %) : 71,8 % disent que la machine a fait gagner de l'espace.", "source": "Labart 2022", "page": 81, "source_id": "labart"}, {"texte": "Avez-vous déjà un robot ? « Absente du parc connu » ne veut PAS dire « sans robot » : le parc connu compte 1 744 installations, tirées surtout des listes de références publiées par des fabricants (74 % viennent d'une seule liste), alors que près d'une officine sur cinq serait équipée d'un robot de dispensation (Observatoire Fiducial, 500 pharmacies, résultats 2024) ; il n'existe pas de comptage officiel.", "source": "Observatoire Fiducial des pharmaciens, résultats 2024 (Le Moniteur des pharmacies, 2025) ; parc de robots connu", "source_id": "robots_part", "question_au_pharmacien": true}], "sans_somme": true, "ca_utilise": null}, "verdict_telepro": {"code": "a_demander", "texte": "Nous ne connaissons pas l'effectif de l'exploitant actuel : à demander au pharmacien (taille de l'équipe) et à confirmer avec son chiffre d'affaires.", "regle": "Effectif INSEE de l'établissement seul : 6 salariés ou plus = taille des officines équipées ; 3 à 5 salariés = limite ; moins = en dessous ; inconnu = à demander. Toujours « à confirmer avec votre chiffre d'affaires ».", "citations": [{"texte": "Dans les équipes d'au moins 4 personnes, près d'une machine sur deux est un robot (Labart 2022, p. 72, avec une condition de chiffre d'affaires à confirmer).", "source": "Labart 2022", "page": 72, "source_id": "labart"}], "complements": [{"texte": "Le retour sur investissement se mesure en général au bout de 24 à 36 mois d'utilisation ; la rentabilité est plus grande si l'installation a augmenté la surface de vente.", "citation": "« Généralement, le retour sur investissement se mesure au bout de 24 à 36 mois d'utilisation. La rentabilité d'un appareil est plus grande si son installation a engendré une augmentation de la surface de vente. »", "source": "Houot 2020", "page": 57, "source_id": "houot"}, {"texte": "Pour un gain significatif au back-office, il faut que l'automatisation représente au moins 80 % des médicaments référencés.", "citation": "« il faut que l'automatisation représente au moins 80 % des médicaments référencés pour avoir un gain significatif au niveau du back office »", "source": "Houot 2020", "page": 58, "source_id": "houot"}, {"texte": "La place regagnée va au back-office (48,8 % des répondants) et à l'espace de vente (43,4 %) : 71,8 % disent que la machine a fait gagner de l'espace.", "source": "Labart 2022", "page": 81, "source_id": "labart"}, {"texte": "Avez-vous déjà un robot ? « Absente du parc connu » ne veut PAS dire « sans robot » : le parc connu compte 1 744 installations, tirées surtout des listes de références publiées par des fabricants (74 % viennent d'une seule liste), alors que près d'une officine sur cinq serait équipée d'un robot de dispensation (Observatoire Fiducial, 500 pharmacies, résultats 2024) ; il n'existe pas de comptage officiel.", "source": "Observatoire Fiducial des pharmaciens, résultats 2024 (Le Moniteur des pharmacies, 2025) ; parc de robots connu", "source_id": "robots_part", "question_au_pharmacien": true}], "sans_somme": true}};
+/* Verdict des études sans chiffre d'affaires ni effectif (code a_demander), repris tel quel d'une étude refabriquée le 30/11/2026 (210004701, nouveau format : texte à jour, citations vides, Houot p. 40-41, Labart p. 67). */
+var VERDICT_A_DEMANDER = {"verdict": {"code": "a_demander", "texte": "Votre effectif n'est pas connu : précisez la taille de votre équipe et votre chiffre d'affaires.", "regle": "Chiffre d'affaires non publié (65 % des sociétés) : l'effectif seul ne permet pas de conclure ; le verdict dit ce qu'il faut regarder. Les repères publiés ne portent que sur le chiffre d'affaires.", "citations": [], "complements": [{"texte": "Selon une thèse de 2020, le retour sur investissement d'un robot se mesure en général au bout de 24 à 36 mois d'utilisation, mais il est difficilement calculable d'un point de vue strictement comptable ; la rentabilité est plus grande si l'installation a augmenté la surface de vente. Cette durée vient d'un article du Moniteur des pharmacies de 2004 cité par la thèse.", "citation": "« Généralement, le retour sur investissement se mesure au bout de 24 à 36 mois d'utilisation. La rentabilité d'un appareil est plus grande si son installation a engendré une augmentation de la surface de vente. » ; « D'un point de vue strictement comptable, le retour sur investissement est difficilement calculable. »", "source": "Houot 2020", "page": 40, "source_id": "houot"}, {"texte": "Selon la même thèse, si l'on veut un retour sur investissement maximal, l'automatisation doit représenter au moins 80 % des médicaments référencés pour un gain significatif au back-office.", "citation": "« il faut que l'automatisation représente au moins 80% des médicaments référencés pour avoir un gain significatif au niveau du back office »", "source": "Houot 2020", "page": 41, "source_id": "houot"}, {"texte": "Parmi les 457 personnes interrogées (toutes utilisatrices d'une machine), 71,8 % ont l'impression que l'installation a fait gagner de l'espace ; parmi les 415 qui ont répondu à la question sur les espaces aménagés, 48,8 % citent le back-office et 43,4 % l'espace de vente (plusieurs réponses possibles).", "source": "Labart 2022", "page": 67, "source_id": "labart"}, {"texte": "Avez-vous déjà un robot ? « Absente du parc connu » ne veut PAS dire « sans robot » : le parc connu compte 1 744 installations, tirées surtout des listes de références publiées par des fabricants (74 % viennent d'une seule liste), alors que près d'une officine sur cinq serait équipée d'un robot de dispensation (Observatoire Fiducial, 500 pharmacies, résultats 2024) ; il n'existe pas de comptage officiel.", "source": "Observatoire Fiducial des pharmaciens, résultats 2024 (Le Moniteur des pharmacies, 2025) ; parc de robots connu", "source_id": "robots_part", "question_au_pharmacien": true}], "sans_somme": true, "ca_utilise": null}, "verdict_telepro": {"code": "a_demander", "texte": "Votre effectif n'est pas connu : précisez la taille de votre équipe et votre chiffre d'affaires.", "regle": "Effectif de l'établissement (INSEE) seul : aucune des sources lues ne relie l'effectif à l'intérêt d'un robot ; le verdict dit donc que l'effectif seul ne permet pas de le dire, et indique ce qu'il faut regarder. Effectif inconnu : à préciser.", "citations": [], "complements": [{"texte": "Selon une thèse de 2020, le retour sur investissement d'un robot se mesure en général au bout de 24 à 36 mois d'utilisation, mais il est difficilement calculable d'un point de vue strictement comptable ; la rentabilité est plus grande si l'installation a augmenté la surface de vente. Cette durée vient d'un article du Moniteur des pharmacies de 2004 cité par la thèse.", "citation": "« Généralement, le retour sur investissement se mesure au bout de 24 à 36 mois d'utilisation. La rentabilité d'un appareil est plus grande si son installation a engendré une augmentation de la surface de vente. » ; « D'un point de vue strictement comptable, le retour sur investissement est difficilement calculable. »", "source": "Houot 2020", "page": 40, "source_id": "houot"}, {"texte": "Selon la même thèse, si l'on veut un retour sur investissement maximal, l'automatisation doit représenter au moins 80 % des médicaments référencés pour un gain significatif au back-office.", "citation": "« il faut que l'automatisation représente au moins 80% des médicaments référencés pour avoir un gain significatif au niveau du back office »", "source": "Houot 2020", "page": 41, "source_id": "houot"}, {"texte": "Parmi les 457 personnes interrogées (toutes utilisatrices d'une machine), 71,8 % ont l'impression que l'installation a fait gagner de l'espace ; parmi les 415 qui ont répondu à la question sur les espaces aménagés, 48,8 % citent le back-office et 43,4 % l'espace de vente (plusieurs réponses possibles).", "source": "Labart 2022", "page": 67, "source_id": "labart"}, {"texte": "Avez-vous déjà un robot ? « Absente du parc connu » ne veut PAS dire « sans robot » : le parc connu compte 1 744 installations, tirées surtout des listes de références publiées par des fabricants (74 % viennent d'une seule liste), alors que près d'une officine sur cinq serait équipée d'un robot de dispensation (Observatoire Fiducial, 500 pharmacies, résultats 2024) ; il n'existe pas de comptage officiel.", "source": "Observatoire Fiducial des pharmaciens, résultats 2024 (Le Moniteur des pharmacies, 2025) ; parc de robots connu", "source_id": "robots_part", "question_au_pharmacien": true}], "sans_somme": true}};
 function masquerGros(etude) {
   var x = etude && etude.exploitant;
   if (!x || GROS_SIREN.indexOf(String(x.siren)) < 0) return etude;
@@ -96,6 +102,18 @@ function pret(cb) {
 }
 
 /* ================= le rendu ================= */
+/* Charge phirst-dossier-pur.js puis phirst-dossier.js, du même dossier et avec le même jeton ?v= que ce fichier. */
+var dossierCharge = null;
+function chargerDossier(w) {
+  if (w.ETUDE_DOSSIER && w.ETUDE_DOSSIER_PUR) return Promise.resolve(w.ETUDE_DOSSIER);
+  if (dossierCharge) return dossierCharge;
+  var base = SCRIPT.replace(/[?#].*$/, '').replace(/[^/]*$/, ''), jeton = (/\?[^#]*/.exec(SCRIPT) || [''])[0], d = w.document;
+  var un = function (nom) { return new Promise(function (ok, ko) { var s = d.createElement('script'); s.src = base + nom + jeton; s.onload = ok; s.onerror = function () { ko(new Error(nom)); }; d.head.appendChild(s); }); };
+  dossierCharge = un('phirst-dossier-pur.js').then(function () { return un('phirst-dossier.js'); }).then(function () { return w.ETUDE_DOSSIER; });
+  dossierCharge.catch(function () { dossierCharge = null; });
+  return dossierCharge;
+}
+
 function monter(hote, etude, opts) {
   opts = opts || {};
   var doc = hote.ownerDocument, win = doc.defaultView;
@@ -122,7 +140,7 @@ function monter(hote, etude, opts) {
   /* ---------- formats ---------- */
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var decs = function (x) { var s = String(Math.round(x * 100) / 100), i = s.indexOf('.'); return i < 0 ? 0 : Math.min(2, s.length - i - 1); };
-  var nb = function (x, d) { return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }).format(x).replace(/[\u00a0\u202f]/g, NBSP); };
+  var nb = function (x, d) { if (typeof x === 'number' && Math.abs(x) < 0.5 * Math.pow(10, -d)) x = 0; return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }).format(x).replace(/[\u00a0\u202f]/g, NBSP); };
   var fmtNum = function (x, unit) { var a = Math.abs(x), d; if (Number.isInteger(x) || a >= 100) d = 0; else if (unit && unit.includes('%')) d = 1; else d = Math.min(2, decs(x)); return nb(x, d); };
   var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   var dateFr = function (s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? (+m[3] === 1 ? '1er' : +m[3]) + ' ' + MOIS[+m[2] - 1] + ' ' + m[1] : String(s || ''); };
@@ -144,7 +162,7 @@ function monter(hote, etude, opts) {
     if (typeof x === 'string') return unit === 'zonage' ? ZONAGE(x) : unit === 'date' ? dateFr(x) : x === 'descend' ? 'à la baisse' : x === 'monte' ? 'à la hausse' : x + (unit ? NBSP + unit : '');
     switch (unit) {
       case '%': return fmtNum(x, '%') + NBSP + '%';
-      case '% par an': return fmtNum(x, '%') + NBSP + '% par an';
+      case '% par an': return Math.abs(Math.round(x * 10) / 10) === 0 ? 'stable' : fmtNum(x, '%') + NBSP + '% par an';   // jamais « −0,0 % » ni « +0,0 % » (30/11/2026)
       case '€': return nb(Math.round(x), 0) + NBSP + '€';
       case '€ par mois': return nb(Math.round(x), 0) + NBSP + '€ par mois';
       case 'm': return x >= 1000 ? nb(x / 1000, 1) + NBSP + 'km' : nb(x, 0) + NBSP + 'm';
@@ -195,7 +213,8 @@ function monter(hote, etude, opts) {
     '<div class="em1-rg-zone"><span class="em1-rg-lib">Zone de trajet en voiture</span><div class="em1-seg" role="group" aria-label="Zone de trajet"><i class="em1-thumb" aria-hidden="true"></i>' +
     ZS.map(function (z) { return '<button type="button" data-z="' + z + '" aria-pressed="' + (z === S.z) + '">' + z + ' min</button>'; }).join('') + '</div></div>' +
     '<p class="em1-rg-hab"></p><nav class="em1-rg-chap" aria-label="Chapitres"></nav>' +
-    '<div class="em1-rg-imp" role="group" aria-label="Imprimer"><button type="button" data-imprimer="complet">Imprimer le dossier complet</button></div>' +
+    '<div class="em1-rg-imp" role="group" aria-label="Imprimer"><button type="button" data-imprimer="complet">Imprimer le dossier complet</button>' +
+    '<button type="button" data-dossier="pdf" hidden>Dossier PDF</button><button type="button" data-dossier="cliquer" hidden>Version à cliquer</button></div>' +
     '</div><i class="em1-rg-prog" aria-hidden="true"></i></div>' +
     '<main class="em1-doc"><section class="em1-feuille em1-couv" aria-label="Couverture"></section><div class="em1-chapitres"></div><section class="em1-feuille em1-pied"></section>' + (phirst ? finPhirst() : '') + '</main>' +
     '<div class="em1-voile" hidden></div><aside class="em1-fiche" role="dialog" aria-modal="false" aria-labelledby="em1-fiche-titre" tabindex="-1" hidden></aside>';
@@ -283,12 +302,14 @@ function monter(hote, etude, opts) {
   }
   var srcLine = function (b) { var s = Array.from(new Set(valeurs(b).map(function (v) { return v.source ? tx(v.source) + (v.millesime ? ' · ' + tx(v.millesime) : '') : ''; }).filter(Boolean))); return s.length ? '<p class="em1-srcb">Source : ' + esc(s.join(' ; ')) + '</p>' : ''; };
 
+  /* Données d'un tiers : sous p.ecran_seulement (nouveau format, 30/11/2026), sinon à la racine (ancien format). Jamais imprimées : classe .em1-ecran. */
+  var pv = function (p, k) { var es = p.ecran_seulement; return es && es[k] !== undefined ? es[k] : p[k]; };
   function voisinesListe() {
     var L = E.pharmacies.filter(function (p) { return +p.zone_min <= +S.z; }).sort(function (a, c) { return a.distance_km - c.distance_km; });
     if (!L.length) return '<p class="em1-srcb">Aucune pharmacie voisine à moins de ' + S.z + ' minutes.</p>';
-    var rows = L.slice(0, S.nbV).map(function (p) { return '<li><button type="button" class="em1-vrow" data-voisine="' + esc(p.finess) + '"><span class="em1-vn">' + esc(nomSur(p.nom)) + '</span><span class="em1-vm">' + esc(tc(p.commune)) + ' · ' + nb(p.distance_km, 1) + NBSP + 'km · ' + p.zone_min + NBSP + 'min</span><span class="em1-vt">' + (p.a_surveiller ? 'À surveiller' : '') + '</span><i class="em1-go" aria-hidden="true">›</i></button></li>'; }).join('');
+    var rows = L.slice(0, S.nbV).map(function (p) { return '<li><button type="button" class="em1-vrow" data-voisine="' + esc(p.finess) + '"><span class="em1-vn">' + esc(nomSur(p.nom)) + '</span><span class="em1-vm">' + esc(tc(p.commune)) + ' · ' + nb(p.distance_km, 1) + NBSP + 'km · ' + p.zone_min + NBSP + 'min</span><span class="em1-vt">' + (pv(p, 'a_surveiller') ? '<span class="em1-ecran">À surveiller</span>' : '') + (p.a_confirmer ? '<span class="em1-conf">À confirmer</span>' : '') + '</span><i class="em1-go" aria-hidden="true">›</i></button></li>'; }).join('');
     var reste = L.length - S.nbV;
-    return '<div class="em1-voisines"><h4>Les ' + L.length + ' pharmacies voisines à moins de ' + S.z + ' minutes</h4><p class="em1-srcb" style="margin:0 0 8px"><span class="em1-ecran">Touchez une ligne : sa fiche s\'ouvre dans la marge. </span>« À surveiller » : titulaire de 60 ans et plus, exerçant seul.</p><ul class="em1-vlist">' + rows + '</ul>' + (reste > 0 ? '<button type="button" class="em1-plus" data-plus>Voir ' + Math.min(20, reste) + ' de plus (' + reste + ' restantes)</button>' : '') + '</div>';
+    return '<div class="em1-voisines"><h4>Les ' + L.length + ' pharmacies voisines à moins de ' + S.z + ' minutes</h4><p class="em1-srcb" style="margin:0 0 8px"><span class="em1-ecran">Touchez une ligne : sa fiche s\'ouvre dans la marge. </span><span class="em1-ecran">« À surveiller » : titulaire de 60 ans et plus, exerçant seul. </span>' + (L.some(function (p) { return p.a_confirmer; }) ? '« À confirmer » : l\'officine n\'apparaît plus dans le fichier officiel des établissements de santé ; sa fermeture reste à confirmer.' : '') + '</p><ul class="em1-vlist">' + rows + '</ul>' + (reste > 0 ? '<button type="button" class="em1-plus" data-plus>Voir ' + Math.min(20, reste) + ' de plus (' + reste + ' restantes)</button>' : '') + '</div>';
   }
   function siefListe(b) {
     var d = (val(b, 'sief_detail') || {}).detail || []; if (!d.length) return '';
@@ -301,12 +322,16 @@ function monter(hote, etude, opts) {
     if (x.nombreux_etablissements) return h + ligne('Équipe', x.equipe ? equipeTxt(x.equipe) : '') + '</div><div class="em1-etat"><span>' + esc(MSG_GROS) + '</span></div>';
     h += ligne('Société', tx(x.denomination) + (x.forme_juridique ? ' · ' + x.forme_juridique : ''));
     h += ligne('Société créée le', x.creation_societe ? dateFr(x.creation_societe) : '');
-    h += ligne('Dirigeant', (x.dirigeants || []).map(function (d) { return d.qualite + (d.age ? ', ' + d.age + NBSP + 'ans' : ''); }).join(' ; '));
-    h += ligne('Effectif', x.effectif ? x.effectif.tranche + ' (' + x.effectif.annee + ')' : 'inconnu' + (x.effectif_raison ? ' : ' + tx(x.effectif_raison) : ''));
+    /* âge du dirigeant : sous exploitant.ecran_seulement (nouveau format, 30/11/2026), sinon à la racine du dirigeant (ancien format) ; JAMAIS imprimé */
+    var dgs = (x.ecran_seulement && x.ecran_seulement.dirigeants) || [];
+    var dirs = (x.dirigeants || []).map(function (d, i) { var a = dgs[i] && dgs[i].age != null ? dgs[i].age : d.age; return { q: tx(d.qualite), a: a }; }).filter(function (d) { return d.q || d.a; });
+    if (dirs.length) h += '<div class="em1-val' + (dirs.some(function (d) { return d.q; }) ? '' : ' em1-ecran') + '"><div class="em1-vl">Dirigeant</div><div class="em1-vv em1-txt">' + dirs.map(function (d) { return esc(d.q) + (d.a ? '<span class="em1-ecran">' + (d.q ? ', ' : '') + esc(d.a) + NBSP + 'ans</span>' : ''); }).join(' ; ') + '</div></div>';
+    h += ligne('Effectif', x.effectif && x.effectif.tranche ? x.effectif.tranche + (x.effectif.annee ? ' (' + x.effectif.annee + ')' : '') : 'inconnu' + (x.effectif_raison || (x.effectif && x.effectif.raison) ? ' : ' + tx(x.effectif_raison || x.effectif.raison) : ''));
     h += ligne('Équipe', x.equipe ? equipeTxt(x.equipe) : '');
     if (x.transmission) h += '<div class="em1-val em1-long em1-lphrase"><div class="em1-vl">Transmission</div><div class="em1-vv em1-txt em1-phrase">' + esc(tx(x.transmission.texte)) + '</div></div>';
     h += '</div>';
-    if (x.transmission) h += '<p class="em1-notice em1-ecran"><b>À surveiller (à l\'écran, jamais imprimé).</b> '   /* 28/11 : choix de Will, les trois vues (Yann compris) ; jamais imprimé */ + esc(tx(x.transmission.interne)) + '</p>';
+    var interne = tx((x.ecran_seulement && x.ecran_seulement.transmission_interne) || (x.transmission && x.transmission.interne));   // nouveau format : sous ecran_seulement
+    if (interne) h += '<p class="em1-notice em1-ecran"><b>À surveiller (à l\'écran, jamais imprimé).</b> '   /* 28/11 : choix de Will, les trois vues (Yann compris) ; jamais imprimé */ + esc(interne) + '</p>';
     if (x.perime_dans_l_etude_actuelle) h += '<p class="em1-notice"><b>Attention, exploitant à vérifier.</b> L\'exploitant actuel est ' + esc(tx(x.denomination)) + ' ; les chiffres lus à l\'annuaire sont ceux de l\'ancienne société.</p>';
     if (!cs.length) return h + '<div class="em1-etat"><span><b>Comptes : inconnus.</b> ' + esc(tx(x.comptes_raison) || 'aucun exercice lisible') + '</span></div>';
     var duree = function (i) { if (i + 1 >= cs.length) return 0; var m = Math.round((Date.parse(cs[i].cloture) - Date.parse(cs[i + 1].cloture)) / 864e5 / 30.44); return m > 0 && m < 12 ? m : 0; };
@@ -321,7 +346,7 @@ function monter(hote, etude, opts) {
   var insecTexte = function (s) { return s.replace(/(L\.? ?\d{4}-[\d-]*\d)/g, '<span class="em1-nw">$1</span>').replace(/(\d) (\d{3})(?!\d)/g, '$1 $2').replace(/(\d) (%|km|m)(?![a-zà-ÿ])/g, '$1 $2'); };
   function loiHTML(b) {
     if (!b.citations || !b.citations.length) return '';
-    var arts = b.citations.map(function (c) { return '<div class="em1-art"><h4>Article ' + esc(c.article) + ' <span>version en vigueur depuis le ' + esc(c.version) + '</span></h4>' + c.alineas.map(function (a) { return '<p class="em1-cite">' + esc(a) + '</p>'; }).join('') + '<p class="em1-srcb">' + esc(tx(c.modifie_par)) + ' · <a href="' + esc(/^https:\/\//.test(c.url_legifrance || '') ? c.url_legifrance : '#') + '" target="_blank" rel="noopener">texte sur Légifrance</a></p></div>'; }).join('');
+    var arts = b.citations.map(function (c) { return '<div class="em1-art"><h4>Article ' + esc(c.article) + ' <span>' + (c.en_vigueur_au ? 'en vigueur au ' + esc(c.en_vigueur_au) : c.version ? 'version en vigueur depuis le ' + esc(c.version) : '') + '</span></h4>' + c.alineas.map(function (a) { return '<p class="em1-cite">' + esc(a) + '</p>'; }).join('') + '<p class="em1-srcb">' + esc(tx(c.modifie_par)) + ' · <a href="' + esc(/^https:\/\//.test(c.url_legifrance || '') ? c.url_legifrance : '#') + '" target="_blank" rel="noopener">texte sur Légifrance</a></p></div>'; }).join('');
     var lec = b.lecture && b.lecture.length ? '<div class="em1-lecture"><h4>' + esc(tx(b.lecture_titre) || 'En clair') + '</h4><ul>' + b.lecture.map(function (l) { return '<li>' + insecTexte(esc(l)) + '</li>'; }).join('') + '</ul></div>' : '';
     return lec + '<div class="em1-loi">' + arts + '</div>';
   }
@@ -352,7 +377,7 @@ function monter(hote, etude, opts) {
   var hi = function (arr, c) { return arr.map(function (_, i) { return i === ZS.indexOf(S.z) ? c : mix(c, .55); }); };
   function barre(o) {
     return function () {
-      return { type: 'bar', data: { labels: o.labels, datasets: o.sets.map(function (s, i) { return { label: s.label, data: s.data, backgroundColor: o.hiZone ? hi(s.data, cv('--g' + (i + 1))) : cv('--g' + (s.c || i + 1)), borderRadius: 3, maxBarThickness: o.horiz ? 22 : 34 }; }).concat(o.ligne ? [{ type: 'line', label: o.ligne.label, data: o.labels.map(function () { return o.ligne.v; }), borderColor: cv('--ink'), borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0 }] : []) },
+      return { type: 'bar', data: { labels: o.labels, datasets: o.sets.map(function (s, i) { return { label: s.label, data: s.data, backgroundColor: o.hiZone ? hi(s.data, cv('--g' + (i + 1))) : cv('--g' + (s.c || i + 1)), borderRadius: 3, maxBarThickness: o.horiz ? 22 : 34 }; }).concat((o.lignes || (o.ligne ? [o.ligne] : [])).map(function (l, i) { return { type: 'line', label: l.label, data: o.labels.map(function () { return l.v; }), borderColor: cv(i ? '--g2' : '--ink'), borderDash: i ? [2, 4] : [5, 4], borderWidth: 1.5, pointRadius: 0 }; })) },
         options: { indexAxis: o.horiz ? 'y' : 'x', plugins: { legend: { display: !!o.legend, position: 'bottom', labels: { boxWidth: 12, boxHeight: 12 } }, valeurs: { fmt: o.fmt || function (v) { return nb(v, decs(v)); } } }, scales: { x: { grid: { display: false }, beginAtZero: true, grace: o.horiz ? '28%' : 0, ticks: { display: !o.horiz } }, y: { grid: { color: cv('--fil2') }, border: { display: false }, beginAtZero: true, grace: o.horiz ? 0 : '14%', ticks: { display: !o.horiz, maxTicksLimit: 4 } } } } };
     };
   }
@@ -370,14 +395,17 @@ function monter(hote, etude, opts) {
     quorum: function (b) {
       var g = function (id) { return (val(b, id) || {}).valeur; }, p15 = g('q_pop15'), p23 = g('q_pop23'), tx_ = g('q_taux'), bo = g('q_borne'), sd = g('q_dessous'); if (p23 == null) return '';
       var ys = ['2015', '2023', '2031'], tend = tx_ == null ? null : Math.round(p23 * Math.pow(1 + tx_ / 100, 8));
-      return chartFig('Population de la commune et seuil du quorum', function () { return { type: 'line', data: { labels: ys, datasets: [{ label: 'Population connue', data: [p15, p23, null], borderColor: cv('--g1'), backgroundColor: cv('--g1'), borderWidth: 3, pointRadius: 5, tension: .25 }, { label: 'Tendance prolongée', data: [null, p23, tend], borderColor: cv('--g2'), borderDash: [6, 4], borderWidth: 2, pointRadius: 4, tension: .25 }].concat(bo != null ? [{ label: 'Borne haute (logements autorisés)', data: [null, p23, bo], borderColor: cv('--g3'), borderDash: [2, 4], borderWidth: 2, pointRadius: 4 }] : [], sd != null ? [{ label: 'Seuil du dessous (' + nb(sd, 0) + ')', data: ys.map(function () { return sd; }), borderColor: cv('--ink'), borderWidth: 1.5, pointRadius: 0 }] : []) }, options: { plugins: { legend: { display: true, position: 'bottom', labels: { boxWidth: 12, boxHeight: 12 } } }, scales: { y: { grid: { color: cv('--fil2') }, border: { display: false }, ticks: { maxTicksLimit: 5 } }, x: { grid: { display: false } } } } }; });
+      return chartFig('Population de la commune et seuil du quorum', function () { return { type: 'line', data: { labels: ys, datasets: [{ label: 'Population connue', data: [p15, p23, null], borderColor: cv('--g1'), backgroundColor: cv('--g1'), borderWidth: 3, pointRadius: 5, tension: .25 }, { label: 'Tendance prolongée', data: [null, p23, tend], borderColor: cv('--g2'), borderDash: [6, 4], borderWidth: 2, pointRadius: 4, tension: .25 }].concat(bo != null ? [{ label: 'Si tous les logements autorisés sont occupés (hypothèse)', data: [null, p23, bo], borderColor: cv('--g3'), borderDash: [2, 4], borderWidth: 2, pointRadius: 4 }] : [], sd != null ? [{ label: 'Seuil du dessous (' + nb(sd, 0) + ')', data: ys.map(function () { return sd; }), borderColor: cv('--ink'), borderWidth: 1.5, pointRadius: 0 }] : []) }, options: { plugins: { legend: { display: true, position: 'bottom', labels: { boxWidth: 12, boxHeight: 12 } } }, scales: { y: { grid: { color: cv('--fil2') }, border: { display: false }, ticks: { maxTicksLimit: 5 } }, x: { grid: { display: false } } } } }; });
     },
     concurrentes: function () {
       var z = +S.z, L = E.pharmacies.filter(function (p) { return +p.zone_min <= z; });
       var B = [[0, 1, 'moins de 1 km'], [1, 2, '1 à 2 km'], [2, 3, '2 à 3 km'], [3, 5, '3 à 5 km'], [5, 1e9, '5 km et plus']].filter(function (x) { return L.some(function (p) { return p.distance_km >= x[0] && p.distance_km < x[1]; }); }); if (!B.length) return '';
       return chartFig('Pharmacies voisines selon la distance (zone de ' + S.z + ' min)', barre({ labels: B.map(function (x) { return x[2]; }), fmt: function (v) { return nb(v, 0); }, sets: [{ label: 'Pharmacies', data: B.map(function (x) { return L.filter(function (p) { return p.distance_km >= x[0] && p.distance_km < x[1]; }).length; }), c: 1 }] }));
     },
-    pda_volume: function (b) { var v = val(b, 'ehpad_places'); if (!v || !v.par_zone) return ''; var sv = E.reponses[4].verdict || {}; return chartFig('Places d\'EHPAD autour de vous', barre({ labels: ZL, hiZone: true, fmt: function (x) { return nb(x, 0); }, sets: [{ label: 'Places', data: ZS.map(function (z) { return v.par_zone[z]; }) }], ligne: sv.seuil_places ? { v: sv.seuil_places, label: 'Plus petit automate de PDA' } : null, legend: !!sv.seuil_places })); },
+    pda_volume: function (b) { var v = val(b, 'ehpad_places'); if (!v || !v.par_zone) return ''; var rp = E.reponses.find(function (r) { return r.id === 'pda'; }) || E.reponses[4], sv = (rp && rp.verdict) || {}, rep = sv.reperes_publies;
+      /* 30/11/2026 : deux repères publiés (150 et 500) à la place du « plus petit automate » ; les études en ligne gardent seuil_places */
+      var lignes = rep && (rep.bas != null || rep.haut != null) ? [rep.bas != null && { v: rep.bas, label: 'Repère bas publié (2026)' }, rep.haut != null && { v: rep.haut, label: 'Repère haut publié (2025)' }].filter(Boolean) : sv.seuil_places ? [{ v: sv.seuil_places, label: 'Plus petit automate de PDA' }] : [];
+      return chartFig('Places d\'EHPAD autour de vous', barre({ labels: ZL, hiZone: true, fmt: function (x) { return nb(x, 0); }, sets: [{ label: 'Places', data: ZS.map(function (z) { return v.par_zone[z]; }) }], lignes: lignes, legend: !!lignes.length })); },
     capacite_investir: function () {
       var cs = (E.exploitant.comptes || []).filter(function (c) { return c.taux_endettement_pct != null; }).slice().sort(function (a, c) { return a.cloture < c.cloture ? -1 : 1; }); if (!cs.length) return '';
       var ys = cs.map(function (c) { return c.cloture.slice(0, 4); });
@@ -414,9 +442,62 @@ function monter(hote, etude, opts) {
       r.blocs.map(function (b) { return blocHTML(r, b); }).join('') + (complHTML ? '<div class="em1-ch-pied em1-compl-pied">' + complHTML + '</div>' : '') +
       '<footer class="em1-ch-pied"><div class="em1-p-main"><h4 class="em1-nsp-t">Ce qu\'on ne sait pas</h4><ul class="em1-nsp">' + (nsp || '<li>Rien de plus que ce qui est écrit dans les blocs ci-dessus.</li>') + '</ul></div><div class="em1-p-marge"></div></footer></article>';
   }
+  /* ---------- blocs nouveaux du 30/11/2026 : projection 2028, marché en euros (second plan), évolution NATIONALE par rayon, regroupement et rachat ----------
+     Premier niveau de l'étude ; absents des études en ligne (ancien format) : alors rien n'est ajouté. Tout texte passe par tx() puis esc(). */
+  var nomsSources = function (ids) { return (ids || []).map(function (id) { var so = (E.sources || []).find(function (x) { return x.id === id; }); return so && tx(so.nom) ? tx(so.nom) + (tx(so.millesime) ? ' · ' + tx(so.millesime) : '') : ''; }).filter(Boolean); };
+  var margeSource = function (lignes) { lignes = lignes.filter(Boolean); return '<div class="em1-p-marge">' + (lignes.length ? '<p class="em1-note-t">Source</p>' + lignes.map(function (l) { return '<p class="em1-pourquoi">' + esc(l) + '</p>'; }).join('') : '') + '</div>'; };
+  var evo = function (x) { if (x == null) return '–'; var r = Math.round(x * 10) / 10; return r === 0 ? 'stable' : (r > 0 ? '+' : '−') + nb(Math.abs(r), 1) + NBSP + '%'; };
+  var annBloc = function (id, plan, main, marge) { return '<section class="em1-bloc' + (plan === 'second' ? ' em1-second' : '') + '" data-bloc="' + id + '"' + (plan ? ' data-plan="' + plan + '"' : '') + '><div class="em1-p-main">' + main + '</div>' + marge + '</section>'; };
+  function projectionHTML() {
+    var Pj = E.projection_2028; if (!Pj || typeof Pj !== 'object') return '';
+    var ph = (Pj.phrases || []).map(tx).filter(Boolean); if (!ph.length) return '';
+    var main = '<h3>' + esc(tx(Pj.titre) || 'Les habitants de votre zone en 2028') + '</h3>' + (Pj.statut === 'calculee' ? ph.map(function (t) { return '<p class="em1-proj">' + insecTexte(esc(t)) + '</p>'; }).join('') : '<div class="em1-etat"><span><b>Projection non calculée.</b> ' + esc(ph.join(' ')) + '</span></div>');
+    return annBloc('projection_2028', '', main, margeSource(nomsSources(Pj.source_ids)));
+  }
+  function marcheHTML() {
+    var M_ = E.marche_en_euros; if (!M_ || M_.statut !== 'calcule') return '';
+    var phrase = tx(M_.phrase); if (!phrase) return '';   // la téléprospectrice ne voit aucun montant : tx() vide la phrase, le bloc disparaît
+    var lim = (M_.limites || []).map(tx).filter(Boolean);
+    var main = '<h4 class="em1-second-t">' + esc(tx(M_.titre)) + '</h4><p class="em1-mention">' + esc(tx(M_.mention)) + '</p><p class="em1-second-p">' + esc(phrase) + '</p>' +
+      (tx(M_.perimetre) ? '<p class="em1-srcb">' + esc(tx(M_.perimetre)) + '</p>' : '') + (lim.length ? '<ul class="em1-lim">' + lim.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' : '') + (tx(M_.usage) ? '<p class="em1-srcb">' + esc(tx(M_.usage)) + '</p>' : '');
+    return annBloc('marche_en_euros', 'second', main, margeSource(nomsSources(M_.source_ids)));
+  }
+  function rayonsHTML() {
+    var Ev = E.evolution_rayons_nationale; if (!Ev || typeof Ev !== 'object' || Ev.statut !== 'calcule') return '';
+    var lignes = (Ev.lignes || []).concat(Ev.reperes || []), nl = (Ev.lignes || []).length;
+    var cols = ['Rayon'].concat(tel ? [] : ['2019', '2025']).concat(['Hausse par an, 2019 à 2025', '2025 sur 2024']);
+    var M_ = function (x) { return x == null ? '–' : nb(x, 0) + NBSP + 'M€'; };
+    var rows = lignes.map(function (l, i) {
+      var det = [l.volume_2025_pct != null || l.prix_2025_pct != null ? 'En 2025, volume ' + evo(l.volume_2025_pct) + ', prix ' + evo(l.prix_2025_pct) + '.' : '', tx(l.ce_que_vous_pouvez_en_faire), tx(l.limite_du_poste)].filter(Boolean).join(' ');
+      return (i === nl && nl ? '<tr><td class="em1-det" colspan="' + cols.length + '"><b>Repère</b></td></tr>' : '') + '<tr><td>' + esc(tx(l.rayon)) + '</td>' + (tel ? '' : '<td>' + esc(M_(l.millions_euros_2019)) + '</td><td>' + esc(M_(l.millions_euros_2025)) + '</td>') +
+        '<td>' + esc(l.hausse_par_an_2019_2025_pct == null ? '–' : l.hausse_par_an_2019_2025_pct === 0 ? 'stable' : fmtVal(l.hausse_par_an_2019_2025_pct, '% par an')) + '</td><td>' + esc(evo(l.hausse_2025_sur_2024_pct)) + '</td></tr>' + (det ? '<tr><td class="em1-det" colspan="' + cols.length + '">' + esc(det) + '</td></tr>' : '');
+    }).join('');
+    var main = '<h3>' + esc(tx(Ev.titre)) + '</h3><p class="em1-nat"><b>Chiffres nationaux</b> · ils ne parlent pas de votre zone</p>' + (tx(Ev.portee) ? '<p class="em1-srcb">' + esc(tx(Ev.portee)) + '</p>' : '') +
+      '<table class="em1-tab em1-ray"><thead><tr>' + cols.map(function (c, i) { return '<th' + (i ? '' : ' class="em1-txt"') + '>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table>' +
+      [Ev.lecture, Ev.revision_des_chiffres, Ev.ne_sait_pas].map(tx).filter(Boolean).map(function (t) { return '<p class="em1-srcb">' + esc(t) + '</p>'; }).join('');
+    return annBloc('evolution_rayons_nationale', '', main, margeSource([tx(Ev.source)].concat(tx(Ev.source) ? [] : nomsSources(Ev.source_ids))));
+  }
+  function regroupementHTML() {
+    var Rg = E.regroupement_rachat; if (!Rg || typeof Rg !== 'object' || Rg.statut !== 'calcule') return '';
+    var blocs = (Rg.blocs || []).map(function (b) {
+      var arts = (b.citations || []).map(function (c) { return '<div class="em1-art"><h4>' + esc(tx(c.article)) + (tx(c.date_de_lecture) ? ' <span>' + esc(tx(c.date_de_lecture)) + '</span>' : '') + '</h4>' + String(c.texte || '').split('\n').map(function (a) { return tx(a) ? '<p class="em1-cite">' + esc(tx(a)) + '</p>' : ''; }).join('') + '</div>'; }).join('');
+      return '<h4 class="em1-md-t">' + esc(tx(b.titre)) + '</h4>' + ((b.en_clair || []).length ? '<div class="em1-lecture"><h4>' + esc(tx(b.en_clair_titre) || 'En clair') + '</h4><ul>' + b.en_clair.map(function (l) { return '<li>' + insecTexte(esc(tx(l))) + '</li>'; }).join('') + '</ul></div>' : '') + '<div class="em1-loi">' + arts + '</div>';
+    }).join('');
+    var nsp = (Rg.ne_sait_pas || []).map(tx).filter(Boolean);
+    var main = '<h3>' + esc(tx(Rg.titre)) + '</h3>' + (tx(Rg.portee) ? '<p class="em1-phrase-b">' + esc(tx(Rg.portee)) + '</p>' : '') + blocs +
+      (nsp.length ? '<h4 class="em1-md-t">Ce que ces articles ne disent pas</h4><ul class="em1-lim">' + nsp.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' : '') +
+      (tx(Rg.a_faire) ? '<p class="em1-notice"><b>À faire.</b> ' + esc(tx(Rg.a_faire)) + '</p>' : '');
+    return annBloc('regroupement_rachat', '', main, margeSource([tx(Rg.source)].concat(tx(Rg.source) ? [] : nomsSources(Rg.source_ids))));
+  }
+  function annexesHTML() {
+    var art = function (id, titre, sous, corps) { return corps ? '<article class="em1-chapitre em1-annexe" id="em1-c-' + id + '"><header class="em1-ch-tete"><div class="em1-p-main"><span class="em1-ch-titre">' + esc(titre) + '</span><p class="em1-ch-q">' + esc(sous) + '</p></div><div class="em1-p-marge"></div></header>' + corps + '</article>' : ''; };
+    return art('avenir', 'Dans les années qui viennent', 'Une projection prudente, avec l\'erreur mesurée sur le passé.', projectionHTML() + marcheHTML()) +
+      art('rayons', 'Le marché national', 'Rayon par rayon, à l\'échelle de la France.', rayonsHTML()) +
+      art('regroupement', 'La loi', 'Regroupement et rachat pour fermeture.', regroupementHTML());
+  }
   function renderChapitres() {
     killCharts(); figs.length = 0;
-    $('.em1-chapitres').innerHTML = E.reponses.map(chapitreHTML).join('');
+    $('.em1-chapitres').innerHTML = E.reponses.map(chapitreHTML).join('') + annexesHTML();
     var src = (E.sources || []).map(function (s) { return tx(s.nom) ? '<li>' + esc(tx(s.nom)) + '<span>' + esc(tx(s.millesime)) + '</span></li>' : ''; }).join('');
     var av = (E.avertissements || []).map(function (a) { return tx(a); }).filter(Boolean);
     $('.em1-pied').innerHTML = '<h2>Les sources de cette étude</h2><ul>' + src + '</ul>' + (av.length ? '<p class="em1-avert"><b>À savoir.</b> ' + av.map(esc).join(' ') + '</p>' : '');
@@ -510,16 +591,20 @@ function monter(hote, etude, opts) {
     fermerFiche(true); S.fiche = finess; S.ancre = ancre;
     var f = $('.em1-fiche'), r = p.report || {};
     var dl = [];
-    var d = function (k, v, s) { if (v) dl.push('<div><dt>' + k + '</dt><dd>' + v + (s ? '<small>' + s + '</small>' : '') + '</dd></div>'); };
+    var d = function (k, v, s, ecr) { if (v) dl.push('<div' + (ecr ? ' class="em1-ecran"' : '') + '><dt>' + k + '</dt><dd>' + v + (s ? '<small>' + s + '</small>' : '') + '</dd></div>'); };
     d('Distance', nb(p.distance_km, 1) + NBSP + 'km', 'à ' + p.zone_min + NBSP + 'min en voiture, à vol d\'oiseau pour la distance');
-    d('Équipe', p.equipe ? equipeTxt(p.equipe) + (p.seul ? ' · exerce seul' : '') : '');
-    d('Titulaire', p.exploitant_perime ? 'âge non affiché' : p.age_titulaire && p.age_titulaire.age ? p.age_titulaire.age + NBSP + 'ans' + (p.titulaire_60_plus ? ' · 60 ans et plus' : '') : 'inconnu', p.exploitant_perime ? 'société non à jour à l\'annuaire' : '');
+    var seul = pv(p, 'titulaire_seul') != null ? pv(p, 'titulaire_seul') : p.seul, ageT = pv(p, 'age_titulaire');
+    d('Équipe', p.equipe && p.equipe.titulaires != null ? equipeTxt(p.equipe) + (seul ? '<span class="em1-ecran"> · exerce seul</span>' : '') : '');
+    d('Titulaire', p.exploitant_perime ? 'âge non affiché' : ageT && ageT.age ? esc(ageT.age) + NBSP + 'ans' + (pv(p, 'titulaire_60_plus') ? ' · 60 ans et plus' : '') : 'inconnu', p.exploitant_perime ? 'société non à jour à l\'annuaire' : '', true);
+    if (p.a_confirmer) d('À confirmer', 'fermeture à confirmer', esc(tx(p.a_confirmer_raison)), true);
     var g = p['groupement']; d('Appartenance', g ? esc(g.nom) : 'inconnue', g ? (g.a_verifier ? 'à vérifier' : '') : esc(tx(p['groupement_raison'])));
     d('Horaires', p.horaires && p.horaires.texte ? esc(horaires(p.horaires.texte)) : 'inconnus', p.horaires ? (p.horaires.dimanche ? 'ouverte le dimanche · ' : '') + esc(tx(p.horaires.source)) : '');
     var ventes = (p.ventes || []).filter(function (v) { return v.date_publication || v.operation; }).slice(0, 1);
     d('Fonds', ventes.length ? esc(ventes[0].operation || 'vente') + ' publié le ' + esc(dateFr(ventes[0].date_publication)) + (!tel && ventes[0].prix && ventes[0].prix.valeur != null ? ' · ' + fmtVal(ventes[0].prix.valeur, '€') : '') : 'aucune vente publiée');
+    var parties = ventes.length && ventes[0].id_bodacc ? ((p.ecran_seulement && p.ecran_seulement.ventes_parties) || []).filter(function (x) { return x.id_bodacc === ventes[0].id_bodacc; })[0] : null;
+    if (parties) d('Parties de la vente', esc(tc(parties.cedant || 'inconnu')) + ' → ' + esc(tc(parties.acquereur || 'inconnu')), 'cédant, puis acquéreur', true);
     if (!tel) d('Chiffre d\'affaires', p.exploitant_perime ? 'non affiché' : p.ca_publie && p.ca_publie.valeur != null ? fmtVal(p.ca_publie.valeur, '€') : 'inconnu', p.ca_publie ? '' : esc(tx(p.ca_raison)));
-    f.innerHTML = '<button type="button" class="em1-x" aria-label="Fermer la fiche">×</button><h3 id="em1-fiche-titre">' + esc(nomSur(p.nom)) + '</h3><p class="em1-sous">' + esc(tc(p.commune)) + (p.a_surveiller ? ' · à surveiller' : '') + '</p><dl>' + dl.join('') + '</dl>' +
+    f.innerHTML = '<button type="button" class="em1-x" aria-label="Fermer la fiche">×</button><h3 id="em1-fiche-titre">' + esc(nomSur(p.nom)) + '</h3><p class="em1-sous">' + esc(tc(p.commune)) + (pv(p, 'a_surveiller') ? '<span class="em1-ecran"> · à surveiller</span>' : '') + (p.a_confirmer ? ' · à confirmer' : '') + '</p><dl>' + dl.join('') + '</dl>' +
       '<button type="button" class="em1-btn-sim" data-simuler>Et si elle fermait ?</button><div class="em1-sim" hidden></div>';
     f.hidden = false; $('.em1-voile').hidden = !mobile();
     placer(f, ancre, depuisCarte);
@@ -575,6 +660,7 @@ function monter(hote, etude, opts) {
   sur(R, 'click', function (ev) {
     var t = ev.target.closest('button, a'), v = ev.target.closest('[data-voisine]');
     if (t && t.dataset.imprimer) return imprimer();
+    if (t && t.dataset.dossier) return dossier(t.dataset.dossier, t);
     if (t && t.dataset.z) return choisirZone(t.dataset.z);
     if (t && t.dataset.zl) return choisirZone(t.dataset.zl);
     if (t && t.matches('[data-plus]')) { S.nbV += 20; garderLecture(function () { renderChapitres(); afterRender(); }); return; }
@@ -597,6 +683,19 @@ function monter(hote, etude, opts) {
   var mqPrint = win.matchMedia('print'), surMq = function () { reTailler(); };
   mqPrint.addEventListener('change', surMq);
   function imprimer() { win.print(); }   // toujours l'étude complète (Will, 29/11) : même sortie que Cmd+P
+  /* Dossier « Vert profond » (PDF et version à cliquer), fabriqué dans le navigateur par phirst-dossier.js (30/11/2026, arbitrage 3) :
+     boutons montrés seulement si le module est chargé ET l'étude est au nouveau format (les études de l'ancien format n'ont pas de dossier). */
+  chargerDossier(win).then(function (D) {
+    if (!vivant || !D || !D.pret(E)) return;
+    R.querySelectorAll('[data-dossier]').forEach(function (b) { b.hidden = false; });
+  }, function () { });
+  function dossier(quoi, bouton) {
+    var D = win.ETUDE_DOSSIER; if (!D || bouton.disabled) return;
+    var lib = bouton.textContent; bouton.disabled = true; bouton.textContent = 'Préparation…';
+    var p; try { p = quoi === 'pdf' ? D.ouvrirPdf(E, MQ) : D.telechargerCliquer(E, MQ); } catch (e) { p = Promise.reject(e); }
+    p.catch(function (e) { win.alert(e && e.message ? e.message : 'Le dossier n’a pas pu être préparé.'); })
+      .then(function () { if (vivant) { bouton.disabled = false; bouton.textContent = lib; } });
+  }
   sur(win, 'resize', haut);
 
   /* lumière : le faisceau de la couverture suit le pointeur */
@@ -619,7 +718,7 @@ function monter(hote, etude, opts) {
   return { demonter: demonter, imprimer: imprimer };
 }
 
-var API = { VERSION_DONNEES: VERSION_DONNEES, reecrire: reecrire, masquerGros: masquerGros, recoller: recoller, degonfler: degonfler, pret: pret, monter: monter };
+var API = { VERSION_DONNEES: VERSION_DONNEES, RETENUES: RETENUES, retenue: retenue, MSG_RETENUE: MSG_RETENUE, reecrire: reecrire, masquerGros: masquerGros, recoller: recoller, degonfler: degonfler, pret: pret, monter: monter };
 if (typeof window !== 'undefined') window.ETUDE_M1 = API;
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })();

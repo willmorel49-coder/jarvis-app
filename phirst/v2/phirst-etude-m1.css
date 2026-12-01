@@ -414,3 +414,18 @@ body.pe-ouvert #pe .pe-corps{padding:0;overflow:visible}
 .em1 .em1-ph-off b{font-size:8.5pt}
 .em1 .em1-ph-tel{font-size:8pt}
 .em1 .em1-feuille.em1-ph-fin{padding:12mm 14mm;background-color:#F5F2F0!important;background-image:linear-gradient(115deg,#FFFFFF 0%,#F5F2F0 45%,#EFEBE7 100%)!important}}
+
+/* Blocs nouveaux du 30/11/2026 : projection, marché en euros (second plan), évolution NATIONALE par rayon, regroupement et rachat */
+.em1 .em1-proj{margin:0 0 12px;font:400 17px/1.5 var(--titre);color:var(--ink);max-width:66ch}
+.em1 .em1-second .em1-second-t{font:600 15px/1.3 Archivo,sans-serif;color:var(--ink2);margin:0 0 4px}
+.em1 .em1-second .em1-mention{font-size:13px;font-style:italic;color:var(--ink3);margin:0 0 8px;max-width:62ch}
+.em1 .em1-second .em1-second-p{font-size:15px;line-height:1.5;color:var(--ink2);max-width:62ch}
+.em1 .em1-lim{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.45;color:var(--ink2)}
+.em1 .em1-lim li+li{margin-top:4px}
+.em1 .em1-nat{display:inline-block;margin:0 0 8px;padding:2px 12px;border:1px solid var(--acc);border-radius:20px;font-size:13px;color:var(--acc-t);background:var(--menthe)}
+.em1 .em1-ray{margin-top:14px}
+.em1 .em1-tab.em1-ray td.em1-det{font:400 14px/1.4 Archivo,sans-serif;color:var(--ink2);text-align:left;padding:2px 0 12px}
+.em1 .em1-tab.em1-ray th.em1-txt{text-align:left}
+.em1 .em1-vrow .em1-vt .em1-conf{display:block}
+.em1 .em1-annexe .em1-ch-tete .em1-p-main{padding-top:40px}
+.em1 .em1-rg-imp button[hidden]{display:none}

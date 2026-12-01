@@ -16,7 +16,7 @@ const css = lire('../phirst/v2/phirst-etude-m1.css')
 
 describe('contrat : ce que les deux apps appellent', () => {
   test('les noms et la date du dossier', () => {
-    assert.deepEqual(Object.keys(M).sort(), ['VERSION_DONNEES', 'degonfler', 'masquerGros', 'monter', 'pret', 'recoller', 'reecrire'])
+    assert.deepEqual(Object.keys(M).sort(), ['MSG_RETENUE', 'RETENUES', 'VERSION_DONNEES', 'degonfler', 'masquerGros', 'monter', 'pret', 'recoller', 'reecrire', 'retenue'])   // 01/12 : RETENUES, retenue, MSG_RETENUE (études retenues)
     assert.match(M.VERSION_DONNEES, /^\d{4}-\d{2}-\d{2}$/)
     for (const f of ['recoller', 'degonfler', 'pret', 'monter']) assert.equal(typeof M[f], 'function')
     assert.match(js, /window\.ETUDE_M1 = API/)
@@ -230,7 +230,8 @@ describe('degonfler', () => {
 
 const SORTIE = os.homedir() + '/JARVIS/ETUDES-ZONE/enrichie-2026-11-27/G-france/fabricant/sortie'
 const OUTIL = os.homedir() + '/JARVIS/ETUDES-ZONE/enrichie-2026-11-27/G-france/fabricant/outils'
-const TEMOINS = ['140010489', '170010342', '490533288', '530031004', '750026833', '2A0002192']
+// 01/12/2026 : 2A0002192 (Corse) remplacé par La Forêt 440014827 : l'étude ne couvre plus que l'hexagone (décision de Will, 30/11), la Corse n'est plus fabriquée
+const TEMOINS = ['140010489', '170010342', '490533288', '530031004', '750026833', '440014827']
 describe('vraies études du Mac (seulement si les fichiers existent)', { skip: !fs.existsSync(SORTIE + '/140010489.json.gz') || !fs.existsSync(OUTIL + '/decouper.py') }, () => {
   for (const f of TEMOINS) {
     test(`recoller(sans, sommes) = étude complète, ${f}`, () => {
@@ -260,7 +261,7 @@ describe('correctifs de vérité du 28/11/2026 (transmission, PDA)', () => {
     assert.match(js, /if \(x\.transmission\) h \+= '<div class="em1-val em1-long em1-lphrase"><div class="em1-vl">Transmission<\/div><div class="em1-vv em1-txt em1-phrase">' \+ esc\(tx\(x\.transmission\.texte\)\)/)
   })
   test('transmission : le signal avec l’âge s’affiche dans les trois vues (Yann, téléprospectrice, JARVIS), à l’écran seulement (choix de Will, 28/11)', () => {
-    assert.match(js, /if \(x\.transmission\) h \+= '<p class="em1-notice em1-ecran"><b>À surveiller \(à l\\'écran, jamais imprimé\)\.<\/b> '/)
+    assert.match(js, /if \(interne\) h \+= '<p class="em1-notice em1-ecran"><b>À surveiller \(à l\\'écran, jamais imprimé\)\.<\/b> '/)
     assert.ok(!/x\.transmission && \(jar \|\| tel\)/.test(js), 'plus aucune condition de vue sur l’encadré')
     assert.ok(!/À surveiller \(JARVIS/.test(js), 'le titre ne dit plus « JARVIS »')
     assert.match(js, /var vue = opts\.vue === 'telepro' \? 'telepro' : 'yann';/)   // JARVIS passe la vue « yann » : même encadré
@@ -304,10 +305,10 @@ describe('recalcul du 28/11 après-midi (population réelle, niveau de vie)', ()
     assert.match(js, /'habitants à moins de ' \+ S\.z \+ ' minutes', 'INSEE, population légale 2023 \(carrés Filosofi 2021\)'\]/)
     assert.ok(!/'INSEE, Filosofi · 2021'/.test(js))
   })
-  test('JARVIS relit les études redéposées : suffixe fige-r5, et l’ancienne copie fige-r4 est effacée', () => {
+  test('JARVIS relit les études redéposées : suffixe fige-r6, et l’ancienne copie fige-r5 est effacée', () => {
     const boot = lire('../crm/v2/v2-boot.js')
-    assert.match(boot, /\?v=fige-r5';/)
-    assert.match(boot, /\['fige', 'fige-r2', 'fige-r3', 'fige-r4'\]\.forEach/)
+    assert.match(boot, /\?v=fige-r6';/)
+    assert.match(boot, /\['fige', 'fige-r2', 'fige-r3', 'fige-r4', 'fige-r5'\]\.forEach/)
   })
 })
 

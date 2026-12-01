@@ -112,6 +112,7 @@
       return Promise.all([estTelepro(), Promise.resolve(b.from('phirst_etudes').select('cle,finess').in('cle', cles).neq('finess', '').limit(1)), marque]).then(function (r) {
         var sansSommes = r[0] || S.yann === false, l = r[1] && !r[1].error && (r[1].data || [])[0], f = l ? String(l.finess || '') : '', mq = r[2];
         if (!/^[0-9][0-9AB][0-9]{7}$/.test(f)) return null;
+        if (M.retenue && M.retenue(f)) return { retenue: true };   // 01/12/2026 : étude retenue (décision de Will) : « non disponible », sans l'ancienne étude
         function lireGz(dossier) {
           return Promise.resolve(b.storage.from('etudes-zone').download(dossier + '/' + M.VERSION_DONNEES + '/' + f + '.json.gz')).then(function (x) {
             if (!x || x.error || !x.data) return null;
@@ -167,6 +168,7 @@
     dire('<p>L’étude de zone arrive…</p>');
     lireEnrichie(S.cles).then(function (x) {
       if (tok !== S.jeton || !S.ouverte) return;
+      if (x && x.retenue) return dire('<p>' + window.ETUDE_M1.MSG_RETENUE + '</p>');
       if (x) { try { monterM1(x); return; } catch (e) { demonterM1(); } }
       chargerAncienne(tok);
     });
