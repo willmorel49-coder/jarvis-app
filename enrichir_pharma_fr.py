@@ -112,6 +112,11 @@ def load_pharma_fr(chemin=None):
     txt = open(chemin or PHARMA_FR_IN, encoding='utf-8').read()
     m = re.search(r'window\.PHARMA_FR\s*=\s*(\{.*\});', txt, re.S)
     data = json.loads(m.group(1))
+    # 01/12/2026 — le fichier public n'a plus de mails ni de téléphones enrichis : on les recolle
+    # depuis pharma-fr-contacts.js (racine du dépôt, gitignoré) avant tout remplissage.
+    import proteger_conditions
+    n = proteger_conditions.charger_avec_contacts(data, 'enrichir_pharma_fr.py')
+    print('   contacts recollés depuis pharma-fr-contacts.js : %s' % ('table absente' if n is None else n))
     return data
 
 
@@ -444,6 +449,8 @@ def enseignes_seules(args):
     log('   -> %s (%.2f Mo)' % (args.out, taille / 1048576.0))
     log('== 7. contrôles ==')
     ids_lost, new_dups, hors_bbox = controles_finaux(P, ids0_set, n0, taille)
+    import proteger_conditions   # 01/12/2026 — le fichier écrit porte les mails : redécoupe ou avertissement
+    proteger_conditions.apres_ecriture(args.out)
     report['controles'] = {'n_avant': n0, 'n_apres': len(P), 'id_perdus': len(ids_lost),
                            'id_doublons_nouveaux': len(new_dups), 'hors_bbox': len(hors_bbox), 'taille_octets': taille}
     os.makedirs(args.rapports, exist_ok=True)
@@ -809,6 +816,8 @@ def main():
 
     log('== 7. contrôles ==')
     ids_lost, new_dups, hors_bbox = controles_finaux(P, ids0_set, n0, taille)
+    import proteger_conditions   # 01/12/2026 — le fichier écrit porte les mails : redécoupe ou avertissement
+    proteger_conditions.apres_ecriture(out_path)
 
     report['apres'] = {
         'n': len(P),

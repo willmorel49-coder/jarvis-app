@@ -178,10 +178,15 @@
 
   function ensureGrpPoints(cb) {
     if (GP) { cb(); return; }
-    fetch('points.json?v=7', { cache: 'force-cache' })
-      .then(function (r) { return r.json(); })
-      .then(function (j) { GP = Array.isArray(j) ? j : []; GP.forEach(function (p) { if (p[3]) p[3] = V2.canonGrp(p[3]); }); cb(); })   // 30/11/2026 : noms canoniques (Aelia → Co&Pharm…)
-      .catch(function () { GP = []; cb(); });
+    // 01/12/2026 — points.json est protégé (seau, racine) : lecture par le rangement local, comme les scripts protégés. Un échec est noté
+    // sous « points.json » (V2.protegeEchec) : le bandeau des données manquantes le dit, comme avant la garde commune des .json.
+    var lire = V2.lireTexteProtege ? function (ok, ko) { V2.lireTexteProtege('points.json', ok, ko); } : function (ok, ko) { ko(); };
+    lire(function (t) {
+      var j = null; try { j = JSON.parse(t); } catch (e) {}
+      if (!Array.isArray(j)) { if (V2.protegeEchec) V2.protegeEchec['points.json'] = true; GP = []; cb(); return; }
+      if (V2.protegeEchec) delete V2.protegeEchec['points.json'];
+      GP = j; GP.forEach(function (p) { if (p[3]) p[3] = V2.canonGrp(p[3]); }); cb();   // 30/11/2026 : noms canoniques (Aelia → Co&Pharm…)
+    }, function () { if (V2.protegeEchec) V2.protegeEchec['points.json'] = true; GP = []; cb(); });
   }
   var GC_PALETTE = ['#0050E6', '#E5484D', '#12A150', '#F5A524', '#8E51FF', '#00B8D9', '#EC4899', '#7A5C2E', '#0EA5E9', '#84CC16', '#F97316', '#6366F1'];
   function grpColor(name) {

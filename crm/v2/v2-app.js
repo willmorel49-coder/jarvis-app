@@ -81,7 +81,7 @@
     mktrayons: 'les rayons du catalogue', mktipprix: 'les prix Intégral du marketing', mktnr: 'les produits non remboursables du marketing',
     biosimcomplet: 'les biosimilaires', officinesinfos: 'les fiches des officines (adresse, SIREN)', ugacontours: 'les contours des UGA',
     pharmafrca: 'le chiffre d’affaires des officines de France', pharmafrseg: 'le classement des officines de France',
-    pharmafrcomm: 'les commerciaux des officines de France', secteursajoutes: 'les secteurs ajoutés',
+    pharmafrcomm: 'les commerciaux des officines de France', pharmafrcontacts: 'les contacts des officines de France', mailscomplement: 'les mails retrouvés des officines', grpprospects: 'les fiches des groupements', secteursajoutes: 'les secteurs ajoutés',
     bench: 'la comparaison des prix', benchcond: 'les conditions de la comparaison des prix',
     sagitta: 'la sélection Sagitta', sagittaprix: 'les prix Sagitta', ocpprix: 'les prix OCP', pharmazonprix: 'les prix Pharmazon', pharmazon: 'les prix Pharmazon',
     offilog: 'le catalogue Offilog', offilogcond: 'les conditions Offilog', offilogbestprix: 'les prix Offilog',
@@ -889,7 +889,7 @@
   // rejoignent le jeu attendu par tout écran, comme le CA (`pharmafrca`). Sans la
   // segmentation, la base nationale ne dit plus qui est client — les filtres de La
   // carte et la cible des campagnes rendraient vide.
-  V2.NEEDS_DEFAUT = ['bench', 'sagitta', 'prodstatscond', 'pharmafrca', 'pharmafrseg', 'pharmafrcomm', 'mktipprix', 'wmlca', 'biosimcomplet'];
+  V2.NEEDS_DEFAUT = ['bench', 'sagitta', 'prodstatscond', 'pharmafrca', 'pharmafrseg', 'pharmafrcomm', 'pharmafrcontacts', 'mailscomplement', 'mktipprix', 'wmlca', 'biosimcomplet'];
   // 30/09/2026 — Will : « [le client OPSO] doit voir uniquement ce qui concerne OPSO ». L'espace OPSO
   // ne demande que ce que ses écrans lisent (carte-opso-donnees.md) ; le reste lui est refusé
   // côté Supabase (jarvis_peut_lire_protege) : le demander afficherait « chiffres non téléchargés ».
@@ -3081,8 +3081,38 @@
     var nv = (v != null && v !== '') ? v : b[col];
     if (p[col] !== nv) { p[col] = nv; D.__norm = null; D._reconN = (D._reconN || 0) + 1; }   // la recherche relit noms / villes / CP / titulaires normalisés
   };
+  // 01/12/2026 — les tables protégées de la base nationale (CA, segmentation, commercial, CONTACTS mails/tél.) : UNE seule promesse, partagée
+  // par tous les appels. Des écrans bâtissent leur index des mails une seule fois (relances, ciblage de campagne, bloc-notes) : leur rappel
+  // ne doit partir qu'après l'arrivée de la table. Délai maximal 8 s, échec ou délai = on rend la main quand même (jamais d'attente infinie).
+  // Côté groupement, la table n'est pas demandée : rien à attendre (null).
+  // La liste des tables à demander : les CONTACTS jamais côté groupement (rôle opso = liste blanche du seau, la demande serait refusée).
+  V2.clesTablesPharmaFr = function () {
+    var k = ['pharmafrca', 'pharmafrseg', 'pharmafrcomm'];
+    if (!V2.enGroupement()) k.push('pharmafrcontacts', 'mailscomplement');   // 01/12/2026 : les mails retrouvés (MAILS_COMPLEMENT) arrivent avec les contacts
+    return k;
+  };
+  V2.tablesPharmaFr = function () {
+    if (!window.PHARMA_FR || !V2.loadFiles || V2.enGroupement()) return null;
+    if (V2._pfrTables) return V2._pfrTables;
+    V2._pfrTables = new Promise(function (ok) {
+      var t = setTimeout(ok, 8000), fin = function () { clearTimeout(t); ok(); };
+      try { V2.loadFiles(V2.clesTablesPharmaFr()).then(fin, fin); } catch (e) { fin(); }
+    }).then(function () { V2._pfrTablesFin = true; });
+    return V2._pfrTables;
+  };
+  // Appelle cb tout de suite s'il n'y a rien à attendre, sinon à la fin de la promesse ci-dessus.
+  V2.apresTablesPharmaFr = function (cb) {
+    var pr = V2.tablesPharmaFr();
+    if (!pr || V2._pfrTablesFin) { cb(); return; }
+    pr.then(function () { cb(); });
+  };
   V2.ensurePharmaFr = function (cb) {
-    if (window.PHARMA_FR) { try { V2.reconcilePharma(); } catch (e) {} if (cb) cb(); return; }
+    if (window.PHARMA_FR) {
+      try { V2.reconcilePharma(); } catch (e) {}
+      if (!cb) { V2.tablesPharmaFr(); return; }
+      V2.apresTablesPharmaFr(function () { try { V2.reconcilePharma(); } catch (e) {} cb(); });
+      return;
+    }
     V2._pfrCbs = V2._pfrCbs || []; if (cb) V2._pfrCbs.push(cb);
     if (V2._pfrLoading) return;
     V2._pfrLoading = true;
@@ -3091,10 +3121,13 @@
       V2._pfrLoading = false;
       // la colonne CA protégée se recolle dès que la carte publique est là
       // (jamais côté OPSO : segmentation et commercial affecté du réseau Intégral, 30/09/2026)
-      if (window.PHARMA_FR && V2.loadFiles && !V2.enGroupement()) { try { V2.loadFiles(['pharmafrca', 'pharmafrseg', 'pharmafrcomm']); } catch (e) {} }
-      try { V2.reconcilePharma(); } catch (e) {}
-      var cbs = V2._pfrCbs || []; V2._pfrCbs = [];
-      cbs.forEach(function (f) { try { f(); } catch (e) {} });
+      // 01/12/2026 — les rappels attendent les tables protégées (contacts compris), délai maximal 8 s.
+      var suite = function () {
+        try { V2.reconcilePharma(); } catch (e) {}
+        var cbs = V2._pfrCbs || []; V2._pfrCbs = [];
+        cbs.forEach(function (f) { try { f(); } catch (e) {} });
+      };
+      if (window.PHARMA_FR) { try { V2.apresTablesPharmaFr(suite); } catch (e) { suite(); } } else suite();
     };
     document.head.appendChild(s);
   };

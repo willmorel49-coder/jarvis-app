@@ -34,11 +34,18 @@
     var done = false, fin = function (e) { if (!done) { done = true; cb(e); } };
     // Même adresse que v2-app.js (jeton des données V2_DATAV) : un seul téléchargement.
     var s = document.createElement('script'); s.src = 'pharma-fr-data.js?v=' + (window.V2_DATAV || '');
-    s.onload = function () { if (V2.loadFiles) V2.loadFiles(['pharmafrca', 'pharmafrseg', 'pharmafrcomm']); fin(window.PHARMA_FR ? null : 'err'); };
+    // 01/12/2026 — les tables protégées (dont les CONTACTS : téléphone des fiches) passent par la promesse commune de v2-app.js
+    // (délai maximal 8 s, rien à attendre côté groupement) ; `attend` retient le sondage ci-dessous le temps de cette attente.
+    var attend = false;
+    s.onload = function () {
+      if (window.PHARMA_FR && V2.apresTablesPharmaFr && !V2.enGroupement()) { attend = true; V2.apresTablesPharmaFr(function () { attend = false; fin(window.PHARMA_FR ? null : 'err'); }); return; }
+      if (V2.loadFiles) V2.loadFiles(['pharmafrca', 'pharmafrseg', 'pharmafrcomm']);
+      fin(window.PHARMA_FR ? null : 'err');
+    };
     s.onerror = function () { fin('err'); };
     document.head.appendChild(s);
     var t0 = Date.now(), iv = setInterval(function () {
-      if (window.PHARMA_FR) { clearInterval(iv); fin(null); }
+      if (window.PHARMA_FR && !attend) { clearInterval(iv); fin(null); }
       else if (Date.now() - t0 > 25000) { clearInterval(iv); fin('err'); }
     }, 150);
   }
@@ -77,10 +84,10 @@
   function buildGD() { GD = {}; var A = window.GRP_PROSPECTS || []; for (var i = 0; i < A.length; i++) { if (A[i] && A[i].nom) GD[norm(canonGrp(A[i].nom))] = A[i]; } }
   function ensureDetails(cb) {
     if (window.GRP_PROSPECTS) { buildGD(); cb(); return; }
-    var s = document.createElement('script'); s.src = '../groupements-data.js' + CB;
-    s.onload = function () { buildGD(); cb(); };
-    s.onerror = function () { GD = {}; cb(); };
-    document.head.appendChild(s);
+    // 01/12/2026 — groupements-data.js est protégé (seau, racine) : chargeur protégé (clé « grpprospects »), jamais côté groupement
+    // (rôle opso = liste blanche du seau : la demande serait refusée) — leur carte n'a alors pas les fiches détaillées (GD vide).
+    if (V2.enGroupement() || !V2.loadFiles) { GD = {}; cb(); return; }
+    V2.loadFiles(['grpprospects']).then(function () { buildGD(); cb(); }, function () { GD = {}; cb(); });
   }
   function details(name) { return GD ? GD[norm(canonGrp(name))] : null; }
   function infoOf(name) { var I = window.GRP_INFO; return I ? I[norm(canonGrp(name))] : null; }   // description + contacts + actus (scrapés)

@@ -1162,6 +1162,8 @@
     // officines nommées avec le prénom de qui les suit. Sur un dépôt public,
     // c'est notre couverture terrain lisible département par département.
     pharmafrcomm: 'pharma-fr-comm.js',
+    // 01/12/2026 — les MAILS et les téléphones enrichis des officines de France ont quitté pharma-fr-data.js (dépôt public) : table protégée {n, m:{id:[tel, mail]}}, recollée dans fusionsProtegees().
+    pharmafrcontacts: 'pharma-fr-contacts.js',
     // 14/10/2026 — secteurs ajoutés (UGA -> commercial) : donnée de couverture terrain, protégée comme le commercial affecté.
     secteursajoutes: 'secteurs-ajoutes.js',
     // 28/09/2026 — les 154 prix nets IP des 8 offres marketing officielles.
@@ -1185,6 +1187,9 @@
     cap3000: 'cap3000-data.js',
     sagitta: 'sagitta-shortlist-data.js',
     clients: 'clients-data.js',
+    // 01/12/2026 — compléments d'annuaire (mails et tél. retrouvés) et fiches des groupements : protégés, chargés par le chargeur protégé (jamais côté groupement).
+    mailscomplement: 'v2/mails-complement-data.js',
+    grpprospects: 'groupements-data.js',
     // wml (27 Mo : officines + ventes réseau) — chargé À LA DEMANDE au 1er rendu,
     // plus au boot (sortait 27 Mo du chargement initial = écran blanc figé 30 s).
     // ⚠️ dans crm/v2/, pas crm/ → chemin préfixé v2/ (base loadFiles = '../').
@@ -1287,6 +1292,7 @@
     biosimcomplet: 'biosimilaires-complet.js',
     pharmafrseg: 'pharma-fr-seg.js',
     pharmafrcomm: 'pharma-fr-comm.js',
+    pharmafrcontacts: 'pharma-fr-contacts.js',
     secteursajoutes: 'secteurs-ajoutes.js',
     mktipprix: 'mkt-ip-prix.js',
     mktnr: 'mkt-nr-data.js',
@@ -1295,6 +1301,10 @@
     sagitta: 'sagitta-shortlist-data.js',
     clientscond: 'clients-cond.js',
     clientsactifs: 'clients-actifs.js',
+    // 01/12/2026 — base clients saisie (clients-data.js), compléments d'annuaire, fiches des groupements : sortis du dépôt public.
+    clients: 'clients-data.js',
+    mailscomplement: 'mails-complement-data.js',
+    grpprospects: 'groupements-data.js',
     margeprive: 'marge-regles-prive.js',
     // 30/09/2026 — réglage du suivi de rémunération OPSO (confidentiel) : chargé par opso/v2 seul.
     opsocontrat: 'opso-contrat-data.js',
@@ -1662,6 +1672,12 @@
                  function () { console.warn('[V2] fichier protégé manquant : ' + nom); cb(false); });
   };
 
+  // 01/12/2026 — lit le TEXTE d'un fichier du seau (points.json de la carte des groupements) : même chemin que les scripts
+  // protégés (rangement local d'abord, adresse signée sinon), sans l'exécuter. cb(texte) ; ko() si refusé ou introuvable.
+  V2.lireTexteProtege = function (nom, cb, ko) {
+    texteProtege(nom, V2.versionDonnees || '', cb, ko || function () {});
+  };
+
   // 27/11/2026 — étude de zone enrichie (etudes-enrichies/<version>/<finess>.json.gz) : des OCTETS compressés, pas un script.
   // Le dossier est daté et ses fichiers ne sont jamais remplacés : la copie rangée sur l'appareil se garde sous le seul nom
   // du fichier (même tiroir que les autres fichiers protégés). cb(ArrayBuffer), ou cb(null) si le fichier manque ou est refusé :
@@ -2019,6 +2035,7 @@
     pharmafrca: 'PHARMA_FR_CA',
     pharmafrseg: 'PHARMA_FR_SEG',
     pharmafrcomm: 'PHARMA_FR_COMM',
+    pharmafrcontacts: 'PHARMA_FR_CONTACTS',
     secteursajoutes: 'SECTEURS_AJOUTES',
     mktipprix: 'MKT_IP_PRIX',
     wmlca: 'WML_OFF_CA',
@@ -2039,6 +2056,8 @@
     cap3000: 'CAP3000',
     sagitta: 'SAGITTA_SHORTLIST',
     clients: 'CLIENTS',
+    mailscomplement: 'MAILS_COMPLEMENT',
+    grpprospects: 'GRP_PROSPECTS',
     wml: 'WML_OFFICINES',
     grplogos: 'GRP_LOGOS',
     catcomplet: 'CATALOGUE_COMPLET',
@@ -2226,6 +2245,20 @@
       _fusionsFaites.pharmafrcomm = true;
       if (nC < PC.n) console.warn('[V2] commerciaux : ' + nC + ' points rattachés pour ' + PC.n + ' officines protégées');
     }
+    // 01/12/2026 — les contacts (téléphone = case 9, mail = case 11) reviennent sur la base nationale. Le fichier public n'a plus aucun
+    // mail et seulement les téléphones FINESS : une valeur VIDE de la table ne remplace jamais la case publique, un id absent = rien à recoller.
+    if (!_fusionsFaites.pharmafrcontacts && window.PHARMA_FR && window.PHARMA_FR.p && window.PHARMA_FR_CONTACTS && window.PHARMA_FR_CONTACTS.m) {
+      var PK = window.PHARMA_FR_CONTACTS, pK = window.PHARMA_FR.p, nK = 0;
+      for (var ki = 0; ki < pK.length; ki++) {
+        var ck = PK.m[String(pK[ki][13])];
+        if (!ck) continue;
+        if (ck[0]) pK[ki][9] = ck[0];
+        if (ck[1]) pK[ki][11] = ck[1];
+        nK++;
+      }
+      _fusionsFaites.pharmafrcontacts = true;
+      if (nK < PK.n) console.warn('[V2] contacts : ' + nK + ' points rattachés pour ' + PK.n + ' officines protégées');
+    }
     // 14/10/2026 — secteurs ajoutés : à l'arrivée de la table, la liste « Prospects » (déjà rendue sans elle) se redessine une fois.
     if (!_fusionsFaites.secteursajoutes && window.SECTEURS_AJOUTES) {
       _fusionsFaites.secteursajoutes = true;
@@ -2291,7 +2324,7 @@
     // base nationale se recalculent (V2.reconcilePharma, la seule règle), et La carte, si elle est
     // ouverte, se recale. Vu en vraie session : une carte ouverte avant eux restait à 0 CA. Même filet
     // que REPRISES en tête de fichier. Une seule fois par arrivée (_etatCarte), pas à chaque bridge().
-    var etat = (window.WML_OFFICINES ? 'w' : '') + (_fusionsFaites.wmlca ? 'c' : '') + (_fusionsFaites.pharmafr ? 'p' : '') + (_fusionsFaites.pharmafrseg ? 's' : '') + (_fusionsFaites.pharmafrcomm ? 'm' : '') + (_fusionsFaites.secteursajoutes ? 'u' : '') + (_fusionsFaites.clientsactifs ? 'a' : '');
+    var etat = (window.WML_OFFICINES ? 'w' : '') + (_fusionsFaites.wmlca ? 'c' : '') + (_fusionsFaites.pharmafr ? 'p' : '') + (_fusionsFaites.pharmafrseg ? 's' : '') + (_fusionsFaites.pharmafrcomm ? 'm' : '') + (_fusionsFaites.pharmafrcontacts ? 'k' : '') + (_fusionsFaites.secteursajoutes ? 'u' : '') + (_fusionsFaites.clientsactifs ? 'a' : '');
     if (etat !== _etatCarte) {
       _etatCarte = etat;
       if (window.PHARMA_FR) {

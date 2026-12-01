@@ -261,6 +261,7 @@ pharma-fr-seg.js
 mkt-ip-prix.js
 # 28/09/2026 — le commercial affecté (604 officines) : notre couverture terrain.
 pharma-fr-comm.js
+pharma-fr-contacts.js
 wml-officines-ca.js
 wml-offilog.json
 biosimilaires-complet.js
@@ -302,3 +303,12 @@ connexions-jarvis-prospection.js
 # Chargé par AUCUNE app vivante (seul chargeur : crm/perf-boot.js, lui-même chargé par aucune page — vérifié).
 # generate_client_products.py l'écrit encore s'il est relancé : cette ligne l'empêche de repartir en ligne.
 crm/client-products.js
+# 01/12/2026 — étape 2c : contacts d'officines retirés du dépôt public (copie dans le seau protégé / copie privée ~/JARVIS/DOCS-PROTEGES-2026-12-01/etape-2c/)
+crm/clients-data.js
+crm/v2/mails-complement-data.js
+crm/groupements-data.js
+crm/v2/points.json
+crm/v2/pharmacies.json
+scripts/mails/sites.json
+scripts/mails/osm.json
+scripts/mails/a-trouver.json

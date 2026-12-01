@@ -5,7 +5,7 @@
 // Fait tourner les vrais fichiers de données et la vraie V2.canonGrp (extraite de v2-app.js), sans réseau.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
 
 const lire = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
@@ -14,7 +14,10 @@ vm.runInContext(lire('crm/v2/groupement-alias.js'), ctx);
 vm.runInContext(lire('crm/v2/pharma-fr-data.js') + '\n;window.PHARMA_FR = window.PHARMA_FR || (typeof PHARMA_FR!=="undefined"?PHARMA_FR:null);', ctx);
 vm.runInContext(lire('crm/v2/wml-officines-data.js') + '\n;window.WML_OFFICINES = WML_OFFICINES;', ctx);
 const W = ctx.window, A = W.GRP_ALIAS;
-const POINTS = JSON.parse(lire('crm/v2/points.json'));
+// 01/12/2026 — points.json et groupements-data.js ne sont plus suivis par git (sortis du dépôt public, déposés dans le seau protégé) :
+// au checkout de la CI ils n'existent pas. Les deux tests qui les lisent tournent quand le fichier est là (poste de Will, atelier) et sont ignorés sinon.
+const sansFichier = (f) => existsSync(new URL('../' + f, import.meta.url)) ? false : 'fichier protégé absent du dépôt public : ' + f;
+const POINTS = existsSync(new URL('../crm/v2/points.json', import.meta.url)) ? JSON.parse(lire('crm/v2/points.json')) : [];
 
 // la vraie fonction de l'app
 const ligne = lire('crm/v2/v2-app.js').split('\n').find((l) => l.includes('V2.canonGrp = function'));
@@ -61,7 +64,7 @@ test('0 nom brut sans alias chez les clientes (WML)', () => {
   W.WML_OFFICINES.forEach((o) => { const g = String(o.groupement || '').trim(); if (g && g !== '—' && !A[cle(g)]) sans.add(g); });
   assert.deepEqual([...sans], []);
 });
-test('carte de France (points.json) : après canonisation, ni Aelia ni Lafayette seul', () => {
+test('carte de France (points.json) : après canonisation, ni Aelia ni Lafayette seul', { skip: sansFichier('crm/v2/points.json') }, () => {
   const noms = new Set(POINTS.map((p) => canon(p[3] || '—')));
   assert.ok(!noms.has('Aelia') && !noms.has('Lafayette') && !noms.has('LAFAYETTE'));
   assert.ok(noms.has('Co&Pharm') && noms.has('Pharmacie Lafayette'));
@@ -72,7 +75,7 @@ test('le code branche bien la canonisation aux endroits qui lisaient les noms br
   assert.match(lire('crm/v2/v2-boot.js'), /grpCanonBoot\(o\.groupement\)/);
   assert.match(lire('crm/v2/v2-groupements.js'), /GP\.forEach\(function \(p\) \{ if \(p\[3\]\) p\[3\] = V2\.canonGrp/);
 });
-test('plus de fiche « Aelia » (fausse : SIREN d\'une société immobilière) dans groupements-data.js', () => {
+test('plus de fiche « Aelia » (fausse : SIREN d\'une société immobilière) dans groupements-data.js', { skip: sansFichier('crm/groupements-data.js') }, () => {
   const c = {}; vm.createContext(c); vm.runInContext(lire('crm/groupements-data.js') + ';this.G = GRP_PROSPECTS;', c);
   assert.ok(!c.G.some((x) => /aelia/i.test(x.nom)));
   assert.ok(c.G.some((x) => x.nom === 'Co&Pharm' && x.siren === '520173113'));
@@ -101,9 +104,8 @@ test('l\'export du fichier clients sort le nom canonique (la base porte SANOFI, 
   assert.ok(lire('crm/v2/v2-pharma.js').includes("V2.canonGrp(pr.groupement || ov.groupement || b[6] || p.groupement || '')"));
 });
 
-test('les anciennes pages OPSO et Essentiels ne resservent plus l\'ancien groupements-data.js (fiche Aelia)', () => {
+test('les anciennes pages OPSO et Essentiels ne chargent plus groupements-data.js (protégé depuis le 01/12/2026)', () => {
   for (const f of ['opso/index.html', 'essentiels-pharma/index.html']) {
-    const v = (lire(f).match(/groupements-data\.js\?v=([^"]+)"/) || [])[1];
-    assert.ok(v && v !== '20260715e' && v !== '20260717ep9', f + ' : ?v= encore ancien (' + v + ')');
+    assert.ok(!/groupements-data\.js/.test(lire(f)), f + ' : groupements-data.js est encore chargé en direct');
   }
 });

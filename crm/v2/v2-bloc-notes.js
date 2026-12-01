@@ -144,7 +144,8 @@
       if (!actif()) return;
       dessinerListe(); planifier();
       // la base nationale des officines ne se charge que s'il y a des mises à jour à rattacher à une fiche
-      if (S.rows.some(function (r) { return actionsDe(r).some(function (a) { return a.pf; }); }) && !window.PHARMA_FR && V2.ensurePharmaFr) {
+      if (S.rows.some(function (r) { return actionsDe(r).some(function (a) { return a.pf; }); }) && V2.ensurePharmaFr) {
+        // 01/12/2026 — sans le test « base absente » : ensurePharmaFr rend la main tout de suite si tout est là, et attend la table des contacts sinon.
         V2.ensurePharmaFr(function () { if (actif()) dessinerListe(); });
       }
     });

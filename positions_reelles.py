@@ -171,6 +171,9 @@ def calculer():
         if not os.path.exists(f):
             sys.exit('ARRÊT : source absente ' + f)
     _, data, _ = lire_pharma_fr(PHARMA_FR)
+    # 01/12/2026 — le rapprochement par téléphone (p[9]) a besoin des téléphones enrichis : table locale.
+    import proteger_conditions
+    proteger_conditions.charger_avec_contacts(data, 'positions_reelles.py')
     pts = {}
     for p in data['p']:
         pts.setdefault(str(p[13]), p)
@@ -322,6 +325,10 @@ def appliquer(pos):
     avant = tete + PREFIXE + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + queue
     if avant != io.open(PHARMA_FR, encoding='utf-8').read():
         sys.exit('ARRÊT : relecture de pharma-fr-data.js non identique, rien écrit')
+    # 01/12/2026 — le fichier public n'a plus de mails ni de téléphones enrichis : on les recolle
+    # depuis pharma-fr-contacts.js avant de réécrire, puis le découpeur les ressort (voir main()).
+    import proteger_conditions
+    proteger_conditions.charger_avec_contacts(data, 'positions_reelles.py')
     pc = {str(k): v for k, v in positions_corrigees().items()}
     exclus = {str(x) for x in lire_constante('_NON_PH_IDS')}
     avant_n = len(data['p'])
@@ -353,6 +360,8 @@ def main():
     if '--appliquer' in sys.argv:
         n, retires = appliquer(pos)
         print('points replacés dans pharma-fr-data.js :', n, '| non-officines retirées :', retires)
+        import proteger_conditions   # 01/12/2026 — le fichier réécrit porte les mails : on le redécoupe
+        proteger_conditions.apres_ecriture(PHARMA_FR)
 
 
 if __name__ == '__main__':

@@ -296,7 +296,8 @@
     return Promise.all([
       window.CLIENTS ? Promise.resolve() : V2.loadFiles(['clients']),
       new Promise(function (ok) {
-        if (window.PHARMA_FR || !V2.ensurePharmaFr) { ok(); return; }
+        // 01/12/2026 — même si la base est déjà là, on passe par ensurePharmaFr : il attend la table des contacts (mails), le ciblage de campagne lit les mails d'un seul coup.
+        if (!V2.ensurePharmaFr) { ok(); return; }
         V2.ensurePharmaFr(function () { ok(); });
       })
     ]);

@@ -145,6 +145,137 @@ def pharma_fr():
                % (J, AV, len(comm), json.dumps(gardes_c, ensure_ascii=False), json.dumps(comm)))
     fait.append('pharma-fr (%d CA, %d segments, %d commerciaux)' % (len(ca), len(seg), len(comm)))
 
+# ── 01/12/2026 (étape 2c) — contacts d'officine : mails et téléphones enrichis ──
+# Les MAILS (case 11) sortent tous du fichier public ; un TÉLÉPHONE (case 9) ne sort que
+# s'il n'est pas le téléphone FINESS de la même officine (officines-infos-data.js, annuaire
+# officiel déjà public). Ils vont dans pharma-fr-contacts.js (gitignoré, seau Supabase).
+INFOS = 'crm/v2/officines-infos-data.js'
+CONTACTS = 'pharma-fr-contacts.js'
+
+def cle_tel(t):
+    """Chiffres seuls ; « 33 » + 9 chiffres = « 0 » + 9 chiffres ; on compare les 9 derniers."""
+    d = re.sub(r'[^0-9]', '', str(t or ''))
+    if len(d) == 11 and d.startswith('33'):
+        d = '0' + d[2:]
+    return d[-9:] if len(d) >= 9 else d
+
+def tels_finess():
+    """id -> clé du téléphone FINESS ; {} si le fichier est absent, illisible ou trop court (< 10 000)."""
+    try:
+        s = io.open(os.path.join(BASE, INFOS), encoding='utf-8').read()
+        m = re.search(r'window\.OFFICINES_INFOS\s*=\s*(\{.*\});?\s*$', s, re.S)
+        d = json.loads(m.group(1))
+    except Exception:
+        return {}
+    if len(d) < 10000:
+        return {}
+    return {str(k): cle_tel(v[1]) for k, v in d.items() if len(v) > 1 and v[1]}
+
+def lire_table_contacts():
+    """La table locale {id: [tel, mail]}, ou None si elle n'existe pas."""
+    chemin = os.path.join(BASE, CONTACTS)
+    if not os.path.exists(chemin):
+        return None
+    # La table s'écrit `{n:<nb>, m:{...}}` (clés non guillemetées) : on ne lit que `m`, du vrai JSON.
+    m = re.search(r'window\.PHARMA_FR_CONTACTS\s*=\s*\{n:\d+,\s*m:(\{.*\})\};?\s*$',
+                  io.open(chemin, encoding='utf-8').read(), re.S)
+    if not m:
+        sys.exit('ARRÊT : %s illisible, rien écrit' % CONTACTS)
+    return json.loads(m.group(1))
+
+def recoller_contacts(d):
+    """Remet tel (case 9) et mail (case 11) dans d['p'] depuis la table locale. Rend le nombre
+    de points touchés, ou None si la table n'existe pas."""
+    t = lire_table_contacts()
+    if t is None:
+        return None
+    n = 0
+    for pt in d.get('p') or []:
+        c = t.get(str(pt[13])) if len(pt) > 13 else None
+        if not c:
+            continue
+        if c[0]: pt[9] = c[0]
+        if c[1]: pt[11] = c[1]
+        n += 1
+    return n
+
+def charger_avec_contacts(d, qui):
+    """Pour les scripts qui PARTENT du fichier public (enrichir_pharma_fr.py, positions_reelles.py) :
+    recolle la table locale ; sans table et sans aucun mail dans le fichier, on s'arrête (sinon le
+    script réécrirait un fichier sans contacts sans le dire)."""
+    n = recoller_contacts(d)
+    if n is None:
+        if not any(len(pt) > 11 and pt[11] for pt in d.get('p') or []):
+            sys.exit('ARRÊT (%s) : %s absent et crm/v2/pharma-fr-data.js sans aucun mail. Poser la table '
+                     'depuis la copie privée ou le seau donnees-protegees, puis relancer.' % (qui, CONTACTS))
+    return n
+
+def apres_ecriture(chemin):
+    """À appeler quand un script vient d'écrire un fichier au format pharma-fr-data.js : si c'est le
+    fichier public du dépôt, on le redécoupe tout de suite ; sinon on prévient qu'il porte les mails."""
+    pub = os.path.realpath(os.path.join(BASE, 'crm/v2/pharma-fr-data.js'))
+    if os.path.realpath(chemin) == pub:
+        import subprocess
+        r = subprocess.run([sys.executable, os.path.join(BASE, 'proteger_conditions.py')])
+        if r.returncode != 0:
+            sys.exit('ARRÊT : proteger_conditions.py a échoué — ne pas committer.')
+    else:
+        print('⚠️ %s porte les mails et les téléphones : lancer proteger_conditions.py après la recopie '
+              'dans crm/v2/ (ne jamais committer ce fichier tel quel).' % chemin)
+
+def pharma_contacts():
+    p = os.path.join(BASE, 'crm/v2/pharma-fr-data.js')
+    s = io.open(p, encoding='utf-8').read()
+    m = re.search(r'window\.PHARMA_FR=(\{.*\});?\s*$', s, re.S)
+    d = json.loads(m.group(1))
+    pts = d.get('p') or []
+    fin = tels_finess()
+    nouveau, n_mail, n_tel = {}, 0, 0
+    for pt in pts:
+        if len(pt) < 14:
+            continue
+        tel, mail = pt[9] or '', pt[11] or ''
+        garde = bool(tel) and fin.get(str(pt[13])) == cle_tel(tel) and cle_tel(tel) != ''
+        sort_tel = tel if (tel and not garde) else ''
+        if not sort_tel and not mail:
+            continue
+        i = str(pt[13])
+        if i in nouveau:   # id en double : on ne perd aucune valeur
+            nouveau[i] = [nouveau[i][0] or sort_tel, nouveau[i][1] or mail]
+        else:
+            nouveau[i] = [sort_tel, mail]
+        n_mail += 1 if mail else 0
+        n_tel += 1 if sort_tel else 0
+    # ⚠️ Rien à découper (fichier déjà propre) : on n'écrit RIEN — la table existante n'est
+    # jamais écrasée par du vide (leçon du 28/09).
+    if not nouveau:
+        return
+    # Fusion avec l'ancienne table (décision du 01/12/2026) : une case vide du public reprend
+    # l'ancienne valeur, une valeur du public l'emporte, un id absent du public reste tel quel.
+    ancien = lire_table_contacts() or {}
+    table = {}
+    for i, v in ancien.items():
+        table[i] = [v[0], v[1]]
+    for i, v in nouveau.items():
+        o = table.get(i, ['', ''])
+        table[i] = [v[0] or o[0], v[1] or o[1]]
+    for pt in pts:
+        if len(pt) < 14:
+            continue
+        if pt[11]: pt[11] = ''
+        if pt[9] and not (fin.get(str(pt[13])) == cle_tel(pt[9]) and cle_tel(pt[9]) != ''):
+            pt[9] = ''
+    ecrire('crm/v2/pharma-fr-data.js',
+           s[:m.start()] + 'window.PHARMA_FR=' + json.dumps(d, ensure_ascii=False, separators=(',', ':')) + ';\n')
+    ecrire(CONTACTS,
+           '// Intégral Pharma — téléphones et mails enrichis des officines — %s\n%s'
+           '// `m` = id -> [tel ou \'\', mail ou \'\']. Un id ABSENT = rien à recoller.\n'
+           'window.PHARMA_FR_CONTACTS = {n:%d, m:%s};\n'
+           % (J, AV, len(table), json.dumps(table, ensure_ascii=False)))
+    print('   pharma-fr contacts : %d mails, %d téléphones sortis du public' % (n_mail, n_tel))
+    fait.append('pharma-fr contacts (%d officines, %d mails, %d tél.)' % (len(table), n_mail, n_tel))
+
+
 def wml_officines():
     p = os.path.join(BASE, 'crm/v2/wml-officines-data.js')
     s = io.open(p, encoding='utf-8').read()
@@ -305,6 +436,15 @@ def controle_final():
         fautes.append('pharma-fr-data.js porte encore le commercial affecté')
     if [l for l in d.get('comm', []) if l]:
         fautes.append('pharma-fr-data.js porte encore les prénoms des commerciaux')
+    fin = tels_finess()
+    for pt in d.get('p', []):
+        if len(pt) < 14:
+            continue
+        if pt[11] or '@' in str(pt[9] or '') + str(pt[11] or ''):
+            fautes.append('pharma-fr-data.js porte encore un mail d\'officine'); break
+    if any(len(pt) > 13 and pt[9] and not (fin.get(str(pt[13])) == cle_tel(pt[9]) and cle_tel(pt[9]) != '')
+           for pt in d.get('p', [])):
+        fautes.append('pharma-fr-data.js porte encore un téléphone enrichi (autre que celui du FINESS)')
     parc = json.loads(io.open(os.path.join(BASE, 'crm/v2/parc-officines.json'),
                                encoding='utf-8').read())
     if 'parSegment' in parc:
@@ -327,7 +467,7 @@ def controle_final():
         sys.exit('ARRÊT : des conditions commerciales subsistent dans un fichier PUBLIC.')
 
 if __name__ == '__main__':
-    for fn in (benchmark, prod_stats, pharma_fr, wml_officines, biosimilaires,
+    for fn in (benchmark, prod_stats, pharma_fr, pharma_contacts, wml_officines, biosimilaires,
                marketing_offers, parc_officines):
         fn()
     controle_final()
