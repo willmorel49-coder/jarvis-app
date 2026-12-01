@@ -145,6 +145,8 @@ MARKETING/CATALOGUE ITP*.pdf
 MARKETING/L'integral*.pdf
 MARKETING/OFFRE V1 2026*.pdf
 MARKETING/IP PROSPECTION*.pdf
+# 01/12/2026 (soir) — oublié par l'étape 1 : prix Offilog Live lisibles. Seau : offres-2026/prix-offilog-live-opso-sante.pdf
+Prix Offilog Live*.pdf
 # 24/08/2026 — le HTML aussi. La règle ne visait que le PDF, alors que le HTML
 # qui le fabrique porte exactement les mêmes chiffres : prix net IP ET taux
 # d'abandon, référence par référence. Ignorer la sortie mais pas sa source,
