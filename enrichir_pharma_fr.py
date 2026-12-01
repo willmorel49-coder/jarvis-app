@@ -3,8 +3,9 @@
 
 Part de crm/v2/pharma-fr-data.js (Base France 12/2024 + FINESS Corse) et
 l'enrichit avec toutes les sources par-officine disponibles :
-  - FINESS du jour (data-pipeline-open, CSV léger, categetab=620) : téléphone,
-    UGA, dates d'ouverture/autorisation, ouvertures, preuve de fermeture ;
+  - FINESS+ (data.gouv.fr, jeu finess-structures-1, fichier MENSUEL le plus récent,
+    catégorie 620) : téléphone, dates d'ouverture/autorisation, ouvertures,
+    preuve de fermeture (depuis le 01/12/2026 ; avant : copie figée au 02/07/2026) ;
   - pharmacies_par_groupement.xlsx (national, ~17 500 officines) : groupement ;
   - crm/v2/wml-officines-data.js (1 934 clients CRM) : groupement des clients ;
   - crm/v2/mails-complement-data.js (133 officines) : e-mail / téléphone ;
@@ -19,9 +20,12 @@ Point : [lat,lng,ugaIdx,grpIdx,segIdx,commIdx,nom,ville,cp,tel,titulaire,email,c
 
 Usage :
   /usr/bin/python3 enrichir_pharma_fr.py --out /chemin/de/sortie.js
+  /usr/bin/python3 enrichir_pharma_fr.py --out s.js --finess finess-structures-mensuel-202611.json.gz --rapports DOSSIER
+  /usr/bin/python3 enrichir_pharma_fr.py --out s.js --enseignes-seules   (groupement « — » -> Giphar / Elsie Groupe, rien d'autre)
 """
 import argparse
 import csv
+import gzip
 import io
 import json
 import os
@@ -30,8 +34,12 @@ import sys
 import time
 import unicodedata
 import urllib.request
+from collections import Counter
+from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ROOT)
+import enseignes_atp  # noqa: E402  (Giphar / Elsie comme source de groupement et d'horaires)
 LIVE_APP = '/Users/williammorel/JARVIS/APP'  # dépôt vivant : STATS (gitignoré, hors worktree)
 OUT_SORTIES = '/Users/williammorel/.claude/outils/sorties/carte-lot3-2026-09-21'
 
@@ -41,7 +49,12 @@ MAILS = os.path.join(ROOT, 'crm', 'v2', 'mails-complement-data.js')
 PARC_MVT = os.path.join(ROOT, 'crm', 'v2', 'parc-mouvements.json')
 GRP_MAP = '/Users/williammorel/JARVIS/GROUPEMENTS/data/output/pharmacies_par_groupement.xlsx'
 FINESS_OLD = '/Users/williammorel/JARVIS/GROUPEMENTS/data/finess/finess1.csv'  # périmé (05/06 ou 12/05)
-FINESS_TODAY = os.path.join(OUT_SORTIES, 'data', 'finess_etablissements.csv')  # téléchargé le jour même
+FINESS_JEU = 'https://www.data.gouv.fr/api/1/datasets/finess-structures-1/'  # FINESS+ (même jeu que generate_reprises.py)
+FINESS_UA = ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
+             '(KHTML, like Gecko) Version/17.4 Safari/605.1.15')
+AGE_MAX_JOURS = 70       # au-delà, le fichier mensuel est figé : arrêt net
+MIN_OFFICINES = 15000    # en dessous, la source a changé de forme : arrêt net
+ENSEIGNES_DIR = '/Users/williammorel/JARVIS/GROUPEMENTS/data/enseignes'  # geojson Giphar / Elsie (hors dépôt)
 GAN = 'https://data.geopf.fr/geocodage/search/csv/'  # Géoplateforme IGN (même appel que build_pharma_fr.py)
 
 DATE_LIMITE_OUVERTURE = '2024-12-01'
@@ -95,48 +108,102 @@ def log(*a):
 
 # ───────────────────────── chargement pharma-fr-data.js ─────────────────────────
 
-def load_pharma_fr():
-    txt = open(PHARMA_FR_IN, encoding='utf-8').read()
+def load_pharma_fr(chemin=None):
+    txt = open(chemin or PHARMA_FR_IN, encoding='utf-8').read()
     m = re.search(r'window\.PHARMA_FR\s*=\s*(\{.*\});', txt, re.S)
     data = json.loads(m.group(1))
     return data
 
 
-# ───────────────────────── FINESS du jour (data-pipeline-open) ─────────────────────────
+# ───────────────────────── FINESS+ (data.gouv.fr, fichier mensuel) ─────────────────────────
 
 def dep_metro_corse(d):
     d = (d or '').strip()
     return d in ('2A', '2B') or (d.isdigit() and 1 <= int(d) <= 95)
 
 
-def load_finess_today():
-    """Officines (620) FINESS du jour, métropole+Corse. Renvoie une liste de dicts."""
-    csv.field_size_limit(10 ** 7)
+FINESS_INFO = {}  # mois / date de modification / origine du fichier FINESS+ lu (pour le rapport)
+
+
+def _http(u, t=240):
+    return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': FINESS_UA}), timeout=t).read()
+
+
+def finess_dernier_mensuel():
+    """Fichier mensuel FINESS+ le plus récent du catalogue : (url, 'AAAA-MM', date de modification)."""
+    d = json.loads(_http(FINESS_JEU, 40))
+    cands = []
+    for r in d.get('resources', []):
+        m = re.search(r'mensuel-(\d{4})(\d{2})', (r.get('title') or '') + ' ' + (r.get('url') or ''))
+        if m:
+            cands.append((m.group(1) + '-' + m.group(2), r.get('last_modified') or '', r['url']))
+    if not cands:
+        sys.exit('ARRÊT : aucun fichier mensuel FINESS+ dans le catalogue')
+    cands.sort(reverse=True)
+    mois, modif, url = cands[0]
+    return url, mois, modif
+
+
+def load_finess_today(fichier=None):
+    """Officines (620) FINESS+ (métropole+Corse). Renvoie une liste de dicts
+    {id, nom, cp, ville, tel, dateouv, dateautor, adresse}. `fichier` = .json.gz déjà téléchargé
+    (rejeu sans réseau) ; sinon le fichier mensuel le plus récent de data.gouv.fr (gardes 70 jours / 15 000)."""
+    if fichier:
+        brut = open(fichier, 'rb').read()
+        m = re.search(r'mensuel-(\d{4})(\d{2})', os.path.basename(fichier))
+        FINESS_INFO.update({'origine': 'fichier local ' + os.path.basename(fichier),
+                            'mois': (m.group(1) + '-' + m.group(2)) if m else '?', 'modifie': ''})
+    else:
+        url, mois, modif = finess_dernier_mensuel()
+        try:
+            jours = (datetime.now(timezone.utc) - datetime.fromisoformat(modif[:19]).replace(tzinfo=timezone.utc)).days
+        except Exception:
+            jours = None
+        if jours is None or jours > AGE_MAX_JOURS:
+            sys.exit('ARRÊT : dernier fichier mensuel FINESS+ modifié il y a %s jours (> %d) — source figée ?'
+                     % (jours, AGE_MAX_JOURS))
+        brut = _http(url)
+        FINESS_INFO.update({'origine': url, 'mois': mois, 'modifie': modif[:10]})
+    d = json.loads(gzip.decompress(brut))
+    del brut
+    aujourdhui = datetime.now(timezone.utc).strftime('%Y-%m-%d')
     out = []
-    with open(FINESS_TODAY, encoding='utf-8', errors='ignore') as f:
-        rd = csv.DictReader(f, delimiter=';')
-        for r in rd:
-            if (r.get('categetab') or '').strip() != '620':
+    for p in d.get('pmej', []):
+        for e in (p.get('ege') or []):
+            if str(e.get('categorieentiteGeographiqueExercice')) != '620':
                 continue
-            if not dep_metro_corse(r.get('departement')):
+            ge = e.get('informationsGeneralesEGE') or {}
+            # FINESS+ garde les officines FERMÉES (etatObjet 'I', dateFermeture passée : 4 135 au 01/12/2026) ;
+            # l'ancien CSV ne listait que les ouvertes. On les écarte : sinon elles passeraient pour des
+            # « FINESS sans correspondance » (ouvertures candidates) et fausseraient le rapprochement.
+            if str(e.get('etatObjet') or 'A') != 'A' or (ge.get('dateFermeture') or '9999')[:10] <= aujourdhui:
                 continue
-            m = re.match(r'\s*(\d{5})\s+(.*)', r.get('ligneacheminement') or '')
-            cp = m.group(1) if m else ''
-            ville = norm(m.group(2)) if m else ''
-            nom = (r.get('rs') or r.get('rslongue') or '').strip()
-            voie = ' '.join(x for x in [r.get('numvoie', ''), r.get('typvoie', ''), r.get('voie', ''),
-                                        r.get('compvoie', '')] if x).strip()
-            adresse = (voie or r.get('lieuditbp') or '') + ', ' + cp + ' ' + ville
+            ad = (e.get('adresse') or [{}])[0]
+            cog = str(ad.get('cogCommune') or '')
+            dep = cog[:2]
+            if not dep_metro_corse(dep):
+                continue
+            cp = cp5(ad.get('codePostal'))
+            ville = norm(ad.get('ligneAcheminement'))
+            tel = ''
+            for c in (e.get('contact') or []):
+                tel = tel or ((c.get('telecom') or {}).get('telephone') or '')
+            voie = ' '.join(str(x) for x in [ad.get('numeroVoie') or '', ad.get('typeVoie') or '',
+                                             ad.get('libelleVoie') or '', ad.get('complementVoie') or ''] if x).strip()
+            adresse = (voie or str(ad.get('lieuDit') or '')) + ', ' + cp + ' ' + ville
             out.append({
-                'id': (r.get('nofinesset') or '').strip(),
-                'nom': nom,
+                'id': (ge.get('numFinessEge') or '').strip(),
+                'nom': (ge.get('nomEgeCourt') or ge.get('nomEgeLong') or '').strip(),
                 'cp': cp,
                 'ville': ville,
-                'tel': (r.get('telephone') or '').strip(),
-                'dateouv': (r.get('dateouv') or '').strip(),
-                'dateautor': (r.get('dateautor') or '').strip(),
+                'tel': str(tel).strip(),
+                'dateouv': (ge.get('dateOuverture') or '')[:10],
+                'dateautor': (ge.get('datePremiereAutorisation') or '')[:10],
                 'adresse': adresse.strip(' ,'),
             })
+    if len(out) < MIN_OFFICINES:
+        sys.exit('ARRÊT : seulement %d officines lues dans FINESS+ (< %d) — la source a changé de forme.'
+                 % (len(out), MIN_OFFICINES))
     return out
 
 
@@ -281,11 +348,130 @@ def in_bbox_metro(lat, lng):
 
 # ───────────────────────── programme principal ─────────────────────────
 
+ENTETE_COMPLET = ('// Copilote — carte nationale pharmacies (hors DOM-TOM) : UGA, groupement,\n'
+                  '// segmentation client/prospect, commercial réseau. build_pharma_fr.py +\n'
+                  '// enrichir_pharma_fr.py (lot 3, 21/09/2026) : FINESS+, groupements,\n'
+                  '// CRM, e-mails. Chaque point: [lat,lng,ugaIdx,grpIdx,segIdx,commIdx,nom,\n'
+                  '// ville,cp,tel,titulaire,email,ca,id]. meta.fermees = fermetures PROUVÉES.\n')
+
+def ecrire_js(out_path, data, entete):
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    with open(out_path, 'w', encoding='utf-8') as fh:
+        fh.write(entete)
+        fh.write('window.PHARMA_FR=' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')
+    return os.path.getsize(out_path)
+
+
+def controles_finaux(P, ids0_set, n0, taille):
+    """Étape 7 : contrôles sur le fichier écrit. Renvoie (id perdus, doublons nouveaux, hors bbox)."""
+    ids_after = [p[13] for p in P]
+    ids_after_set = set(ids_after)
+    ids_lost = ids0_set - ids_after_set
+    ids_new_dup = Counter(ids_after)
+    new_dups = {k: v for k, v in ids_new_dup.items() if v > 1 and k not in {'2261313', '2213060'}}
+    hors_bbox = [p for p in P if not (is_corse(p[8]) or p[8][:2] in ('97', '98')) and not in_bbox_metro(p[0], p[1])]
+    log('   lignes avant/après : %d -> %d (+%d)' % (n0, len(P), len(P) - n0))
+    log('   id perdus : %d' % len(ids_lost))
+    log('   id en double NOUVEAUX (hors les 2 préexistants) : %d' % len(new_dups))
+    log('   points hors bbox métropole (hors DOM/Corse) : %d' % len(hors_bbox))
+    log('   taille fichier : %.2f Mo %s' % (taille / 1048576.0, '⚠️ > 3,2 Mo' if taille > 3.2 * 1048576 else '(OK, < 3,2 Mo)'))
+    return ids_lost, new_dups, hors_bbox
+
+
+def etape_enseignes(P, grp_l, args, report):
+    """Giphar / Elsie : remplit UNIQUEMENT les groupements « — » (règle de Will, 01/12/2026) ;
+    un groupement déjà rempli et différent n'est jamais touché, la ligne va dans la liste de contrôle."""
+    fiches = enseignes_atp.charger_fiches(args.enseignes)
+    log('   %d fiches d\'enseigne lues (%s)' % (len(fiches), args.enseignes))
+    liens, st = enseignes_atp.rapprocher(P, fiches)
+    cpt, desaccords = enseignes_atp.appliquer(P, grp_l, liens)
+    rep_ = {'fiches': {}, 'points_en_collision': st['_points_en_collision']}
+    for src in ('giphar_fr', 'elsie_sante_fr'):
+        a, c = st[src], cpt.get(src, {'remplis': 0, 'memes': 0, 'desaccords': 0})
+        rep_['fiches'][src] = dict(a, **c)
+        log('   %s : %d fiches | retrouvées %d (tél. %d, cp+nom %d) | non retrouvées %d | collisions %d fiches'
+            % (src, a['fiches'], a['retrouvees'], a['tel'], a['nom'], a['non_retrouvees'], a['collisions_fiches']))
+        log('       -> groupement rempli (« — » -> %s) : %d | même groupement : %d | désaccords (non touchés) : %d'
+            % ('Giphar' if src == 'giphar_fr' else 'Elsie Groupe', c['remplis'], c['memes'], c['desaccords']))
+    par_grp = Counter(d[3] for d in desaccords)
+    rep_['desaccords_par_groupement'] = dict(par_grp.most_common())
+    report['enseignes'] = rep_
+    if args.desaccords_out:
+        data_f = json.load(open(os.path.join(ROOT, 'fermetures_carte.json'), encoding='utf-8'))['officines']
+        n = enseignes_atp.ecrire_desaccords(args.desaccords_out, P, desaccords, set(load_wml_ids()), set(map(str, data_f)))
+        log('   liste de contrôle : %d lignes -> %s' % (n, args.desaccords_out))
+    if args.horaires_out:
+        h, ecartees, sans = enseignes_atp.horaires_par_id(P, liens)
+        taille = enseignes_atp.ecrire_horaires(
+            args.horaires_out, h,
+            'pages des enseignes Giphar et Elsie Santé, relevées par alltheplaces le 21/11/2026, licence CC-0', '2026-11-21')
+        sh = enseignes_atp.stats_horaires(h)
+        rep_['horaires'] = dict(sh, ecartees=len(ecartees), fiches_sans_horaires=sans, octets=taille)
+        log('   horaires : %s | chaînes écartées %d | sans horaires %d | %.1f Ko -> %s'
+            % (sh, len(ecartees), sans, taille / 1024.0, args.horaires_out))
+        if ecartees:
+            json.dump(ecartees, open(os.path.splitext(args.horaires_out)[0] + '-ecartees.json', 'w', encoding='utf-8'),
+                      ensure_ascii=False, indent=1)
+    return liens, desaccords
+
+
+def load_wml_ids():
+    try:
+        return re.findall(r'"id":"?([\w-]+)"?', open(WML, encoding='utf-8').read())
+    except Exception:
+        return []
+
+
+def enseignes_seules(args):
+    """Mode --enseignes-seules : charge la carte actuelle, ne fait QUE l'étape enseignes (aucune lecture FINESS,
+    aucun autre remplissage, aucune ouverture), recopie meta.fermees depuis fermetures_carte.json, écrit,
+    puis lance les contrôles de l'étape 7. Le fichier garde son en-tête ; meta n'est pas touché (hors fermees)."""
+    report = {}
+    data = load_pharma_fr(args.entree)
+    txt = open(args.entree or PHARMA_FR_IN, encoding='utf-8').read()
+    entete = txt[:txt.index('window.PHARMA_FR=')]
+    P = data['p']
+    n0 = len(P)
+    ids0_set = set(p[13] for p in P)
+    log('== enseignes seules : %d points, %d groupements ==' % (n0, len(data['grp'])))
+    etape_enseignes(P, data['grp'], args, report)
+    _fc = os.path.join(ROOT, 'fermetures_carte.json')
+    if not os.path.exists(_fc):
+        sys.exit('ARRÊT : fermetures_carte.json absent')
+    data['meta']['fermees'] = sorted(json.load(open(_fc, encoding='utf-8'))['officines'])
+    data['p'] = P
+    taille = ecrire_js(args.out, data, entete)
+    log('   -> %s (%.2f Mo)' % (args.out, taille / 1048576.0))
+    log('== 7. contrôles ==')
+    ids_lost, new_dups, hors_bbox = controles_finaux(P, ids0_set, n0, taille)
+    report['controles'] = {'n_avant': n0, 'n_apres': len(P), 'id_perdus': len(ids_lost),
+                           'id_doublons_nouveaux': len(new_dups), 'hors_bbox': len(hors_bbox), 'taille_octets': taille}
+    os.makedirs(args.rapports, exist_ok=True)
+    json.dump(report, open(os.path.join(args.rapports, 'H-enseignes-seules.json'), 'w', encoding='utf-8'),
+              ensure_ascii=False, indent=2)
+    log('== FINI (enseignes seules) ==')
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True, help='fichier .js de sortie (JAMAIS le worktree pendant la mise au point)')
     ap.add_argument('--no-geocode', action='store_true', help='saute le géocodage des ouvertures (test rapide)')
+    ap.add_argument('--finess', help='fichier FINESS+ .json.gz déjà téléchargé (rejeu sans réseau)')
+    ap.add_argument('--rapports', default=OUT_SORTIES,
+                    help='dossier des rapports C-/D-/E-/F-/G-*.json (défaut : celui du 21/09/2026, à ne pas écraser en essai)')
+    ap.add_argument('--enseignes', default=ENSEIGNES_DIR,
+                    help='dossier des geojson Giphar / Elsie (alltheplaces, hors dépôt)')
+    ap.add_argument('--enseignes-seules', action='store_true',
+                    help='ne fait QUE l\'étape enseignes sur la carte actuelle (aucune lecture FINESS)')
+    ap.add_argument('--entree', help='carte de départ pour --enseignes-seules (défaut : crm/v2/pharma-fr-data.js ; '
+                                     'sert à rejouer le mode sur sa propre sortie)')
+    ap.add_argument('--horaires-out', help='écrit le fichier d\'horaires (hors dépôt) : window.HORAIRES_OFFICINES')
+    ap.add_argument('--desaccords-out', help='écrit la liste de contrôle .xlsx des désaccords de groupement')
     args = ap.parse_args()
+    rap = args.rapports
+    if args.enseignes_seules:
+        enseignes_seules(args)
+        return
 
     report = {}
 
@@ -319,8 +505,9 @@ def main():
         idx_ville_name.setdefault((ville, name_key(nom)), []).append(i)
 
     log('== 3. FINESS du jour ==')
-    fin = load_finess_today()
-    log('   %d officines FINESS (620, métropole+Corse)' % len(fin))
+    fin = load_finess_today(args.finess)
+    log('   FINESS+ mois %s (%s) : %d officines (620, métropole+Corse)' % (FINESS_INFO.get('mois'), FINESS_INFO.get('origine'), len(fin)))
+    report['finess'] = dict(FINESS_INFO, officines=len(fin))
 
     log('== 4. rapprochement id-carte <-> FINESS ==')
     match_a = 0  # cp+nom
@@ -386,8 +573,8 @@ def main():
         % (corse_ok, len(corse_idx), 100.0 * corse_ok / max(1, len(corse_idx))))
     report['controle_corse'] = {'n': len(corse_idx), 'rapprochees': corse_ok}
 
-    os.makedirs(OUT_SORTIES, exist_ok=True)
-    json.dump(corr_table, open(os.path.join(OUT_SORTIES, 'C-correspondance-id-finess.json'), 'w', encoding='utf-8'),
+    os.makedirs(rap, exist_ok=True)
+    json.dump(corr_table, open(os.path.join(rap, 'C-correspondance-id-finess.json'), 'w', encoding='utf-8'),
                ensure_ascii=False, indent=0)
 
     log('== 5a. téléphone vide -> FINESS ==')
@@ -432,6 +619,12 @@ def main():
     log('   groupement vide avant %d -> +%d (mapping national) +%d (CRM clients) -> restant %d'
         % (n_grp_before, n_grp_fill_map, n_grp_fill_crm, n_grp_after))
 
+    log('== 5b-bis. groupement vide -> enseignes Giphar / Elsie (« — » seulement) ==')
+    n_avant_ens = sum(1 for p in P if grp_l[p[3]] == '—')
+    etape_enseignes(P, grp_l, args, report)
+    n_grp_fill_ens = n_avant_ens - sum(1 for p in P if grp_l[p[3]] == '—')
+    log('   groupement vide -> +%d (enseignes)' % n_grp_fill_ens)
+
     log('== 5c. e-mail / téléphone vides -> mails-complement-data.js ==')
     mails = load_mails_complement()
     n_mail_before = sum(1 for p in P if not p[11])
@@ -452,7 +645,6 @@ def main():
         % (n_mail_before, n_mail_fill, n_mail_after, n_tel_fill2))
 
     log('== 5d. UGA vide -> UGA majoritaire du même CP sur la carte ==')
-    from collections import Counter
     cp_uga_count = {}
     for p in P:
         u = uga_l[p[2]]
@@ -490,7 +682,7 @@ def main():
         % (len(unmatched_fin), len(recents), len(anciennes)))
     json.dump([{'finess': a['id'], 'nom': a['nom'], 'cp': a['cp'], 'ville': a['ville'],
                 'dateouv': a['dateouv'], 'dateautor': a['dateautor']} for a in anciennes[:30]],
-              open(os.path.join(OUT_SORTIES, 'D-anciennes-non-rapprochees-exemple30.json'), 'w', encoding='utf-8'),
+              open(os.path.join(rap, 'D-anciennes-non-rapprochees-exemple30.json'), 'w', encoding='utf-8'),
               ensure_ascii=False, indent=2)
 
     # Garde-fou anti-doublon (21/09/2026) : une officine REPRISE ou TRANSFÉRÉE reçoit un nouveau n° FINESS
@@ -505,7 +697,7 @@ def main():
         % (len(reprises_probables), len(recents)))
     json.dump([{'finess': a['id'], 'nom': a['nom'], 'cp': a['cp'], 'ville': a['ville'],
                 'dateouv': a['dateouv'], 'dateautor': a['dateautor']} for a in reprises_probables],
-              open(os.path.join(OUT_SORTIES, 'G-reprises-probables.json'), 'w', encoding='utf-8'),
+              open(os.path.join(rap, 'G-reprises-probables.json'), 'w', encoding='utf-8'),
               ensure_ascii=False, indent=2)
 
     n_ouvertures_added = 0
@@ -601,7 +793,7 @@ def main():
         sys.exit('ARRÊT : fermetures_carte.json absent')
     data['meta']['fermees'] = sorted(json.load(open(_fc, encoding='utf-8'))['officines'])
     log('   retirées des cartes (fermetures_carte.json) : %d' % len(data['meta']['fermees']))
-    json.dump(fermees, open(os.path.join(OUT_SORTIES, 'E-fermetures-prouvees.json'), 'w', encoding='utf-8'),
+    json.dump(fermees, open(os.path.join(rap, 'E-fermetures-prouvees.json'), 'w', encoding='utf-8'),
               ensure_ascii=False, indent=2)
 
     log('== 6. écriture ==')
@@ -610,31 +802,13 @@ def main():
     nClients = sum(1 for p in P if seg_l[p[4]].startswith('Client'))
     data['meta']['n'] = len(P)
     data['meta']['clients'] = nClients
-    data['meta']['source'] = data['meta'].get('source', '') + ' + enrichissement 21/09/2026 (FINESS du jour, groupements, CRM, e-mails)'
+    data['meta']['source'] = data['meta'].get('source', '') + ' + enrichissement 21/09/2026 (FINESS+ ' + FINESS_INFO.get('mois', '?') + ', groupements, CRM, e-mails)'
     out_path = args.out
-    os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    with open(out_path, 'w', encoding='utf-8') as fh:
-        fh.write('// Copilote — carte nationale pharmacies (hors DOM-TOM) : UGA, groupement,\n')
-        fh.write('// segmentation client/prospect, commercial réseau. build_pharma_fr.py +\n')
-        fh.write('// enrichir_pharma_fr.py (lot 3, 21/09/2026) : FINESS du jour, groupements,\n')
-        fh.write('// CRM, e-mails. Chaque point: [lat,lng,ugaIdx,grpIdx,segIdx,commIdx,nom,\n')
-        fh.write('// ville,cp,tel,titulaire,email,ca,id]. meta.fermees = fermetures PROUVÉES.\n')
-        fh.write('window.PHARMA_FR=' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')
-    taille = os.path.getsize(out_path)
+    taille = ecrire_js(out_path, data, ENTETE_COMPLET)
     log('   -> %s (%.2f Mo)' % (out_path, taille / 1048576.0))
 
     log('== 7. contrôles ==')
-    ids_after = [p[13] for p in P]
-    ids_after_set = set(ids_after)
-    ids_lost = ids0_set - ids_after_set
-    ids_new_dup = Counter(ids_after)
-    new_dups = {k: v for k, v in ids_new_dup.items() if v > 1 and k not in {'2261313', '2213060'}}
-    hors_bbox = [p for p in P if not (is_corse(p[8]) or p[8][:2] in ('97', '98')) and not in_bbox_metro(p[0], p[1])]
-    log('   lignes avant/après : %d -> %d (+%d)' % (n0, len(P), len(P) - n0))
-    log('   id perdus : %d' % len(ids_lost))
-    log('   id en double NOUVEAUX (hors les 2 préexistants) : %d' % len(new_dups))
-    log('   points hors bbox métropole (hors DOM/Corse) : %d' % len(hors_bbox))
-    log('   taille fichier : %.2f Mo %s' % (taille / 1048576.0, '⚠️ > 3,2 Mo' if taille > 3.2 * 1048576 else '(OK, < 3,2 Mo)'))
+    ids_lost, new_dups, hors_bbox = controles_finaux(P, ids0_set, n0, taille)
 
     report['apres'] = {
         'n': len(P),
@@ -657,10 +831,11 @@ def main():
     report['remplissage'] = {
         'tel': {'avant': n_tel_before, 'combles_finess': n_tel_fill, 'combles_mails': n_tel_fill2},
         'mail': {'avant': n_mail_before, 'combles': n_mail_fill},
-        'groupement': {'avant': n_grp_before, 'combles_mapping': n_grp_fill_map, 'combles_crm': n_grp_fill_crm},
+        'groupement': {'avant': n_grp_before, 'combles_mapping': n_grp_fill_map, 'combles_crm': n_grp_fill_crm,
+                       'combles_enseignes': n_grp_fill_ens},
         'uga': {'avant': n_uga_before, 'combles': n_uga_fill},
     }
-    json.dump(report, open(os.path.join(OUT_SORTIES, 'F-rapport-chiffres.json'), 'w', encoding='utf-8'),
+    json.dump(report, open(os.path.join(rap, 'F-rapport-chiffres.json'), 'w', encoding='utf-8'),
               ensure_ascii=False, indent=2)
     log('== FINI ==')
 
