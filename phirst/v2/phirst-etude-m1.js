@@ -7,7 +7,7 @@ var SCRIPT = (typeof document !== 'undefined' && document.currentScript && docum
 var VERSION_DONNEES = '2026-12-01'; // dossier daté des fichiers en ligne, lu par les deux apps
 /* 01/12/2026, décision de Will (« Les retenir ») : études calculées au mauvais lieu ou dans la mauvaise commune, NON publiées tant qu'elles ne sont pas
    corrigées. Même liste que G-france/chaine/perimetre.json (« retenues »). Les deux apps disent alors « non disponible », sans l'ancienne étude en secours. */
-var RETENUES = ["060033529", "120003926", "140009218", "170013130", "220025043", "300004090", "310038047", "330038860", "330062464", "340794726", "380009332", "380028589", "410004394", "440014124", "490532694", "490532983", "490533957", "490536430", "490537545", "510018146", "580001014", "680008984", "690010657", "690050141", "740002449", "740017595", "770012177", "770015584", "770028900", "770029387", "780030300", "820003325", "850016437", "930036470"];
+var RETENUES = ["490533957"];   // 01/12 au soir : 33 des 34 refaites au bon lieu et redéposées (expertise/etape4-app/soir-2026-12-01/retenues-34/) ; reste la Pharmacie de l'Orée (lieu douteux)
 var MSG_RETENUE = 'L’étude de zone de cette pharmacie est en cours de vérification : elle n’est pas disponible pour le moment.';
 function retenue(finess) { return RETENUES.indexOf(String(finess || '')) >= 0; }
 /* 01/12/2026, décision de Will (« Fermée » + transferts) : officines FERMÉES encore reliées à une fiche (date de fermeture lue dans FINESS+, 41/41 ;

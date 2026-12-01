@@ -10,14 +10,15 @@ const jarvis = fs.readFileSync(new URL('../crm/v2/v2-carte-secteur.js', import.m
 const phirst = fs.readFileSync(new URL('../phirst/v2/phirst-etude.js', import.meta.url), 'utf8')
 
 describe('études retenues', () => {
-  test('la liste : 34 numéros FINESS distincts et bien formés', () => {
-    assert.equal(M.RETENUES.length, 34)
-    assert.equal(new Set(M.RETENUES).size, 34)
+  test('la liste : 1 numéro FINESS bien formé (33 des 34 refaites au bon lieu le 01/12 au soir)', () => {
+    assert.equal(M.RETENUES.length, 1)
+    assert.equal(new Set(M.RETENUES).size, 1)
     for (const f of M.RETENUES) assert.match(f, /^[0-9][0-9AB][0-9]{7}$/)
   })
   test('retenue() : vrai pour une retenue, faux pour une autre pharmacie ou une valeur vide', () => {
-    assert.equal(M.retenue('740017595'), true)     // Chens-sur-Léman, étudiée à Rouen
-    assert.equal(M.retenue('490532983'), true)     // Orée d'Anjou, la 34e
+    assert.equal(M.retenue('490533957'), true)     // Pharmacie de l'Orée : lieu douteux (FINESS+ et annuaire à 8,2 km), toujours retenue
+    assert.equal(M.retenue('740017595'), false)    // Chens-sur-Léman : refaite au bon lieu le 01/12 au soir
+    assert.equal(M.retenue('490532983'), false)    // Orée d'Anjou, la 34e : refaite
     assert.equal(M.retenue('440014827'), false)    // La Forêt, La Baule
     assert.equal(M.retenue(''), false)
     assert.equal(M.retenue(null), false)
