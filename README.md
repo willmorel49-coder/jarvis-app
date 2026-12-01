@@ -47,11 +47,7 @@ APP/
 │   └── superpowers/
 │       └── specs/     # Design specs
 ├── CLAUDE.md          # Contexte pour Claude Code
-├── README.md          # Ce fichier
-├── DESIGN.md          # Système de design
-├── TODO.md            # Roadmap
-├── LESSONS.md         # Leçons apprises
-└── AGENT.md           # Instructions agents IA
+└── README.md          # Ce fichier
 ```
 
 ## Déployer une mise à jour

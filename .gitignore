@@ -34,6 +34,20 @@ CLAUDE.local.md
 .claude/.tmp/
 .superpowers/
 
+# ── Mode d'emploi interne : hors du dépôt public depuis le 01/12/2026 (copie privée sur le Mac) ──
+/ROBOT.md
+/AGENT.md
+/AGENTS/
+/LESSONS.md
+/TODO.md
+/DESIGN.md
+/docs/supabase/
+/.claude/*
+!/.claude/settings.json
+!/.claude/hooks/
+/.claude/hooks/*
+!/.claude/hooks/verif-syntaxe-js.mjs
+
 # ── Caches scrapers / API externes ───────────
 cache_*.json
 __pycache__/
