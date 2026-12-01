@@ -122,11 +122,15 @@ describe('ressources : polices, Chart.js, Leaflet', () => {
     const lignes = css.split('\n').filter((l) => /DM Sans/.test(l) && !/^@font-face|^\s|^\/\*/.test(l))
     for (const l of lignes) assert.match(l, /^(\.em1\[data-theme=phirst\]|\.em1 \.em1-ph-|\.em1 \.em1-feuille\.em1-ph-fin|@media)/, l)
   })
-  test('compteur : le petit libellé est toujours écrit et seule la règle @media l’affiche (défaut du 28/11)', () => {
+  test('compteur : le petit libellé est toujours écrit (défaut du 28/11) et posé SOUS le nombre à toutes les largeurs (chevauchement du 01/12)', () => {
     assert.ok(!/matchMedia\('\(max-width:640px\)'\)/.test(js))
     assert.match(js, /cnt\(h, '', 'rg-hab'\) \+ '<small>/)
-    const i = css.indexOf('.em1 .em1-rg-hab b small{display:none}'), j = css.indexOf('.em1 .em1-rg-hab b small{display:block')
-    assert.ok(i > 0 && j > i, 'masqué d’abord, affiché ensuite sous 640 px')
+    assert.ok(!css.includes('.em1 .em1-rg-hab b small{display:none}'), 'plus jamais masqué')
+    assert.ok(css.includes('.em1 .em1-rg-hab b small{display:block'), 'affiché sous le nombre')
+    assert.ok(css.includes('.em1 .em1-rg-hab>span{display:none}'), 'la légende posée à côté (qui mordait sur les chapitres) n’est plus affichée')
+    // 01/12/2026 : le bloc des habitants ne rétrécit plus sous son texte, et la ligne passe à la ligne plutôt que de chevaucher
+    assert.match(css, /\.em1 \.em1-rg-hab\{flex:1 0 auto;/)
+    assert.match(css, /\.em1 \.em1-rg-in\{[^}]*flex-wrap:wrap/)
   })
   test('les deux polices de l’app existent, déclarées sous leur vrai nom', () => {
     for (const f of ['archivo', 'newsreader']) {

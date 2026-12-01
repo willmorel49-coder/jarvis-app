@@ -20,7 +20,7 @@
 .em1 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .em1 .em1-seg button:active{transform:scale(.97)}
 .em1 .em1-reglette{position:sticky;top:var(--em1-haut,0px);z-index:60;background:var(--papier);border-bottom:1px solid var(--fil);box-shadow:0 8px 22px -16px rgba(21,36,29,.45)}
-.em1 .em1-rg-in{width:var(--col);margin:0 auto;display:flex;align-items:center;gap:22px;min-height:62px;padding:6px 0}
+.em1 .em1-rg-in{width:var(--col);margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;min-height:62px;padding:6px 0} /* passe à la ligne plutôt que de chevaucher (01/12) */
 .em1 .em1-rg-zone{display:flex;align-items:center;gap:12px;flex:none}
 .em1 .em1-rg-lib{font-size:13px;color:var(--ink3);font-weight:600;max-width:96px;line-height:1.2}
 .em1 .em1-seg{position:relative;display:grid;grid-template-columns:repeat(3,1fr);width:216px;border:1px solid var(--fil);border-radius:10px;background:var(--bureau)}
@@ -29,14 +29,15 @@
 .em1[data-zone="15"] .em1-seg .em1-thumb{transform:translateX(200%)}
 .em1 .em1-seg button{position:relative;min-height:44px;border:0;background:transparent;cursor:pointer;font-weight:700;font-size:14px;color:var(--ink2);border-radius:8px;transition:color .3s}
 .em1 .em1-seg button[aria-pressed=true]{color:#fff}
-.em1 .em1-rg-hab{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px;color:var(--ink2);font-size:14px;line-height:1.3}
+.em1 .em1-rg-hab{flex:1 0 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:0;color:var(--ink2);font-size:14px;line-height:1.3}
 .em1 .em1-rg-hab b{font:420 32px/1 var(--titre);color:var(--marque);white-space:nowrap}
-.em1 .em1-rg-hab>span{min-width:8.5em;line-height:1.2} /* deux lignes au plus, sans mordre sur les chapitres (vu à 1440, 28/11) */
-.em1 .em1-rg-hab b small{display:none} /* toujours écrit par le module ; affiché seulement sous 640 px (règle @media plus bas), 28/11 */
+.em1 .em1-rg-hab>span{display:none} /* 01/12/2026 : la légende posée À CÔTÉ du nombre mordait sur les chapitres de 1100 à 1920 px (75 à 95 px) : elle passe dessous, à toutes les largeurs */
+.em1 .em1-rg-hab b small{display:block;margin-top:3px;font:400 13px/1.2 Archivo,sans-serif;color:var(--ink3)} /* légende sous le nombre, une ligne (nowrap du <b>) */
 .em1 .em1-rg-chap{display:flex;gap:2px;flex:none}
-.em1 .em1-rg-chap a{display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:10px;text-decoration:none;color:var(--ink3);font:500 17px/1 var(--titre);transition:background-color .25s,color .25s}
+.em1 .em1-rg-chap a{display:grid;place-items:center;min-width:38px;min-height:44px;border-radius:10px;text-decoration:none;color:var(--ink3);font:500 17px/1 var(--titre);transition:background-color .25s,color .25s}
 .em1 .em1-rg-chap a:hover{background:var(--bureau)}
 .em1 .em1-rg-chap a.em1-on{background:var(--menthe);color:var(--marque);font-weight:700}
+@media (min-width:1100px) and (max-width:1319px){.em1 .em1-rg-chap{display:none}} /* 01/12/2026 : la colonne n'atteint 1260 px qu'à 1292 px (marge pour une barre de défilement) ; en dessous, les chapitres ne tiennent pas sur la ligne, comme sous 1100 px */
 .em1 .em1-rg-prog{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--acc);transform-origin:left;transform:scaleX(0)}
 .em1 .em1-doc{overflow-x:clip;padding:34px 0 80px}
 .em1 .em1-feuille{
