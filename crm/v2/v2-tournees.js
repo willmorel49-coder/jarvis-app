@@ -933,9 +933,10 @@
       '.hz-bar i{position:absolute;top:0;bottom:0;border-radius:5px;background:var(--ip-blue);box-shadow:0 1px 0 rgba(255,255,255,.35) inset}',
       '.hz-bar.inc{background-color:#fff;background-image:repeating-linear-gradient(135deg,#D3D9E6 0 2px,#fff 2px 7px);box-shadow:0 0 0 1px #C3CBDB inset}',
       '.hz-pt{width:28px;height:28px;border-radius:50%;border:2px solid #fff;color:#fff;background:#10131C;font:700 12px/24px var(--font);text-align:center;box-shadow:0 2px 6px rgba(16,19,28,.3)}',
-      '.hz-pt.f,.trn-pt.hz-f{background:#C8102E}',
-      '.trn-pt.hz-f{box-shadow:0 0 0 3px rgba(200,16,46,.35),0 2px 6px rgba(16,19,28,.3)}.trn-pt.hz-f.sel{box-shadow:0 0 0 3px #10131C,0 2px 8px rgba(16,19,28,.4)}',
-      '.trn-gp.hz-f{background:#C8102E;border-color:#C8102E;color:#fff}.trn-gp.hz-f.sel{background:#10131C;border-color:#10131C}',
+      // 01/12/2026 (choix cliqué de Will, planche « 4 · Cerclé de rouge ») : un arrêt fermé est un rond BLANC à bord rouge épais, numéro rouge ;
+      // le rouge plein se confondait avec le rose des clientes « en perte ». border-width/color seuls : le pointillé d'une position estimée reste.
+      '.hz-pt.f,.trn-pt.hz-f{background:#fff;border-width:3px;border-color:#C8102E;color:#C8102E;line-height:22px}',
+      '.trn-gp.hz-f{background:#fff;border-color:#C8102E;color:#C8102E}.trn-gp.hz-f.sel{background:#10131C;border-color:#10131C;color:#fff}',
       '.hz-tip{color:#C8102E;font-weight:700}',
       '.hz-src{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.45}',
       '.hz-plus{margin-top:8px}',
@@ -1372,7 +1373,7 @@
 
   // ── Bloc « Portes ouvertes » (01/12/2026, maquette 2 choisie par Will) : jour de passage, alerte des clientes fermées, ligne de temps 7 h – 20 h ──
   // Données : HORAIRES_OFFICINES (fichier privé, clé « horaires »), demandées à l'ouverture du tableau de bord, jamais au démarrage, sans bloquer le reste.
-  var HZ_ROUGE = '#C8102E', HZ_PLI = 8;
+  var HZ_PLI = 8;
   var ICO_ALERTE = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.4 16.2 15H1.8L9 2.4Z"/><path d="M9 7.2v3.4M9 12.7v.1"/></svg>';
   function hzFermes() { return (S.hz && S.hz.code === S.open && S.hz.fermes) || {}; }
   function hzCharger() {
@@ -1404,7 +1405,7 @@
       el.innerHTML = h; hzRouges(); return;
     }
     var nom = C.JOURS_LONGS[d], vis = (S.hz.plus || t.arrets.length <= HZ_PLI + 2) ? R.lignes : R.lignes.slice(0, HZ_PLI);
-    h += '<p class="trn-sub">Pour un jour de passage : qui est ouvert, et quand. Les arrêts sont dans l’ordre de passage ; un arrêt rouge foncé sur la carte est fermé une partie ou toute la journée.</p>';
+    h += '<p class="trn-sub">Pour un jour de passage : qui est ouvert, et quand. Les arrêts sont dans l’ordre de passage ; un arrêt cerclé de rouge sur la carte est fermé une partie ou toute la journée.</p>';
     h += '<div class="hz-jours"><span class="hz-lab" id="trn-hz-jl">Jour de passage</span><span class="trn-seg" role="group" aria-labelledby="trn-hz-jl">' + jp.jours.map(function (j) {
       var n = C.JOURS_LONGS[j]; n = n.charAt(0).toUpperCase() + n.slice(1);
       return '<button type="button" data-j="' + j + '" aria-pressed="' + (j === d) + '" aria-label="' + esc(n) + '"><span class="hz-l">' + esc(n) + '</span><span class="hz-c" aria-hidden="true">' + esc(n.slice(0, 3)) + '</span></button>'; }).join('') + '</span></div>';
@@ -1453,10 +1454,10 @@
       if (D && D.lat != null) L.circleMarker([D.lat, D.lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#10131C', fillOpacity: 1 }).bindTooltip('Dépôt · ' + esc(D.nom), { direction: 'top' }).addTo(g);
       var tac = tactile(), arr = [], gA = L.layerGroup().addTo(g), gB = L.layerGroup().addTo(g);
       var z = tac ? 44 : 28;   // au téléphone, la zone touchable fait 44 px autour du rond de 28 px
-      // 01/12/2026 : un arrêt fermé le jour choisi (bloc « Portes ouvertes ») est rouge foncé ; les autres gardent leur couleur de rentabilité
+      // 01/12/2026 : un arrêt fermé le jour choisi (bloc « Portes ouvertes ») est cerclé de rouge (rond blanc) ; les autres gardent leur couleur de rentabilité
       var iconeArret = function (a) {
         var f = hzFermes()[String(a.id)];
-        return L.divIcon({ className: 'trn-ic', iconSize: [z, z], iconAnchor: [z / 2, z / 2], html: '<div class="trn-pt' + (a.est ? ' est' : '') + (f ? ' hz-f' : '') + '" data-p="' + esc(String(a.id)) + '" style="background:' + (f ? HZ_ROUGE : COUL[a.statut]) + (z > 28 ? ';margin:' + (z - 28) / 2 + 'px' : '') + '">' + a.n + '</div>' });
+        return L.divIcon({ className: 'trn-ic', iconSize: [z, z], iconAnchor: [z / 2, z / 2], html: '<div class="trn-pt' + (a.est ? ' est' : '') + (f ? ' hz-f' : '') + '" data-p="' + esc(String(a.id)) + '" style="background:' + (f ? '#fff' : COUL[a.statut]) + (z > 28 ? ';margin:' + (z - 28) / 2 + 'px' : '') + '">' + a.n + '</div>' });
       };
       var tipArret = function (a) {
         var f = hzFermes()[String(a.id)];
