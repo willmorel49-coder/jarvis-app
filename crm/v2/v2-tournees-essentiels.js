@@ -63,7 +63,8 @@
       var tot = { ca: 0, m: 0, cmd: 0 }; (x.a.m || []).forEach(function (mm) { if (mm) { tot.ca += mm[0]; tot.m += mm[1]; tot.cmd += mm[2]; } });
       return { code: x.code, ca: tot.ca, marge: tot.m, cmd: tot.cmd, rm: x.a.r.rm };
     }
-    var ess = Object.keys(G).filter(function (cip) { return pf[cip]; }).map(function (cip) {
+    // 01/12/2026 : GRP_DEPART porte aussi les adhérentes Aporega : elles ne sont pas des Essentiels.
+    var ess = Object.keys(G).filter(function (cip) { return pf[cip] && G[cip] !== 'Aporega'; }).map(function (cip) {
       var p = pf[cip], proche = 1e9, qui = '';
       Object.keys(T.tournees).forEach(function (c) { var d = distKm(p[0], p[1], T.tournees[c].trace); if (d < proche) { proche = d; qui = c; } });
       var pr = null; (tt.prospects || []).forEach(function (r) { if (String(r[0]) === cip) pr = r; });

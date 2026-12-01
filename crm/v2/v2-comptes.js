@@ -54,6 +54,9 @@ window.V2_COMPTES = {
   // 27/11/2026 — Will : Arthur Le Houerou y entre aussi (même demande que ci-dessus). Commercial restreint : dans l'espace Essentiels il charge
   // le jeu de ventes « ESSENTIELS » (adhérentes seules, groupements/config/essentiels.js `jeuVentes`), dans le CRM toujours le sien.
   essentiels: ['adresse-retiree@exemple.invalid', 'pascale.prieto@integralpharma.fr', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid'],
+  // 01/12/2026 — app « groupement Aporega » (aporega/v2) : règle de Will du 30/11, tout nouvel accès groupement va aussi à Pascale, Vincent et Arthur.
+  // Alexandre Morel n'y est PAS : son accès à Essentiels est un choix propre à Essentiels (consultation, 26/11). Pas de verrou serveur : aucun document protégé.
+  aporega: ['adresse-retiree@exemple.invalid', 'pascale.prieto@integralpharma.fr', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid'],
   // 10/11/2026 (Will) — équipe OPS : Will, Alexandre Morel (même accès que Will), Arthur Lehouerou, Valérie Morlaix, Karine (KV).
   // Lu par v2-app.js (V2.tourneesEquipe).
   // 27/11/2026 (Will, choix cliqué) — case « Tournées » aussi sur l'accueil de l'équipe CPR : Pauline G., Manon, Ingrid L., Morgane, Aurélie (compte adresse-retiree@exemple.invalid).

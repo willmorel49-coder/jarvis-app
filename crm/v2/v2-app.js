@@ -540,7 +540,8 @@
   // 27/11/2026 — chaque lien porte la liste d'accès de son app (clé de v2-comptes.js) et ne s'affiche que si l'adresse du compte y figure : Pauline G. ne voit que OPSO.
   var GROUPEMENTS_APPS = [
     { nom: 'Essentiels Pharma', url: '../../essentiels/v2/index.html', acces: 'essentiels' },
-    { nom: 'OPSO', url: '../../opso/v2/index.html', acces: 'opso' }
+    { nom: 'OPSO', url: '../../opso/v2/index.html', acces: 'opso' },
+    { nom: 'Aporega', url: '../../aporega/v2/index.html', acces: 'aporega' }   // 01/12/2026
   ];
   function groupementsVisibles(mail) {
     var C = window.V2_COMPTES || {};

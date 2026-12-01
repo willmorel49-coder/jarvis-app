@@ -1,0 +1,359 @@
+/* ═════════════════════════════════════════════════════════════════
+   Aporega · thème (01/12/2026) — charte sobre et CLAIRE d'outil quotidien, UN seul accent : un bleu-vert « Loire » #1A6E7D (texte #145966, fond #F2F5F6, encre #12151A).
+   Aporega n'a ni logo ni charte connus : aucune marque reproduite, le logo est un monogramme texte.
+   Fichier DÉRIVÉ de essentiels/v2/essentiels-theme.css (même structure de variables, que lisent groupement-theme.css, groupement-ux.css et les groupement-*.js) :
+   toutes les teintes vertes y ont été tournées vers le bleu-vert (teinte 106° → 188°, saturation et clarté inchangées), le reste est identique.
+   Chargé APRÈS groupements/v2/groupement-theme.css. Polices : Satoshi (titres et texte, chiffres tabulaires).
+   ═════════════════════════════════════════════════════════════════ */
+:root {
+  --ip-blue: #1A6E7D;
+  --ip-blue-d: #145966;
+  --c-fiche: #1A6E7D;
+  --halo: #F2F5F6;
+  --sh-opso-glow: 0 4px 12px rgba(26,110,125,.26), 0 1px 0 rgba(255,255,255,.2) inset;
+  --sh-opso-hover: 0 6px 18px rgba(26,110,125,.36);
+}
+
+/* ── Variables du socle JARVIS repeintes : couleurs de piliers, fonds, ombres (calcul « socle ») ── */
+:root {
+  --card-2: #f7f8f9;
+  --c-cat: #3d737f;
+  --c-pilo: #538f9d;
+  --c-froid: #82aab3;
+  --sh-pop: 0 8px 20px rgba(9,13,14,.12), 0 20px 44px rgba(9,13,14,.14), 0 44px 88px rgba(9,13,14,.16);
+  --btn-off-bg: #e7ecee;
+  --btn-off-tx: #565f61;
+  --btn-off-line: #d6ddde;
+  --muted-d: #515b5d;
+  --c-rose: #B42323; /* contraste mesuré : #E0556E sur fond clair = 3,4:1 ; #B42323 = 6,0:1 */
+  --c-rose-txt: #B42323; /* rouge d'alerte de la charte (le #C7283D de JARVIS est celui d'OPSO) */
+}
+
+/* ── Palette du groupement (lue par groupement-theme.css, groupement-ux.css et groupement-*.js) ── */
+:root {
+  --grp-accent: #1A6E7D;
+  --grp-accent-rgb: 26,110,125;
+  --grp-accent-d: #145966;
+  --grp-accent-l: #2c7585;
+  --grp-pale: #F2F5F6;
+  --grp-pale-rgb: 242,245,246;
+  --grp-ink: #12151A;
+  --grp-ink-2: #252f32;
+  --grp-deep: #0f3740;
+  --grp-deep-rgb: 15,55,64;
+  --grp-ombre-rgb: 18,40,45;
+  --grp-cat-accent: #00727d;
+  --grp-cat-accent-rgb: 0,114,125;
+  --grp-cat-accent-d: #005c66;
+  --grp-cat-vert-0b7a2b: #00545e;
+  --grp-cat-vert-16b848: #008994;
+  --grp-cat-vert-18bd4c: #00909b;
+  --grp-cat-vert-d9efd9: #cee9ef;
+  --grp-cat-vert-e2f1e4: #ddeef2;
+  --grp-cat-vert-f1f9f0: #f1f9fa;
+  --grp-vert-224732: #0e3139;
+  --grp-vert-224933: #0d323a;
+  --grp-vert-26523a: #0f3942;
+  --grp-vert-2b5b3f: #0f4049;
+  --grp-vert-306345: #12454f;
+  --grp-vert-336a4a: #134a55;
+  --grp-vert-377250: #154f5b;
+  --grp-vert-397553: #17525e;
+  --grp-vert-397753: #14535f;
+  --grp-vert-40845d: #185b69;
+  --grp-vert-42855e: #1a5d6a;
+  --grp-vert-458a63: #1c606d;
+  --grp-vert-4c5a52: #374446;
+  --grp-vert-4e996f: #216978;
+  --grp-vert-4f9e70: #1c6d7c;
+  --grp-vert-598870: #38626b;
+  --grp-vert-7eb394: #5e8f9a;
+  --grp-vert-7eb494: #5e909b;
+  --grp-vert-92b9a2: #779ba3;
+  --grp-vert-95c0a6: #7ba3ac;
+  --grp-vert-95c0a7: #7ba3ac;
+  --grp-vert-96c1a7: #7ca5ae;
+  --grp-vert-99bfa9: #80a3ab;
+  --grp-vert-9fb7aa: #879ca1;
+  --grp-vert-a0c4af: #89aab2;
+  --grp-vert-a8cdb7: #94b6be;
+  --grp-vert-abc8b8: #98b1b8;
+  --grp-vert-abd0bb: #98bbc2;
+  --grp-vert-acc8b8: #98b2b8;
+  --grp-vert-b4d0c0: #a3bdc3;
+  --grp-vert-b4d6c2: #a4c4cb;
+  --grp-vert-c3d7cc: #b7c9cd;
+  --grp-vert-c3d9cc: #b6cbd0;
+  --grp-vert-c8ddd1: #bdd1d5;
+  --grp-vert-c9dcd1: #bed0d4;
+  --grp-vert-cbe4d6: #c2d9df;
+  --grp-vert-ccd7d1: #c4cccd;
+  --grp-vert-cce4d6: #c3dadf;
+  --grp-vert-d2e0d8: #cad7da;
+  --grp-vert-d6e5dc: #cfdee1;
+  --grp-vert-deeae3: #dae6e8;
+  --grp-vert-dfe4e1: #dcdfe0;
+  --grp-vert-dfe9e2: #dde5e6;
+  --grp-vert-dfebe4: #dbe7e9;
+  --grp-vert-e1f0e8: #dfedf0;
+  --grp-vert-e3ede7: #e3eaeb;
+  --grp-vert-e3efe7: #e0ecef;
+  --grp-vert-e4ede8: #e4ebec;
+  --grp-vert-e5ede8: #e5eaec;
+  --grp-vert-e6f1ea: #e7eff1;
+  --grp-vert-e7f5ec: #e6f4f7;
+  --grp-vert-e8f2ec: #eaf0f2;
+  --grp-vert-e9efeb: #eaeeef;
+  --grp-vert-e9f1ec: #eaf0f1;
+  --grp-vert-eaf0ec: #ebeff0;
+  --grp-vert-ebf1ee: #edf1f2;
+  --grp-vert-ecf2ee: #eef2f3;
+  --grp-vert-edf2ee: #eef2f3;
+  --grp-vert-edf3ef: #eff3f4;
+  --grp-vert-eef2ef: #f0f2f3;
+  --grp-vert-eef3ef: #f0f4f5;
+  --grp-vert-eef3f0: #f0f4f4;
+  --grp-vert-eff5f1: #f1f6f7;
+  --grp-vert-eff5f2: #f2f6f7;
+  --grp-vert-eff9f3: #f2f8fa;
+  --grp-vert-f0f4f2: #f3f5f6;
+  --grp-vert-f0f6f3: #f3f7f7;
+  --grp-vert-f1f7f3: #f3f7f8;
+  --grp-vert-f2f5f4: #f4f7f7;
+  --grp-vert-f2f6f3: #f4f8f8;
+  --grp-vert-f3f7f4: #f5f7f8;
+  --grp-vert-f3f7f5: #f5f8f8;
+  --grp-vert-f3f8f5: #f5f9f9;
+  --grp-vert-f4f7f5: #f6f7f8;
+  --grp-vert-f5f8f6: #f7f8f9;
+  --grp-vert-f6f9f7: #f7fafa;
+  --grp-vert-f6f9f8: #f8f9fa;
+  --grp-vert-f7faf8: #f8fbfb;
+  --grp-vert-f9fdfa: #fafcfd;
+  --grp-vert-fbfefc: #fcfdfe;
+  --grp-vert-001908-rgb: 0,13,18;
+  --grp-vert-001e0a-rgb: 0,17,23;
+  --grp-vert-00280c-rgb: 0,24,31;
+  --grp-vert-142b1e-rgb: 8,29,34;
+  --grp-vert-162f21-rgb: 9,32,37;
+  --grp-vert-173a26-rgb: 5,40,47;
+  --grp-vert-19261f-rgb: 16,27,30;
+  --grp-vert-1a3a28-rgb: 9,39,46;
+  --grp-vert-1b432c-rgb: 5,46,54;
+  --grp-vert-244c35-rgb: 14,53,61;
+  --grp-vert-26523a-rgb: 15,57,66;
+  --grp-vert-2a4d39-rgb: 22,54,61;
+  --grp-vert-2b5b3f-rgb: 15,64,73;
+  --grp-vert-aac9b8-rgb: 151,179,185;
+  --grp-vert-b4d3c2-rgb: 164,192,199;
+  --grp-vert-c9e3d4-rgb: 191,216,221;
+  --grp-vert-def1e6-rgb: 219,237,241;
+  --grp-vert-def2e7-rgb: 220,238,242;
+  --grp-vert-e4f4ea-rgb: 226,243,246;
+  --grp-vert-e7f5ec-rgb: 230,244,247;
+  --grp-vert-e8f3ed-rgb: 235,241,243;
+  --grp-vert-e8f6ed-rgb: 232,246,249;
+  --grp-vert-e8f6ee-rgb: 232,245,248;
+  --grp-vert-eff9f3-rgb: 242,248,250;
+  --grp-vert-f9fcfa-rgb: 250,252,253;
+  --grp-bleu-0e283c-rgb: 19,31,34;
+  --grp-bleu-4165a1-rgb: 80,109,117;
+  --grp-chaud-6b5520: #6b5520;
+  --grp-chaud-7a4a00: #7a4a00;
+  --grp-chaud-9a6e14-rgb: 154,110,20;
+  --grp-chaud-c7791a-rgb: 199,121,26;
+  --grp-chaud-fbf1dc: #fbf1dc;
+  --grp-chaud-fdecef: #fdecef;
+  --grp-chaud-ffaf0f-rgb: 255,175,15;
+  --grp-chaud-fffaf0: #fffaf0;
+  --grp-rose-rgb: 180,35,35;
+  --grp-vert-2a332e: #1e2628;
+  --grp-vert-32674c: #184852;
+  --grp-vert-5d6577: #424f52;
+  --grp-vert-626a7c: #465356;
+  --grp-vert-626a7c-rgb: 70,83,86;
+  --grp-vert-6b7286: #4b595c;
+  --grp-vert-8a91a3: #667275;
+  --grp-vert-8a938d: #6a7072;
+  --grp-vert-9aa3b2: #7e888b;
+  --grp-vert-a2c7b1: #8caeb6;
+  --grp-vert-b9c1cd: #a8b1b3;
+  --grp-vert-c9d2cc: #bfc4c6;
+  --grp-vert-dfe5e1: #dce0e1;
+  --grp-vert-dfe7e2: #dde2e3;
+  --grp-vert-e1e7e3: #dfe2e4;
+  --grp-vert-e3e7ee: #e0e5e6;
+  --grp-vert-e8f0eb: #e9eef0;
+  --grp-vert-f0f3f1: #f2f5f5;
+  --grp-vert-f1f4f2: #f3f6f6;
+  --grp-vert-f1f5f3: #f4f6f7;
+  --grp-vert-f2f4f7: #f4f6f7;
+  --grp-vert-f2f6f4: #f4f8f8;
+  --grp-vert-f3f5f4: #f5f6f7;
+  --grp-vert-f3f5f9: #f4f8f8;
+  --grp-vert-f3f6f4: #f5f7f8;
+  --grp-vert-f7f9f8: #f8fafa;
+  --grp-vert-f8faf9: #f9fbfb;
+  --grp-vert-f9faf9: #fafbfb;
+  --grp-vert-f9fafa: #fafbfb;
+  --grp-vert-f9fbfa: #fafbfc;
+  --grp-vert-fbfbfb: #fcfcfc;
+  --grp-vert-fbfcfd: #fcfdfd;
+  --grp-vert-fbfdfc: #fcfdfd;
+  --grp-vert-fcfdfe: #fcfefe;
+  --og-green: #1A6E7D;
+  --og-green-d: #145966;
+  --og-rose: #b42323;
+  --og-lift: 0 1px 0 rgba(255,255,255,.95) inset, 0 1px 2px rgba(16,27,30,.05), 0 10px 28px -14px rgba(18,40,45,.18);
+  --og-lift-h: 0 1px 0 rgba(255,255,255,.95) inset, 0 2px 4px rgba(16,27,30,.06), 0 18px 38px -16px rgba(22,54,61,.28);
+  --og-card-line: rgba(18,40,45, .09);
+  /* bleus du socle JARVIS écrits dans crm/v2/v2-offilog.js et v2-pilotage.js (repli = valeur d'avant chez JARVIS et OPSO) */
+  --grp-bleu-0050e6: #1a6e7d;
+  --grp-bleu-0050e6-rgb: 26,110,125;
+  --grp-bleu-345da0: #44666e;
+  --grp-bleu-4165a1: #506d75;
+  --grp-bleu-3d62a0: #4c6c73;
+  --grp-bleu-79a8ff: #85b1ba;
+  --grp-bleu-6d4fc4: #3d737f;
+  --grp-bleu-00b5d8: #82aab3;
+  /* polices (repli des feuilles communes = Varela Round / Geist Mono chez OPSO) */
+  --grp-police-titre: 'Satoshi';
+  --grp-police-chiffres: 'Satoshi';
+}
+
+/* ── Socle JARVIS repeint (même sélecteur, même spécificité que v2.css l. 858-875, chargé après → gagne) ── */
+html:not([data-hab]) {
+  --font: 'Satoshi', 'Inter', system-ui, -apple-system, sans-serif;
+  --ip-ink: #12151A;
+  --paper: #F2F5F6;
+  --ip-ink-2: #394345;
+  --ip-ink-3: #4c5557;
+  --muted: #5d6668;
+  --muted-2: #5d6668;
+  --surf-sunken: #f0f4f5;
+  --line: rgba(17,25,26,.11);
+  --line-2: rgba(17,25,26,.06);
+  --line-strong: rgba(17,25,26,.17);
+  --sh-1: 0 1px 0 rgba(255,255,255,.95) inset,0 1px 2px rgba(17,25,26,.06),0 10px 28px -14px rgba(17,25,26,.14);
+  --sh-2: 0 1px 0 rgba(255,255,255,.95) inset,0 2px 4px rgba(17,25,26,.06),0 18px 38px -14px rgba(20,28,40,.22);
+  --sh-3: 0 1px 0 rgba(255,255,255,.95) inset,0 4px 10px rgba(17,25,26,.07),0 28px 56px -18px rgba(20,28,40,.26);
+  --sh-blue: 0 8px 18px -8px rgba(26,110,125,.7),0 1px 0 rgba(255,255,255,.3) inset;
+  --sh-blue-h: 0 12px 24px -8px rgba(26,110,125,.75),0 1px 0 rgba(255,255,255,.32) inset;
+  /* palette « aube » du socle (v2.css l. 1175 : fiches, en-têtes) */
+  --au-ink: #11191a;
+  --au-ink2: #394345;
+  --au-ink3: #4c5557;
+  --au-accent: #1a6e7d;
+  --au-accent-d: #04444e;
+  --au-fond: #f2f6f6;
+  --au-ciel: #f2f6f6;
+  --au-astre-b: #eef6f7;
+  --au-astre-c: #d6e4e7;
+  --au-lisere: #c0d4d8;
+  --au-lueur: rgba(26,110,125,.30);
+  --au-an1: #c9d9dd;
+  --au-an2: #d5e1e3;
+  --au-an3: #dfe7e9;
+  --au-horizon: #bacdd1;
+  --au-sol-a: #e5edee;
+  --au-sol-b: #ecf2f4;
+  --au-sol-c: #f2f6f6;
+  --au-halo-b: #f3f8f9;
+  --au-halo-c: #e8f0f1;
+  --au-halo-d: #f2f6f6;
+  --au-reflet-b: #f0f6f8;
+  --au-carte-b: #f6fafa;
+  --au-fil: #dfe7e9;
+  --au-surv-a: #ebf1f3;
+  --au-pastille: #e8f0f1;
+  --au-onde: #95bac3;
+  --au-ombre: rgba(17,25,26,.07);
+  --au-ombre-l: rgba(20,28,40,.22);
+}
+
+/* ── Titres en Satoshi gras (même police que le texte) ── */
+#v2-root .v2-page-title, #v2-root .v2-hero h1 { font-family: var(--grp-police-titre), var(--font); font-weight: 700; }
+#v2-root .v2-pil-t { font-family: var(--grp-police-titre), var(--font); font-weight: 700; }
+
+/* ── Contraste (mesuré, WebKit) : le texte sur les barres vertes de l'anneau de répartition était à 3,9:1 ── */
+html #v2-root .opx-lit .opx-seg em { color: rgb(var(--grp-vert-26523a-rgb)); }
+#v2-root .pilo-cbar-d.dn { color: var(--c-rose-txt); }  /* le #E0556E écrit dans v2-pilotage.js mesurait 3,6:1 */
+html #v2-root .oa-kick { background: rgba(var(--grp-vert-162f21-rgb), .62); }  /* pastille blanche sur le halo du bandeau : 3,9:1 mesuré */
+html #v2-root .opx-lit .opx-pill { background: rgba(var(--grp-vert-162f21-rgb), .5); }  /* idem : 3,05:1 mesuré */
+/* Marche n° 1 du podium (Meilleurs achats) : « 1 » blanc à 2,5:1 sur le haut clair du dégradé → dégradé de l'accent Aporega
+   au vert foncé (blanc dessus ≥ 5,4:1 selon la charte), le reflet et l'ombre de groupement-ux.css restent */
+/* (la scène éclairée, groupement-ux.css ~l. 1010, a sa propre règle plus forte : visée aussi, spécificité 1,4,1 > 1,4,0) */
+html #v2-root .opx-pod.p1 .opx-step,
+html #v2-root .opx-stage .opx-pod.p1 .opx-step { background: linear-gradient(180deg, var(--grp-accent) 0%, var(--grp-accent-d) 100%); }
+
+/* ── Bleu JARVIS écrit en dur dans v2.css / v2-pieces.css : surcharges (liste : etape5/RAPPORT.md) ── */
+.v2-logo{box-shadow:0 4px 12px rgba(26,110,125,.28),0 1px 0 rgba(255,255,255,.25) inset}
+.v2-top-search kbd{background:#f0f3f4}
+.v2-av{background:linear-gradient(150deg,#3a484c,#11191a);box-shadow:0 3px 9px rgba(17,25,26,.28),0 1px 0 rgba(255,255,255,.3) inset}
+.v2-search:hover,.v2-search:focus-within{border-color:rgba(26,110,125,.4)}
+.v2-search kbd{background:#f0f3f4;box-shadow:0 1px 0 rgba(9,13,14,.06),0 1px 2px rgba(9,13,14,.04) inset}
+.v2-subtab.on{box-shadow:0 2px 8px rgba(26,110,125,.28)}
+.v2-chip{box-shadow:0 0 0 1px rgba(9,13,14,.03) inset}
+.v2-btn-primary{box-shadow:0 1px 2px rgba(20,28,40,.28)}
+.v2-btn-primary:hover{box-shadow:0 3px 10px rgba(20,28,40,.30)}
+.v2-tab.on{box-shadow:0 2px 8px rgba(26,110,125,.28)}
+.v2-cmdk-bd{background:rgba(9,13,14,0.55)}
+.v2-login-logo{box-shadow:0 6px 18px rgba(26,110,125,.32)}
+.v2-pil:hover{box-shadow:0 8px 16px color-mix(in srgb,var(--accent) 14%,rgba(9,13,14,.06)),
+             0 28px 56px color-mix(in srgb,var(--accent) 10%,rgba(9,13,14,.08)),
+             0 1px 0 rgba(255,255,255,.8) inset}
+.v2-kpi:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--accent,var(--ip-blue)) 14%,transparent),
+             0 6px 16px color-mix(in srgb,var(--accent,var(--ip-blue)) 10%,rgba(9,13,14,.06)),
+             var(--sh-2)}
+.v2-compte{background:var(--halo,#eaf1f3)}
+html:not([data-hab]) body{background-image:radial-gradient(900px 520px at 88% -6%,#dbe8ea 0%,rgba(219,232,234,0) 70%),radial-gradient(1100px 560px at 6% -10%,#FFFFFF 0%,rgba(255,255,255,0) 70%)}
+html:not([data-hab]) .v2-top{border-bottom:1px solid #e2e7e8;box-shadow:0 1px 0 #ffffff inset,0 8px 24px -16px rgba(17,25,26,.18)}
+html:not([data-hab]) .v2-logo{background-color:#1a6e7d;background-image:radial-gradient(90px 60px at 20% 0%,#619ba8 0%,rgba(97,155,168,0) 70%),linear-gradient(160deg,#267686,#05505a);box-shadow:0 6px 14px -4px rgba(26,110,125,.5),0 1px 0 rgba(255,255,255,.35) inset}
+html:not([data-hab]) .tp-plus{background-color:#05505a;background-image:linear-gradient(160deg,#267686,#05505a);box-shadow:0 8px 18px -6px rgba(26,110,125,.6),0 1px 0 rgba(255,255,255,.3) inset}
+html:not([data-hab]) .tp-avb .v2-av{background-color:#11191a;background-image:linear-gradient(150deg,#3a484c,#11191a);box-shadow:0 6px 14px -6px rgba(17,25,26,.55),0 1px 0 rgba(255,255,255,.3) inset}
+@media (min-width:1001px){
+html:not([data-hab]) .tp-menu{background-color:#f0f4f5;border:1px solid #e2e7e8}
+html:not([data-hab]) .tp-m{color:#394345}
+html:not([data-hab]) .tp-m:hover{color:#11191a}
+html:not([data-hab]) .tp-m.on,html:not([data-hab]) .tp-m.on:hover{background-color:#1a6e7d;box-shadow:0 6px 14px -6px rgba(26,110,125,.6),0 1px 0 rgba(255,255,255,.25) inset}
+html:not([data-hab]) .tp-m:focus-visible{outline:2px solid #1a6e7d}
+html:not([data-hab]) .u2-page.u2-barre .tp-menu-acc .tp-autres{color:#394345}
+html:not([data-hab]) .u2-page.u2-barre .tp-menu-acc .tp-autres:hover,html:not([data-hab]) .u2-page.u2-barre .tp-menu-acc .tp-autres[aria-expanded="true"]{color:#11191a}
+html:not([data-hab]) .u2-page.u2-barre .tp-menu-acc .tp-autres:focus-visible{outline:2px solid #1a6e7d}
+html:not([data-hab]) .u2-page.u2-barre .u2-cit::before{background-color:#1a6e7d}
+html:not([data-hab]) .u2-page.u2-barre .u2-cit p{color:#11191a}
+html:not([data-hab]) .u2-page.u2-barre .u2-cit figcaption{color:#394345}
+}
+.tp-ao .tp-ao-dev .n{color:var(--muted-d,#4c5557)}
+.tp-ao .tp-ao-s{color:#4c5557}
+.tp-ao :focus-visible{outline:2px solid #1a6e7d}
+html:not([data-hab]) .pa-read{background-color:#f2f6f7;border:1px solid #e2e7e8;color:#394345}
+html:not([data-hab]) .pa-read b{color:#11191a}
+html:not([data-hab]) .pa-hit:hover{fill:rgba(26,110,125,.07)}
+html:not([data-hab]) .pa-leg{color:#394345}
+html:not([data-hab]) .pa-svg line{stroke:#e2e7e8}
+html:not([data-hab]) .pilo-bar{background-color:#e7ecee}
+html:not([data-hab]) .v2-kpi-l{color:#394345}
+html:not([data-hab]) .v2-card{border-color:#e2e7e8;background-image:radial-gradient(520px 260px at 100% 0%,rgba(26,110,125,.055),rgba(26,110,125,0) 70%),linear-gradient(180deg,#ffffff,#fafbfc)}
+html:not([data-hab]) .v2-card-head{border-bottom-color:#e2e7e8}
+html:not([data-hab]) .v2-tabs{background-color:#ecf1f3;border:1px solid #e2e7e8}
+html:not([data-hab]) .v2-tab{color:#394345}
+html:not([data-hab]) .v2-tab:hover{color:#11191a}
+html:not([data-hab]) .v2-tab.on,html:not([data-hab]) .v2-tab.on:hover{background-color:#1a6e7d;box-shadow:0 8px 16px -8px rgba(26,110,125,.7),0 1px 0 rgba(255,255,255,.25) inset}
+html:not([data-hab]) .v2-seg{border-color:#d2dfe2;color:#04444e}
+html:not([data-hab]) .v2-seg:not(.on):hover{background-color:#f0f6f8}
+html:not([data-hab]) .v2-row{border-bottom-color:#e2e7e8}
+html:not([data-hab]) .v2-row:hover{background-color:#f0f6f8}
+html:not([data-hab]) .v2-top-search:focus-visible{border-color:#1a6e7d;box-shadow:0 0 0 3px rgba(26,110,125,.14)}
+html:not([data-hab]) .v2-top-search kbd{color:#616c6d;background-color:#f0f4f5}
+html:not([data-hab]) .v2-btn-primary{background-color:#0e5c68;background-image:linear-gradient(170deg,#267686,#0e5c68);border-color:#044953;box-shadow:0 8px 18px -8px rgba(26,110,125,.7),0 1px 0 rgba(255,255,255,.3) inset}
+html:not([data-hab]) .v2-btn-primary:hover{box-shadow:0 12px 24px -8px rgba(26,110,125,.75),0 1px 0 rgba(255,255,255,.32) inset}
+html:not([data-hab]) body .v2-card.dr{border-color:#e2e7e8}
+html:not([data-hab]):root:root body{background-color:#F2F5F6;background-image:radial-gradient(1200px 640px at 26% -10%,#FFFFFF 0%,#f8fafb 38%,#F2F5F6 100%)}
+.v2-top{box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 8px 20px -14px rgba(9,13,14,.14)}
+/* Étape 7 (26/11/2026) : le nombre de l'onglet actif (« Tous 254 ») était estompé à .85 par groupement-theme.css : 3,5 à 3,8:1 mesurés
+   sur le vert de l'onglet (sous 4,5). Plein ici, chez Aporega seulement. */
+#v2-root .v2-tab.on em { opacity: 1; }
+
+/* Fiche « Le groupement » : pas de carte Contact (aucun contact connu) → les présidents prennent toute la largeur. */
+html #v2-root .gfic-duo { grid-template-columns: minmax(0, 1fr); }

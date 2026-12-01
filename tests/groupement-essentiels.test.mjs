@@ -23,7 +23,7 @@ function tranche(src, debut, fin) {
 // Périmètre (nouveau code) : de l'en-tête de V2.appliquerPerimetreGroupement jusqu'à V2.mapOfficines.
 const PERIM = tranche(BOOT, '  V2.appliquerPerimetreGroupement = function', '  // 11/09/2026 (phase 5)');
 
-const CIP31 = Object.keys(vm.runInNewContext('var window = {}; ' + lire('crm/v2/groupement-alias.js').split('\n').filter(l => l.startsWith('window.GRP_DEPART')).join('\n') + '; window.GRP_DEPART'));
+const CIP31 = ((d) => Object.keys(d).filter(c => d[c] === 'Essentiels Pharma'))(vm.runInNewContext('var window = {}; ' + lire('crm/v2/groupement-alias.js').split('\n').filter(l => l.startsWith('window.GRP_DEPART')).join('\n') + '; window.GRP_DEPART'));
 const AUTRES = ['9000001', '9000002'];
 
 function monde({ pfr = true, ann = false, ensure = true } = {}) {

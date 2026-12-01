@@ -94,6 +94,8 @@
     return '<section class="gfic-carte"><h2 class="gfic-t">Dirigeants</h2><ul class="gfic-liste">' + l + '</ul></section>';
   }
   function contact() {
+    // Pas de contact connu (Aporega) = pas de carte « Contact » vide.
+    if (!CFG.contact) return '';
     var c = CFG.contact || {};
     var tel = c.tel ? '<div class="gfic-ct"><span class="gfic-ct-l">Téléphone</span><a href="tel:' + esc(String(c.tel).replace(/[^\d+]/g, '')) + '">' + esc(c.tel) + '</a></div>' : '';
     var mail = c.email ? '<div class="gfic-ct"><span class="gfic-ct-l">E-mail</span><a href="mailto:' + esc(c.email) + '">' + esc(c.email) + '</a></div>' : '';
