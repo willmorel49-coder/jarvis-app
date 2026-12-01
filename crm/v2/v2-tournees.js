@@ -510,6 +510,137 @@
     return 'Tournee-' + s.slice(0, 60) + (jour ? '-' + jour : '') + '.xlsx';
   };
 
+  // ── Horaires d'ouverture des officines (01/12/2026, maquette « Portes ouvertes » choisie par Will) ──
+  // Données : fichier PRIVÉ `horaires-officines.js` (clé « horaires » de v2-boot.js, variable HORAIRES_OFFICINES) :
+  // { meta, h: { CIP: [chaîne OpenStreetMap simple, 'e' (page d'enseigne) | 'o' (OpenStreetMap), année de vérification OSM ou 0] } }. Clé = CIP = arret.id.
+  // Aucune heure de LIVRAISON n'est connue : on ne montre que les heures où la pharmacie est ouverte.
+  C.JOURS_OSM = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+  C.JOURS_LONGS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+  C.JOUR_DEB = 7 * 60; C.JOUR_FIN = 20 * 60;   // échelle de la ligne de temps : 7 h – 20 h
+  // Lecture d'une chaîne (même règles que lire_horaires de enseignes_atp.py) : rend { 0..6 : [[début, fin] en minutes] } ou null si elle n'est pas comprise.
+  // Un jour qui n'est nommé par aucune règle est fermé ; une règle plus loin remplace les jours qu'elle nomme ; 24:00 admis ; fin <= début refusée.
+  C.lireHoraires = function (s) {
+    if (!s || typeof s !== 'string') return null;
+    var sem = {}, vu = false, regles = s.split(';');
+    for (var r = 0; r < regles.length; r++) {
+      var m = regles[r].trim().match(/^([A-Za-z,\-]+)\s+([0-9:,\-]+)$/);
+      if (!m) return null;
+      var jours = [], morceaux = m[1].split(','), i;
+      for (i = 0; i < morceaux.length; i++) {
+        var mc = morceaux[i];
+        if (mc.indexOf('-') >= 0) {
+          var ab = mc.split('-'), ia = C.JOURS_OSM.indexOf(ab[0]), ib = C.JOURS_OSM.indexOf(ab[1]);
+          if (ab.length !== 2 || ia < 0 || ib < 0 || ia > ib) return null;
+          for (var k = ia; k <= ib; k++) jours.push(k);
+        } else {
+          var ix = C.JOURS_OSM.indexOf(mc);
+          if (ix < 0) return null;
+          jours.push(ix);
+        }
+      }
+      var plages = [], ps = m[2].split(',');
+      for (i = 0; i < ps.length; i++) {
+        var q = ps[i].match(/^(\d{2}):(\d{2})-(\d{2}):(\d{2})$/);
+        if (!q) return null;
+        var d = hMin(q[1], q[2]), f = hMin(q[3], q[4]);
+        if (d == null || f == null || f <= d) return null;
+        plages.push([d, f]);
+      }
+      jours.forEach(function (j) { sem[j] = plages.map(function (x) { return x.slice(); }); vu = true; });
+    }
+    if (!vu) return null;
+    var w = {};
+    for (var j = 0; j < 7; j++) w[j] = sem[j] || [];
+    return w;
+  };
+  function hMin(h, m) { h = +h; m = +m; return (m > 59 || h > 24 || (h === 24 && m !== 0)) ? null : h * 60 + m; }
+  // « 8 h 30 », « 14 h » ; plages : « 8 h 30 – 12 h 30 · 14 h – 19 h »
+  C.fmtH = function (m) { var h = Math.floor(m / 60), r = m % 60; return h + NB + 'h' + (r ? NB + (r < 10 ? '0' : '') + r : ''); };
+  C.fmtPlages = function (rs) { return (rs || []).map(function (r) { return C.fmtH(r[0]) + NB + '–' + NB + C.fmtH(r[1]); }).join(' · '); };
+  // Indice (0 = lundi) d'un nom de jour (« mercredi », « Mer »), -1 si inconnu.
+  C.jourIndex = function (nom) {
+    var k = String(nom == null ? '' : nom).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').slice(0, 3);
+    for (var i = 0; i < 7; i++) if (C.JOURS_LONGS[i].slice(0, 3) === k && k.length === 3) return i;
+    return -1;
+  };
+  // Jours de passage proposés : ceux de la tournée (t.jours) ; vides / illisibles (« à préciser », tournées CPR) : lundi à samedi.
+  C.joursDePassage = function (t) {
+    var vus = {}, L = [];
+    ((t && t.jours) || []).forEach(function (n) { var i = C.jourIndex(n); if (i >= 0 && !vus[i]) { vus[i] = 1; L.push(i); } });
+    L.sort(function (a, b) { return a - b; });
+    return L.length ? { jours: L, precis: true } : { jours: [0, 1, 2, 3, 4, 5], precis: false };
+  };
+  // Jour affiché à l'ouverture : aujourd'hui (0 = lundi) s'il est proposé, sinon le premier.
+  C.jourParDefaut = function (jours, aujourdhui) { return jours.indexOf(aujourdhui) >= 0 ? aujourdhui : jours[0]; };
+  // État d'UN jour : plages, fermée toute la journée, ouverte le matin (une plage qui touche avant 12 h), l'après-midi (une plage qui touche
+  // entre 14 h et 19 h), première ouverture, dernière fermeture. null si les horaires sont inconnus (jamais un faux « fermé »).
+  C.etatJour = function (w, d) {
+    if (!w) return null;
+    var rs = (w[d] || []).slice().sort(function (a, b) { return a[0] - b[0]; });
+    return { plages: rs, ferme: !rs.length,
+      matin: rs.some(function (r) { return r[0] < 720; }),
+      aprem: rs.some(function (r) { return r[0] < 1140 && r[1] > 840; }),
+      debut: rs.length ? rs[0][0] : null, fin: rs.length ? rs[rs.length - 1][1] : null };
+  };
+  // 'inconnu' | 'ferme' (toute la journée) | 'sans-matin' | 'sans-aprem' | 'ouvert'
+  C.statutJour = function (e) {
+    if (!e) return 'inconnu';
+    if (e.ferme) return 'ferme';
+    if (!e.matin) return 'sans-matin';
+    if (!e.aprem) return 'sans-aprem';
+    return 'ouvert';
+  };
+  // Texte d'alerte : « n° 3 · Nom : fermée le mercredi après-midi (ferme à 12 h 30) » ; '' si la cliente n'est pas à signaler.
+  C.motifAlerte = function (e, d) {
+    var st = C.statutJour(e), nom = C.JOURS_LONGS[d];
+    if (st === 'ferme') return 'fermée le ' + nom + ' toute la journée';
+    if (st === 'sans-matin') return 'fermée le ' + nom + ' matin (ouvre à ' + C.fmtH(e.debut) + ')';
+    if (st === 'sans-aprem') return 'fermée le ' + nom + ' après-midi (ferme à ' + C.fmtH(e.fin) + ')';
+    return '';
+  };
+  C.texteAlerte = function (a, e, d) {
+    var m = C.motifAlerte(e, d);
+    return m ? 'n°' + NB + C.num(a) + ' · ' + C.joli(a && a.nom) + ' : ' + m : '';
+  };
+  // Texte à droite de la ligne de temps.
+  C.texteLigne = function (e, d) {
+    var st = C.statutJour(e);
+    if (st === 'inconnu') return 'Horaires inconnus';
+    if (st === 'ferme') return 'Fermée le ' + C.JOURS_LONGS[d];
+    return C.fmtPlages(e.plages);
+  };
+  // Plages -> segments de la ligne de temps 7 h – 20 h : [{ g: gauche en %, l: largeur en % }] (ce qui dépasse l'échelle est coupé).
+  C.segmentsJournee = function (rs) {
+    var span = C.JOUR_FIN - C.JOUR_DEB, out = [];
+    (rs || []).forEach(function (r) {
+      var a = Math.max(r[0], C.JOUR_DEB), b = Math.min(r[1], C.JOUR_FIN);
+      if (b > a) out.push({ g: Number(((a - C.JOUR_DEB) / span * 100).toFixed(2)), l: Number(((b - a) / span * 100).toFixed(2)) });
+    });
+    return out;
+  };
+  C.texteCompte = function (x, y) { return 'Horaires connus pour ' + x + (x > 1 ? ' clientes' : ' cliente') + ' sur ' + y; };
+  C.texteAn = function (l) { return l && l.src === 'o' && l.an > 0 ? 'OpenStreetMap, vérifié en ' + l.an : ''; };
+  // Les horaires d'une tournée pour le jour d : une ligne par arrêt (dans l'ordre reçu), les alertes, le compte « X sur Y ».
+  // H = HORAIRES_OFFICINES ; rend null s'il est absent ou illisible (l'écran dit « indisponibles », jamais un faux « fermé »).
+  C.horairesTournee = function (arrets, H, d) {
+    if (!H || typeof H !== 'object' || !H.h || typeof H.h !== 'object') return null;
+    var lignes = [], alertes = [], x = 0;
+    (arrets || []).forEach(function (a) {
+      var ent = H.h[String(a.id)], w = ent ? C.lireHoraires(ent[0]) : null, e = C.etatJour(w, d), st = C.statutJour(e);
+      if (e) x++;
+      var l = { a: a, e: e, statut: st, src: e && ent[1] === 'o' ? 'o' : (e ? 'e' : ''), an: e && ent[1] === 'o' ? (+ent[2] || 0) : 0 };
+      lignes.push(l);
+      if (st === 'ferme' || st === 'sans-matin' || st === 'sans-aprem') alertes.push({ a: a, statut: st, motif: C.motifAlerte(e, d), texte: C.texteAlerte(a, e, d) });
+    });
+    return { lignes: lignes, alertes: alertes, x: x, y: (arrets || []).length };
+  };
+  // Source affichée sous le bloc : seulement les sources dont une ligne connue provient ; '' si aucun horaire connu.
+  C.texteSource = function (lignes) {
+    var e = (lignes || []).some(function (l) { return l.src === 'e'; }), o = (lignes || []).some(function (l) { return l.src === 'o'; });
+    if (!e && !o) return '';
+    return 'Horaires : ' + (e ? 'pages des enseignes Giphar et Elsie Santé' : '') + (e && o ? ' · ' : '') + (o ? 'OpenStreetMap (© les contributeurs OpenStreetMap)' : '');
+  };
+
   V2.tournees = C;
   if (typeof module !== 'undefined' && module.exports) module.exports = C;
   if (!glob.document) return;   // fenêtre des tests : pas d'écran
@@ -526,7 +657,7 @@
   var LCOLS = [['ca', 'CA', eurF], ['marge', 'Notre marge', eurF], ['taux', 'Taux de marge', C.pct], ['cmd', 'Commandes', C.ent], ['cmd_mois', 'Commandes par mois', C.dec1],
     ['marge_cmd', 'Marge par commande', eurF], ['cout', 'Coût des livraisons', eurF], ['renta', 'Rentabilité', eurF], ['renta_mois', 'Rentabilité par mois', eurF]];
   var S = { brut: null, vues: {}, d: null, A: null, erreur: '', charge: false, etab: 'OPS', open: null, sortK: 'rentabilite_mois', sortDir: -1, map: null, cur: null, pf: null, root: null,
-    vue: 'classement', tb: null, tbCode: null, plus: {}, ouvert: {}, mes: 'ca', pid: null, lk: 'n', ld: 1, rz: false, larg: 0, marq: {} };
+    hor: { etat: 'attente', enCours: false }, hz: null, vue: 'classement', tb: null, tbCode: null, plus: {}, ouvert: {}, mes: 'ca', pid: null, lk: 'n', ld: 1, rz: false, larg: 0, marq: {} };
 
   function interdit() {
     var b = glob.V2_BRAND, u = V2.user;
@@ -550,6 +681,7 @@
   function css() {
     if (document.getElementById('trn-css')) return;
     var s = document.createElement('style'); s.id = 'trn-css';
+    var HZ_M = '.hz-axe{display:none}.hz-lg{grid-template-columns:32px minmax(0,1fr);gap:4px 10px;padding:8px 4px}.hz-tl,.hz-ft{grid-column:2}.hz-l{display:none}.hz-c{display:inline}.hz-jours .trn-seg button{padding:0 9px;min-width:44px;min-height:44px}';
     s.textContent = [
       '.trn-page{max-width:1240px;margin:0 auto;padding:18px 24px 96px;color:var(--ip-ink);font-variant-numeric:tabular-nums}',
       '.trn-hd{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:12px}',
@@ -774,6 +906,40 @@
       '}',
       /* TRN-1 (26/11/2026), téléphone seulement : les 4 infos d'une tournée en 2 × 2, toujours à la même place d'une ligne à l'autre.
          1re colonne un peu plus large : « 115,80 € par commande » (130 px) doit tenir à 360 px à côté de « +1 540 € potentiel » (101 px). */
+      // 01/12/2026 — bloc « Portes ouvertes » (horaires) du tableau de bord ; arrêts fermés en rouge sur la carte
+      '.trn-hz{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}',
+      '.trn-hz h3{font-size:14px;font-weight:800;margin:0}',
+      '.hz-jours{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:2px 0 12px}',
+      '.hz-lab{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}',
+      '.hz-c{display:none}.hz-jours .trn-seg button{min-height:44px}',
+      '.hz-couv{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin:0 0 10px;font-size:13px;color:var(--ip-ink-2)}.hz-couv b{color:var(--ip-ink)}',
+      '.hz-jauge{flex:0 0 120px;height:8px;border-radius:4px;background:var(--surf-sunken);overflow:hidden;box-shadow:0 0 0 1px var(--line-2) inset}.hz-jauge i{display:block;height:100%;background:var(--ip-blue)}',
+      '.hz-al{border-radius:var(--r-md);background:#FDF1F3;border:1px solid #F4C9D1;padding:12px 14px;margin:0 0 12px;color:#7D1A2B}',
+      '.hz-al h4{margin:0 0 6px;font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:8px;color:#7D1A2B}.hz-al h4 svg{flex:none}',
+      '.hz-al ul{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:13px;line-height:1.4}.hz-al li b{font-weight:800}',
+      '.hz-ok{border-radius:var(--r-md);background:#EEF8F3;border:1px solid #BFE3D2;padding:10px 14px;margin:0 0 12px;color:#0B5B3C;font-size:13px;font-weight:600}',
+      '.hz-vide{border-radius:var(--r-md);background:var(--card);border:1px dashed #AEB7CB;padding:12px 14px;margin:0 0 12px;font-size:13px;color:var(--ip-ink-2);line-height:1.45}.hz-vide b{display:block;color:var(--ip-ink);margin-bottom:2px}',
+      '.hz-axe,.hz-lg{display:grid;grid-template-columns:32px minmax(110px,1.2fr) minmax(190px,2.4fr) minmax(0,.9fr);gap:10px;align-items:center}',
+      '.hz-axe{align-items:end;font-size:12px;font-weight:700;color:var(--muted);padding:0 4px 4px}.hz-axe .h{position:relative;height:14px;grid-column:3}.hz-axe .h span{position:absolute;transform:translateX(-50%);white-space:nowrap}',
+      '.hz-liste{display:grid;gap:2px}',
+      '.hz-lg{min-height:44px;padding:4px;border-radius:var(--r-sm);width:100%;text-align:left;border:1px solid transparent;background:none;font:inherit;color:inherit;cursor:pointer}',
+      '@media (hover:hover){.hz-lg:hover{background:var(--card-2)}}',
+      '.hz-lg.sel{background:#E9F0FF;border-color:#C6D6F8}',
+      '.hz-nm{min-width:0}.hz-nm b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hz-nm span{display:block;font-size:12px;color:var(--muted)}',
+      '.hz-ft{font-size:12px;font-weight:600;color:var(--ip-ink-2);line-height:1.3;min-width:0}.hz-ft.al{color:var(--c-rose-txt);font-weight:700}.hz-ft.in{color:var(--muted)}',
+      '.hz-tl{position:relative}',
+      '.hz-grille{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none;background-image:repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/13 - 1px),var(--line-2) calc(100%/13 - 1px),var(--line-2) calc(100%/13))}',
+      '.hz-bar{position:relative;height:16px;border-radius:6px;background:var(--surf-sunken);box-shadow:0 0 0 1px var(--line-2) inset;overflow:hidden}',
+      '.hz-bar i{position:absolute;top:0;bottom:0;border-radius:5px;background:var(--ip-blue);box-shadow:0 1px 0 rgba(255,255,255,.35) inset}',
+      '.hz-bar.inc{background-color:#fff;background-image:repeating-linear-gradient(135deg,#D3D9E6 0 2px,#fff 2px 7px);box-shadow:0 0 0 1px #C3CBDB inset}',
+      '.hz-pt{width:28px;height:28px;border-radius:50%;border:2px solid #fff;color:#fff;background:#10131C;font:700 12px/24px var(--font);text-align:center;box-shadow:0 2px 6px rgba(16,19,28,.3)}',
+      '.hz-pt.f,.trn-pt.hz-f{background:#C8102E}',
+      '.trn-pt.hz-f{box-shadow:0 0 0 3px rgba(200,16,46,.35),0 2px 6px rgba(16,19,28,.3)}.trn-pt.hz-f.sel{box-shadow:0 0 0 3px #10131C,0 2px 8px rgba(16,19,28,.4)}',
+      '.trn-gp.hz-f{background:#C8102E;border-color:#C8102E;color:#fff}.trn-gp.hz-f.sel{background:#10131C;border-color:#10131C}',
+      '.hz-tip{color:#C8102E;font-weight:700}',
+      '.hz-src{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.45}',
+      '.hz-plus{margin-top:8px}',
+      '@container (max-width:640px){'+HZ_M+'}',
       '@media (max-width:640px){.trn-m{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:2px 12px}}',
       '@media (max-width:700px){.trn-note{font-size:13px}}',
       '@media (pointer:coarse){',
@@ -785,6 +951,7 @@
       '}',
       '@media (pointer:coarse) and (max-width:900px){.trn-page{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}}',
       '@supports not (container-type:inline-size){',
+        '@media (max-width:672px){'+HZ_M+'}',
         '@media (max-width:1048px){.trn-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.trn-g2,.trn-g3{grid-template-columns:minmax(0,1fr)}.trn-route{grid-template-columns:1fr 1fr}.trn-route>div:first-child{grid-column:1/3}}',
         '@media (max-width:672px){.trn-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.trn-tile .v{font-size:20px}.trn-route{grid-template-columns:1fr}.trn-route>div:first-child{grid-column:auto}.trn-sel-l{width:100%}.trn-sel{flex:1;min-width:0;width:100%;font-size:16px}.trn-dl6{grid-template-columns:repeat(2,minmax(0,1fr))}}',
       '}'
@@ -935,7 +1102,7 @@
         '<div id="trn-pli-nuage"><p class="trn-sub">Un point = une cliente. Les lignes pointillées sont les médianes de la tournée. Touchez un point pour voir la cliente.</p><div class="trn-chart" id="trn-ch-nuage"></div>' +
         '<div class="trn-lg"><span><i class="b"></i>Cliente</span><span><i class="z"></i>Commandent souvent, pour peu de marge (plus de commandes par mois et moins de marge par commande que la médiane)</span></div></div>' +
         '<p class="trn-quad" id="trn-quad"></p><div id="trn-pli-nuage-r"></div><div class="trn-chip" id="trn-chip" aria-live="polite"></div></section></div>' +
-      '<section class="trn-card" aria-labelledby="trn-h-route"><h2 id="trn-h-route">Sur la route</h2><p class="trn-sub">Carte de la tournée (couleur = rentabilité par mois de la cliente), prospects à voir en priorité et clientes à faire grossir. Touchez une cliente pour la voir.' + (tactile() ? ' Deux doigts pour déplacer ou zoomer la carte.' : '') + '</p><div class="trn-route" id="trn-route"></div></section>' +
+      '<section class="trn-card" aria-labelledby="trn-h-route"><h2 id="trn-h-route">Sur la route</h2><p class="trn-sub">Carte de la tournée (couleur = rentabilité par mois de la cliente), prospects à voir en priorité et clientes à faire grossir. Touchez une cliente pour la voir.' + (tactile() ? ' Deux doigts pour déplacer ou zoomer la carte.' : '') + '</p><div class="trn-route" id="trn-route"></div><div class="trn-hz" id="trn-hz"></div></section>' +
       '<div class="trn-g3"><section class="trn-card" aria-labelledby="trn-h-sim" id="trn-sim"></section><section class="trn-card" aria-labelledby="trn-h-cmp" id="trn-cmp"></section></div>' +
       '<section class="trn-card" aria-labelledby="trn-h-liste" id="trn-liste-c"><h2 id="trn-h-liste">Les clientes de la tournée</h2>' +
         '<p class="trn-sub" id="trn-sub-liste"></p><p class="trn-tendn" id="trn-tendn">' + texteTendances(tb) + '</p><div class="trn-scr" id="trn-scr-liste"><table class="trn-lst" id="trn-lst"></table></div><div class="trn-plus" id="trn-plus-liste"></div>' +
@@ -945,7 +1112,7 @@
     if (code === 'T10' && V2.tourneesEssentiels) { try { V2.tourneesEssentiels.monter(root, ensureLeaflet); } catch (e) { console.warn('bloc Essentiels T10', e); } }   // bloc « T10, Angers et les Essentiels » (v2-tournees-essentiels.js)
     var sel = document.getElementById('trn-sel');
     if (sel) sel.onchange = function () { if (sel.value && sel.value !== S.open) V2.go('tournees', sel.value); };
-    segs(); familles(tb); liste(); route(code); simCarte(); cmpCarte(); graphiques(); chip();
+    segs(); familles(tb); liste(); hzMonter(code, true); route(code); simCarte(); cmpCarte(); graphiques(); chip();
     S.larg = (document.getElementById('trn-page') || {}).clientWidth || 0;
     suivreLargeur();
   }
@@ -1203,6 +1370,72 @@
     carte(code, pr);
   }
 
+  // ── Bloc « Portes ouvertes » (01/12/2026, maquette 2 choisie par Will) : jour de passage, alerte des clientes fermées, ligne de temps 7 h – 20 h ──
+  // Données : HORAIRES_OFFICINES (fichier privé, clé « horaires »), demandées à l'ouverture du tableau de bord, jamais au démarrage, sans bloquer le reste.
+  var HZ_ROUGE = '#C8102E', HZ_PLI = 8;
+  var ICO_ALERTE = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.4 16.2 15H1.8L9 2.4Z"/><path d="M9 7.2v3.4M9 12.7v.1"/></svg>';
+  function hzFermes() { return (S.hz && S.hz.code === S.open && S.hz.fermes) || {}; }
+  function hzCharger() {
+    if (glob.HORAIRES_OFFICINES) { S.hor.etat = 'ok'; return; }
+    if (S.hor.enCours) return;
+    if (!V2.loadFiles) { S.hor.etat = 'indispo'; return; }
+    S.hor.enCours = true; S.hor.etat = 'attente';
+    var fin = function () {
+      S.hor.enCours = false; S.hor.etat = glob.HORAIRES_OFFICINES ? 'ok' : 'indispo';
+      if (S.open && document.getElementById('trn-hz')) hzMonter(S.open);
+    };
+    try { Promise.resolve(V2.loadFiles(['horaires'])).then(fin, fin); } catch (e) { fin(); }
+  }
+  // ouverture = vrai à l'ouverture du tableau de bord (seul moment où le fichier est demandé, une nouvelle fois s'il avait échoué) ; faux aux clics et au retour du fichier
+  function hzMonter(code, ouverture) {
+    var el = document.getElementById('trn-hz'), t = S.A && S.A[code]; if (!el || !t) return;
+    if (ouverture && S.hor.etat !== 'ok') hzCharger();
+    var jp = C.joursDePassage(t);
+    if (!S.hz || S.hz.code !== code) S.hz = { code: code, jour: null, plus: false, fermes: {} };
+    if (S.hz.jour == null || jp.jours.indexOf(S.hz.jour) < 0) S.hz.jour = C.jourParDefaut(jp.jours, (new Date().getDay() + 6) % 7);
+    var d = S.hz.jour, R = S.hor.etat === 'ok' ? C.horairesTournee(t.arrets, glob.HORAIRES_OFFICINES, d) : null;
+    if (S.hor.etat === 'ok' && !R) S.hor.etat = 'indispo';   // fichier reçu mais illisible : jamais un faux « fermé »
+    S.hz.fermes = {};
+    if (R) R.alertes.forEach(function (a) { S.hz.fermes[String(a.a.id)] = a.motif; });
+    var h = '<h3 id="trn-hz-h">Portes ouvertes</h3>';
+    if (!R) {
+      h += '<p class="trn-sub">' + (S.hor.etat === 'attente' ? 'Chargement des horaires d’ouverture…' : '') + '</p>' +
+        (S.hor.etat === 'attente' ? '' : '<div class="hz-vide" role="status"><b>Horaires indisponibles pour le moment</b>Le reste de l’écran n’est pas touché : réessayez plus tard.</div>');
+      el.innerHTML = h; hzRouges(); return;
+    }
+    var nom = C.JOURS_LONGS[d], vis = (S.hz.plus || t.arrets.length <= HZ_PLI + 2) ? R.lignes : R.lignes.slice(0, HZ_PLI);
+    h += '<p class="trn-sub">Pour un jour de passage : qui est ouvert, et quand. Les arrêts sont dans l’ordre de passage ; un arrêt rouge foncé sur la carte est fermé une partie ou toute la journée.</p>';
+    h += '<div class="hz-jours"><span class="hz-lab" id="trn-hz-jl">Jour de passage</span><span class="trn-seg" role="group" aria-labelledby="trn-hz-jl">' + jp.jours.map(function (j) {
+      var n = C.JOURS_LONGS[j]; n = n.charAt(0).toUpperCase() + n.slice(1);
+      return '<button type="button" data-j="' + j + '" aria-pressed="' + (j === d) + '" aria-label="' + esc(n) + '"><span class="hz-l">' + esc(n) + '</span><span class="hz-c" aria-hidden="true">' + esc(n.slice(0, 3)) + '</span></button>'; }).join('') + '</span></div>';
+    h += '<div class="hz-couv"><span>' + esc(C.texteCompte(R.x, R.y)).replace(/(\d+) clientes? sur (\d+)/, '<b>$&</b>') + (jp.precis ? '' : ' · jours de passage à préciser : lundi à samedi sont proposés') + '</span>' +
+      '<span class="hz-jauge" aria-hidden="true"><i style="width:' + (R.y ? Math.round(R.x / R.y * 100) : 0) + '%"></i></span></div>';
+    if (R.x === 0) {
+      h += '<div class="hz-vide"><b>Aucun horaire connu pour cette tournée</b>Ni les pages d’enseigne ni OpenStreetMap n’ont de réponse pour ces ' + R.y + ' pharmacies. Les lignes restent dans l’ordre de passage.</div>';
+    } else if (R.alertes.length) {
+      h += '<div class="hz-al" role="status"><h4>' + ICO_ALERTE + R.alertes.length + (R.alertes.length > 1 ? ' clientes fermées' : ' cliente fermée') + ' le ' + nom + (jp.precis ? ', jour de passage' : '') + '</h4><ul>' +
+        R.alertes.map(function (a) { return '<li>' + esc(a.texte) + '</li>'; }).join('') + '</ul></div>';
+    } else {
+      h += '<div class="hz-ok" role="status">Toutes les clientes aux horaires connus sont ouvertes le ' + nom + ', matin et après-midi.</div>';
+    }
+    var axe = [7, 9, 11, 13, 15, 17, 19].map(function (x) { return '<span style="left:' + ((x * 60 - C.JOUR_DEB) / (C.JOUR_FIN - C.JOUR_DEB) * 100).toFixed(2) + '%">' + x + NB + 'h</span>'; }).join('');
+    h += '<div class="hz-axe" aria-hidden="true"><div class="h">' + axe + '</div></div><div class="hz-liste">' + vis.map(function (l) {
+      var a = l.a, f = !!hzFermes()[String(a.id)], bar, ft = C.texteLigne(l.e, d);
+      if (l.statut === 'inconnu') bar = '<div class="hz-bar inc" role="img" aria-label="Horaires inconnus"></div>';
+      else bar = '<div class="hz-bar" role="img" aria-label="' + esc(l.e.ferme ? 'Fermée le ' + nom : 'Ouverte ' + C.fmtPlages(l.e.plages)) + '">' + C.segmentsJournee(l.e.plages).map(function (g) { return '<i style="left:' + g.g + '%;width:' + g.l + '%"></i>'; }).join('') + '</div>';
+      var an = C.texteAn(l);
+      return '<button type="button" class="hz-lg" data-p="' + esc(String(a.id)) + '"><span class="hz-pt' + (f ? ' f' : '') + '">' + esc(C.num(a)) + '</span>' +
+        '<span class="hz-nm"><b>' + esc(joli(a.nom)) + '</b><span>' + esc(joli(a.ville)) + (an ? ' · ' + esc(an) : '') + '</span></span>' +
+        '<span class="hz-tl"><span class="hz-grille"></span>' + bar + '</span><span class="hz-ft' + (f ? ' al' : (l.statut === 'inconnu' ? ' in' : '')) + '">' + esc(ft) + '</span></button>';
+    }).join('') + '</div>';
+    if (t.arrets.length > HZ_PLI + 2) h += '<div class="trn-plus hz-plus">' + (S.hz.plus ? '<button type="button" class="trn-lien" data-hzplus="0">Garder les ' + HZ_PLI + ' premiers</button>' : '<button type="button" class="trn-lien" data-hzplus="1">Voir les ' + (R.lignes.length - vis.length) + ' autres arrêts</button>') + '</div>';
+    var src = C.texteSource(R.lignes);
+    h += '<p class="hz-src">' + (src ? esc(src) + '. ' : '') + 'Aucune heure de livraison n’est connue : les barres montrent seulement quand la pharmacie est ouverte.</p>';
+    el.innerHTML = h;
+    hzRouges(); surligner();
+  }
+  function hzRouges() { if (S.cur && S.cur.rouges) { try { S.cur.rouges(); } catch (e) {} } }
+
   function carte(c, pr) {
     if (S.map) { try { S.map.remove(); } catch (e) {} S.map = null; S.cur = null; }
     var el = document.getElementById('trn-mp'); if (!el) return;
@@ -1219,12 +1452,20 @@
       var line = L.polyline(t.trace, { color: '#0050E6', weight: 4, opacity: 1 }).addTo(g);
       if (D && D.lat != null) L.circleMarker([D.lat, D.lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#10131C', fillOpacity: 1 }).bindTooltip('Dépôt · ' + esc(D.nom), { direction: 'top' }).addTo(g);
       var tac = tactile(), arr = [], gA = L.layerGroup().addTo(g), gB = L.layerGroup().addTo(g);
+      var z = tac ? 44 : 28;   // au téléphone, la zone touchable fait 44 px autour du rond de 28 px
+      // 01/12/2026 : un arrêt fermé le jour choisi (bloc « Portes ouvertes ») est rouge foncé ; les autres gardent leur couleur de rentabilité
+      var iconeArret = function (a) {
+        var f = hzFermes()[String(a.id)];
+        return L.divIcon({ className: 'trn-ic', iconSize: [z, z], iconAnchor: [z / 2, z / 2], html: '<div class="trn-pt' + (a.est ? ' est' : '') + (f ? ' hz-f' : '') + '" data-p="' + esc(String(a.id)) + '" style="background:' + (f ? HZ_ROUGE : COUL[a.statut]) + (z > 28 ? ';margin:' + (z - 28) / 2 + 'px' : '') + '">' + a.n + '</div>' });
+      };
+      var tipArret = function (a) {
+        var f = hzFermes()[String(a.id)];
+        return '<b>' + C.num(a) + ' · ' + esc(joli(a.nom)) + '</b><br>' + esc(joli(a.ville)) + (a.renta_mois != null ? '<br>' + eurF(a.renta_mois) + ' par mois' : '<br>Sans commande') + (f ? '<br><span class="hz-tip">' + esc(f.charAt(0).toUpperCase() + f.slice(1)) + '</span>' : '');
+      };
       t.arrets.forEach(function (a) {
         var pid = String(a.id);
-        var z = tac ? 44 : 28;   // au téléphone, la zone touchable fait 44 px autour du rond de 28 px
-        var ic = L.divIcon({ className: 'trn-ic', iconSize: [z, z], iconAnchor: [z / 2, z / 2], html: '<div class="trn-pt' + (a.est ? ' est' : '') + '" data-p="' + esc(pid) + '" style="background:' + COUL[a.statut] + (z > 28 ? ';margin:' + (z - 28) / 2 + 'px' : '') + '">' + a.n + '</div>' });
-        arr.push({ a: a, pid: pid, mk: L.marker([a.lat, a.lng], { icon: ic, zIndexOffset: 100, keyboard: true, title: C.num(a) + ' · ' + joli(a.nom) })
-          .bindTooltip('<b>' + C.num(a) + ' · ' + esc(joli(a.nom)) + '</b><br>' + esc(joli(a.ville)) + (a.renta_mois != null ? '<br>' + eurF(a.renta_mois) + ' par mois' : '<br>Sans commande'), { direction: 'top', offset: [0, -10] })
+        arr.push({ a: a, pid: pid, mk: L.marker([a.lat, a.lng], { icon: iconeArret(a), zIndexOffset: 100, keyboard: true, title: C.num(a) + ' · ' + joli(a.nom) })
+          .bindTooltip(tipArret(a), { direction: 'top', offset: [0, -10] })
           .on('click', function () { choisir(pid); }) });
       });
       // 27/11/2026 (choix de Will) : les arrêts dont les ronds se chevauchent à ce zoom sont réunis dans une bulle « 3 à 7 » ; un toucher zoome
@@ -1239,7 +1480,7 @@
           if (gr.m.length === 1) { gA.addLayer(arr[gr.m[0]].mk); return; }
           var xs = gr.m.map(function (i) { return arr[i]; }), lab = texteG(gr.m), w = largG(gr.m), hz = tac ? 44 : 28;
           var est = xs.some(function (x) { return x.a.est; }) ? '≈ ' : '';
-          var ic = L.divIcon({ className: 'trn-ic', iconSize: [w, hz], iconAnchor: [w / 2, hz / 2], html: '<div class="trn-gp" data-g="' + esc(xs.map(function (x) { return x.pid; }).join(' ')) + '"' + (hz > 28 ? ' style="margin-top:' + (hz - 28) / 2 + 'px"' : '') + '>' + est + esc(lab) + '</div>' });
+          var ic = L.divIcon({ className: 'trn-ic', iconSize: [w, hz], iconAnchor: [w / 2, hz / 2], html: '<div class="trn-gp' + (xs.some(function (x) { return hzFermes()[x.pid]; }) ? ' hz-f' : '') + '" data-g="' + esc(xs.map(function (x) { return x.pid; }).join(' ')) + '"' + (hz > 28 ? ' style="margin-top:' + (hz - 28) / 2 + 'px"' : '') + '>' + est + esc(lab) + '</div>' });
           L.marker(m.layerPointToLatLng(L.point(gr.x, gr.y)), { icon: ic, zIndexOffset: 200, keyboard: true, title: 'Arrêts ' + lab + ' : zoomer pour les voir' }).addTo(gB)
             .bindTooltip(xs.slice(0, 8).map(function (x) { return '<b>' + C.num(x.a) + '</b> · ' + esc(joli(x.a.nom)); }).join('<br>') + (xs.length > 8 ? '<br>et ' + (xs.length - 8) + ' autres' : ''), { direction: 'top', offset: [0, -10] })
             .on('click', function () { try { m.fitBounds(L.latLngBounds(xs.map(function (x) { return [x.a.lat, x.a.lng]; })).pad(0.35), { maxZoom: 17, animate: false }); } catch (e) {} });   // sans animation, comme les autres cadrages de cette carte
@@ -1259,7 +1500,8 @@
       var bArr = null;
       try { if (mobile() && t.arrets.length > 1) bArr = L.latLngBounds(t.arrets.map(function (a) { return [a.lat, a.lng]; })); } catch (e) { bArr = null; }
       var fit = function () { try { m.invalidateSize(); m.fitBounds((bArr || line.getBounds()).pad(bArr ? 0.04 : 0.08), { animate: false }); } catch (e) {} };
-      S.map = m; S.cur = { fit: fit };
+      var rouges = function () { arr.forEach(function (x) { x.mk.setIcon(iconeArret(x.a)); x.mk.setTooltipContent(tipArret(x.a)); }); regrouper(); };
+      S.map = m; S.cur = { fit: fit, rouges: rouges };
       fit(); regrouper(); setTimeout(fit, 0); setTimeout(function () { if (S.map === m) fit(); }, 400);
     });
   }
@@ -1424,6 +1666,8 @@
         lignes(); return;
       }
       if ((b = t.closest('button.trn-row'))) { V2.go('tournees', b.getAttribute('data-c')); return; }
+      if ((b = t.closest('#trn-hz [data-j]'))) { if (S.hz) { S.hz.jour = Number(b.getAttribute('data-j')); hzMonter(S.open); } return; }
+      if ((b = t.closest('#trn-hz [data-hzplus]'))) { if (S.hz) { S.hz.plus = b.getAttribute('data-hzplus') === '1'; hzMonter(S.open); } return; }
       if ((b = t.closest('[data-act]'))) {
         var a = b.getAttribute('data-act'), id = b.getAttribute('data-id');
         if (a === 'classement') V2.go('tournees');

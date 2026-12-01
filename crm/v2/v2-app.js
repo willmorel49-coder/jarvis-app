@@ -75,7 +75,7 @@
     establishments: 'le chiffre d’affaires par établissement', etabventes: 'les ventes par établissement',
     grpagregats: 'les totaux par groupement', margeclients: 'notre marge par client', margeproduits: 'notre marge par produit',
     margeprive: 'les règles de marge', clientscond: 'les conditions des clientes', clientsactifs: 'les clientes actives',
-    clients: 'les officines du secteur', grplogos: 'les logos des groupements', tournees: 'les tournées des établissements',
+    clients: 'les officines du secteur', grplogos: 'les logos des groupements', tournees: 'les tournées des établissements', horaires: 'les heures d’ouverture des officines',
     ppht: 'les prix du catalogue', tarifage: 'la date des prix', prodstats: 'les ventes par produit',
     prodstatscond: 'les conditions par produit', catcomplet: 'le catalogue complet', catgroupe: 'le catalogue du groupe',
     mktrayons: 'les rayons du catalogue', mktipprix: 'les prix Intégral du marketing', mktnr: 'les produits non remboursables du marketing',
