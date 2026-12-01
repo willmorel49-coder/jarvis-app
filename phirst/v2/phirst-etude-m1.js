@@ -36,39 +36,17 @@ function degonfler(buf) {
   return new Response(flux).text().then(function (t) { return JSON.parse(t); });
 }
 
-/* Réécritures d'affichage (29/11/2026) : l'étude est lue par le pharmacien, pas par notre équipe. Appliquées à TOUT texte venu des données (via tx).
-   Fonction pure : le même texte donne le même résultat, sans lire la vue. Un morceau d'origine est remplacé où qu'il soit dans la phrase. */
-var REECRITURES = [["D'où viennent réellement ses clients et ce qu'ils achètent : son logiciel le sait, pas nos sources publiques.", "D'où viennent réellement vos clients et ce qu'ils achètent : votre logiciel le sait, les sources publiques non."], ["Ce que ses clients achètent réellement et d'où ils viennent : son logiciel le sait, pas les sources publiques.", "Ce que vos clients achètent réellement et d'où ils viennent : votre logiciel le sait, les sources publiques non."], ["Ne pas le présenter comme une prévision.", "Ce n'est pas une prévision."], [": à ne pas présenter comme une prévision", ": ce n'est pas une prévision"], [" : la liste nominative des lieux est dans « lieux ».", "."], ["Le niveau de la commune n'a pas été relu dans l'arrêté de l'ARS : à recouper sur une commune avant d'écrire à un client.", "Le niveau de votre commune n'a pas été relu dans l'arrêté de l'ARS : à vérifier avant toute décision."], ["population de nos fichiers (geo.api.gouv.fr)", "population issue de geo.api.gouv.fr"], ["Son nombre de boîtes par jour, son plan de locaux, et s'il a déjà un robot", "Votre nombre de boîtes par jour, le plan de vos locaux, et si vous avez déjà un robot"], [" Questions à poser au pharmacien.", ""], ["La surface réellement disponible chez ce pharmacien.", "La surface réellement disponible dans votre officine."], ["société lue par l'étude actuelle : elle N'EXPLOITE PLUS cette officine", "société connue : elle n'exploite plus cette officine"], ["BODACC None", "BODACC"], ["Nous ne connaissons pas l'effectif de l'exploitant actuel : à demander au pharmacien (taille de l'équipe) et à confirmer avec son chiffre d'affaires.", "Nous ne connaissons pas votre effectif : à préciser avec la taille de votre équipe et votre chiffre d'affaires."], ["« absente du parc connu » ne veut PAS dire « sans robot » : question à poser au pharmacien", "« Absente du parc connu » ne veut pas dire « sans robot »."], ["signal : l'étude lit alors l'ANCIEN exploitant", "les informations de société sont alors celles de l'ancien exploitant"], ["mais l'étude de base ne rattache aucune pharmacie à la ville (FINESS code les arrondissements) : le calcul ferait croire à 0 pharmacie existante", "et nos données, rangées par arrondissement, ne permettent pas encore de le calculer ici"], ["population 2015 ou 2023 absente de l'étude (commune non découpée par l'INSEE dans nos fichiers, ex. Paris/Lyon/Marseille)", "population 2015 ou 2023 non disponible pour cette commune"], ["calcul D du", "calcul du"], ["La population du quartier : fichier ANCT à part, non lu.", "La population du quartier n'est pas reprise dans cette étude."], ["dont société lue périmée à l'annuaire", "dont société non à jour à l'annuaire"], ["inconnu = à demander.", "inconnu = à préciser."], [" (segment None)", ""]];
+/* Réécritures d'affichage (29/11/2026) : la liste REECRITURES a été retirée le 01/12/2026 (0 occurrence dans les 19 213 études de la version
+   2026-12-01 : ces phrases sont corrigées dans le fabricant). Restent deux règles générales, toujours utiles. Fonction pure. */
 function reecrire(s) {
   s = String(s == null ? '' : s);
-  REECRITURES.forEach(function (r) { if (s.indexOf(r[0]) >= 0) s = s.split(r[0]).join(r[1]); });
   /* « lu le JJ/MM/AAAA » se dit « consulté le » dans ce qui part au pharmacien (30/11/2026) */
-  return s.replace(/\s*\(né en [^)]*\)/g, '').replace(/\blus le (\d)/g, 'consultés le $1').replace(/\blu le (\d)/g, 'consulté le $1');   // aucun âge ni année de naissance imprimés
+  /* « société lue périmée » (fiche des voisines, ~9 fois par étude de la version 2026-12-01) décrit NOTRE lecture : dit « non à jour à l'annuaire » (01/12/2026) */
+  return s.replace(/société lue périmée( à l'annuaire)?/g, 'société non à jour à l\'annuaire').replace(/\s*\(né en [^)]*\)/g, '').replace(/\blus le (\d)/g, 'consultés le $1').replace(/\blu le (\d)/g, 'consulté le $1');   // aucun âge ni année de naissance imprimés
 }
-/* Sociétés à nombreux établissements (nb_etablissements >= 20 dans l'annuaire, croisées avec exploitant.siren des études, 29/11/2026) :
-   leurs comptes sont ceux d'un réseau (audioprothèse, mutuelle), pas ceux de l'officine. Aucun nom, dirigeant, effectif ni chiffre n'est présenté. */
-var GROS_SIREN = ["513750042", "423228915", "308895770", "318083110", "753300904", "450791520", "775567761", "441543030"];
+/* Sociétés à nombreux établissements (20 ou plus) : depuis la version 2026-12-01, le fabricant écrit lui-même exploitant.nombreux_etablissements
+   (liste GROS_SIREN et masquerGros retirées le 01/12/2026, mesurées inertes). Le message reste. */
 var MSG_GROS = "La société rattachée à cette adresse dans les fichiers publics compte de nombreux établissements : son nom, son effectif et ses comptes ne sont pas repris.";
-/* Verdict des études sans chiffre d'affaires ni effectif (code a_demander), repris tel quel d'une étude refabriquée le 30/11/2026 (210004701, nouveau format : texte à jour, citations vides, Houot p. 40-41, Labart p. 67). */
-var VERDICT_A_DEMANDER = {"verdict": {"code": "a_demander", "texte": "Votre effectif n'est pas connu : précisez la taille de votre équipe et votre chiffre d'affaires.", "regle": "Chiffre d'affaires non publié (65 % des sociétés) : l'effectif seul ne permet pas de conclure ; le verdict dit ce qu'il faut regarder. Les repères publiés ne portent que sur le chiffre d'affaires.", "citations": [], "complements": [{"texte": "Selon une thèse de 2020, le retour sur investissement d'un robot se mesure en général au bout de 24 à 36 mois d'utilisation, mais il est difficilement calculable d'un point de vue strictement comptable ; la rentabilité est plus grande si l'installation a augmenté la surface de vente. Cette durée vient d'un article du Moniteur des pharmacies de 2004 cité par la thèse.", "citation": "« Généralement, le retour sur investissement se mesure au bout de 24 à 36 mois d'utilisation. La rentabilité d'un appareil est plus grande si son installation a engendré une augmentation de la surface de vente. » ; « D'un point de vue strictement comptable, le retour sur investissement est difficilement calculable. »", "source": "Houot 2020", "page": 40, "source_id": "houot"}, {"texte": "Selon la même thèse, si l'on veut un retour sur investissement maximal, l'automatisation doit représenter au moins 80 % des médicaments référencés pour un gain significatif au back-office.", "citation": "« il faut que l'automatisation représente au moins 80% des médicaments référencés pour avoir un gain significatif au niveau du back office »", "source": "Houot 2020", "page": 41, "source_id": "houot"}, {"texte": "Parmi les 457 personnes interrogées (toutes utilisatrices d'une machine), 71,8 % ont l'impression que l'installation a fait gagner de l'espace ; parmi les 415 qui ont répondu à la question sur les espaces aménagés, 48,8 % citent le back-office et 43,4 % l'espace de vente (plusieurs réponses possibles).", "source": "Labart 2022", "page": 67, "source_id": "labart"}, {"texte": "Avez-vous déjà un robot ? « Absente du parc connu » ne veut PAS dire « sans robot » : le parc connu compte 1 744 installations, tirées surtout des listes de références publiées par des fabricants (74 % viennent d'une seule liste), alors que près d'une officine sur cinq serait équipée d'un robot de dispensation (Observatoire Fiducial, 500 pharmacies, résultats 2024) ; il n'existe pas de comptage officiel.", "source": "Observatoire Fiducial des pharmaciens, résultats 2024 (Le Moniteur des pharmacies, 2025) ; parc de robots connu", "source_id": "robots_part", "question_au_pharmacien": true}], "sans_somme": true, "ca_utilise": null}, "verdict_telepro": {"code": "a_demander", "texte": "Votre effectif n'est pas connu : précisez la taille de votre équipe et votre chiffre d'affaires.", "regle": "Effectif de l'établissement (INSEE) seul : aucune des sources lues ne relie l'effectif à l'intérêt d'un robot ; le verdict dit donc que l'effectif seul ne permet pas de le dire, et indique ce qu'il faut regarder. Effectif inconnu : à préciser.", "citations": [], "complements": [{"texte": "Selon une thèse de 2020, le retour sur investissement d'un robot se mesure en général au bout de 24 à 36 mois d'utilisation, mais il est difficilement calculable d'un point de vue strictement comptable ; la rentabilité est plus grande si l'installation a augmenté la surface de vente. Cette durée vient d'un article du Moniteur des pharmacies de 2004 cité par la thèse.", "citation": "« Généralement, le retour sur investissement se mesure au bout de 24 à 36 mois d'utilisation. La rentabilité d'un appareil est plus grande si son installation a engendré une augmentation de la surface de vente. » ; « D'un point de vue strictement comptable, le retour sur investissement est difficilement calculable. »", "source": "Houot 2020", "page": 40, "source_id": "houot"}, {"texte": "Selon la même thèse, si l'on veut un retour sur investissement maximal, l'automatisation doit représenter au moins 80 % des médicaments référencés pour un gain significatif au back-office.", "citation": "« il faut que l'automatisation représente au moins 80% des médicaments référencés pour avoir un gain significatif au niveau du back office »", "source": "Houot 2020", "page": 41, "source_id": "houot"}, {"texte": "Parmi les 457 personnes interrogées (toutes utilisatrices d'une machine), 71,8 % ont l'impression que l'installation a fait gagner de l'espace ; parmi les 415 qui ont répondu à la question sur les espaces aménagés, 48,8 % citent le back-office et 43,4 % l'espace de vente (plusieurs réponses possibles).", "source": "Labart 2022", "page": 67, "source_id": "labart"}, {"texte": "Avez-vous déjà un robot ? « Absente du parc connu » ne veut PAS dire « sans robot » : le parc connu compte 1 744 installations, tirées surtout des listes de références publiées par des fabricants (74 % viennent d'une seule liste), alors que près d'une officine sur cinq serait équipée d'un robot de dispensation (Observatoire Fiducial, 500 pharmacies, résultats 2024) ; il n'existe pas de comptage officiel.", "source": "Observatoire Fiducial des pharmaciens, résultats 2024 (Le Moniteur des pharmacies, 2025) ; parc de robots connu", "source_id": "robots_part", "question_au_pharmacien": true}], "sans_somme": true}};
-function masquerGros(etude) {
-  var x = etude && etude.exploitant;
-  if (!x || GROS_SIREN.indexOf(String(x.siren)) < 0) return etude;
-  var e = JSON.parse(JSON.stringify(etude)), cl = function (o) { return JSON.parse(JSON.stringify(o)); };
-  e.exploitant = { nombreux_etablissements: true, perime_dans_l_etude_actuelle: false, equipe: x.equipe || null, dirigeants: [], comptes: [], comptes_raison: MSG_GROS };
-  (e.reponses || []).forEach(function (r) {
-    (r.blocs || []).forEach(function (b) {
-      var ids = b.id === 'robot_profil' ? ['ca_publie', 'effectif'] : b.id === 'capacite_investir' ? null : [];
-      if (b.id === 'robot_profil') { r.verdict = cl(VERDICT_A_DEMANDER.verdict); if (r.verdict_telepro) r.verdict_telepro = cl(VERDICT_A_DEMANDER.verdict_telepro); }
-      (b.valeurs || []).forEach(function (v) {
-        if (ids && ids.indexOf(v.id) < 0) return;
-        v.valeur = null; v.raison = v.id === 'ca_publie' || v.id === 'exercices' ? MSG_GROS : null;   // la phrase une fois par bloc, pas sous chaque ligne
-        v.source = ''; v.url = null; delete v.note; delete v.cloture; delete v.detail_dans; delete v.somme;
-      });
-    });
-  });
-  return e;
-}
 
 /* ================= chargement des ressources (navigateur) ================= */
 var attente = null, pretOk = null;
@@ -118,7 +96,7 @@ function monter(hote, etude, opts) {
   opts = opts || {};
   var doc = hote.ownerDocument, win = doc.defaultView;
   var vue = opts.vue === 'telepro' ? 'telepro' : 'yann';
-  var E = masquerGros(etude), ZS = ['5', '10', '15'];
+  var E = etude, ZS = ['5', '10', '15'];
   var S = { z: '10', nbV: 8, fiche: null, ancre: null, last: {} };
   var vivant = true, charts = [], figs = [], io = null, map = null, calques = {}, voisinesLayer = null, pin = null, lienSim = null, vmarks = {}, ecout = [];
   var tel = vue === 'telepro';
@@ -229,7 +207,7 @@ function monter(hote, etude, opts) {
   }
   function majHab() {
     var h = E.zones[S.z].chiffres.habitants, el = $('.em1-rg-hab');
-    // le petit libellé est TOUJOURS écrit ; seule la règle @media (max-width:640px) l'affiche (28/11 : écrit au rendu sous 640 px seulement,
+    // le petit libellé est TOUJOURS écrit, et affiché sous le nombre à toutes les largeurs depuis le 01/12/2026 (28/11 : écrit au rendu sous 640 px seulement,
     // il restait collé au chiffre quand la fenêtre s'élargissait ensuite, iPhone tourné à l'horizontale)
     el.innerHTML = '<b>' + cnt(h, '', 'rg-hab') + '<small>habitants à moins de ' + S.z + NBSP + 'min</small></b><span>habitants à moins de ' + S.z + NBSP + 'min</span>';
   }
@@ -718,7 +696,7 @@ function monter(hote, etude, opts) {
   return { demonter: demonter, imprimer: imprimer };
 }
 
-var API = { VERSION_DONNEES: VERSION_DONNEES, RETENUES: RETENUES, retenue: retenue, MSG_RETENUE: MSG_RETENUE, reecrire: reecrire, masquerGros: masquerGros, recoller: recoller, degonfler: degonfler, pret: pret, monter: monter };
+var API = { VERSION_DONNEES: VERSION_DONNEES, RETENUES: RETENUES, retenue: retenue, MSG_RETENUE: MSG_RETENUE, reecrire: reecrire, recoller: recoller, degonfler: degonfler, pret: pret, monter: monter };
 if (typeof window !== 'undefined') window.ETUDE_M1 = API;
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })();

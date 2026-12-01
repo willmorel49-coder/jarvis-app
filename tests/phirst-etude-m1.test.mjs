@@ -16,7 +16,7 @@ const css = lire('../phirst/v2/phirst-etude-m1.css')
 
 describe('contrat : ce que les deux apps appellent', () => {
   test('les noms et la date du dossier', () => {
-    assert.deepEqual(Object.keys(M).sort(), ['MSG_RETENUE', 'RETENUES', 'VERSION_DONNEES', 'degonfler', 'masquerGros', 'monter', 'pret', 'recoller', 'reecrire', 'retenue'])   // 01/12 : RETENUES, retenue, MSG_RETENUE (études retenues)
+    assert.deepEqual(Object.keys(M).sort(), ['MSG_RETENUE', 'RETENUES', 'VERSION_DONNEES', 'degonfler', 'monter', 'pret', 'recoller', 'reecrire', 'retenue'])   // 01/12 : RETENUES, retenue, MSG_RETENUE (études retenues)
     assert.match(M.VERSION_DONNEES, /^\d{4}-\d{2}-\d{2}$/)
     for (const f of ['recoller', 'degonfler', 'pret', 'monter']) assert.equal(typeof M[f], 'function')
     assert.match(js, /window\.ETUDE_M1 = API/)

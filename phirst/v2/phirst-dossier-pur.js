@@ -8,8 +8,7 @@ var NB = ' ', NF = ' ';                       // espace insécable, espace fi
 var MOTS = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze'];
 var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 var MSG_ANCIEN = 'Le dossier à imprimer est disponible à la prochaine mise à jour des études : cette étude est encore dans l’ancien format.';
-/* Sociétés à nombreux établissements : leurs comptes sont ceux d'un réseau. Même liste que l'écran (phirst-etude-m1.js). */
-var GROS_SIREN = ['513750042', '423228915', '308895770', '318083110', '753300904', '450791520', '775567761', '441543030'];
+/* Sociétés à nombreux établissements : le fabricant écrit exploitant.nombreux_etablissements (liste retirée le 01/12/2026, inerte). */
 
 /* ---------------- outils de texte ---------------- */
 function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
@@ -716,7 +715,7 @@ function pLocaux(L) {
 }
 
 function pAgencement(L) {
-  var X = L.e.exploitant || {}; if (X.nombreux_etablissements || GROS_SIREN.indexOf(String(X.siren)) >= 0 || X.perime_dans_l_etude_actuelle) return null;
+  var X = L.e.exploitant || {}; if (X.nombreux_etablissements || X.perime_dans_l_etude_actuelle) return null;
   var C = (X.comptes || []).filter(function (c) { return c && c.cloture && c.resultat_net && nombre(c.resultat_net.valeur); }).sort(function (a, b) { return a.cloture < b.cloture ? -1 : 1; });
   if (C.length < 2) return null;
   var d0 = C[0], d1 = C[C.length - 1], a0 = +d0.cloture.slice(0, 4), a1 = +d1.cloture.slice(0, 4);
@@ -944,7 +943,7 @@ function pages(etude, marque, opts) {
   return P.map(function (p) { var q = profond(p, typo); q.num = p.num; q.total = total; q.nom = nomPharmacie(L); return q; });
 }
 
-var API = { dateDossier: dateDossier, formuleImprimee: formuleImprimee, officiel: officiel, cp: cp, horairesImprimes: horairesImprimes, pages: pages, pret: pret, formatNouveau: formatNouveau, deCommune: deCommune, aCommune: aCommune, esc: esc, typo: typo, texte: texte, taux: taux, MSG_ANCIEN: MSG_ANCIEN, MSG_HORS: MSG_HORS, horsHexagone: horsHexagone, TOPICS: TOPICS, nomPharmacie: nomPharmacie, n0: n0, n1: n1, pc: pc, mot: mot, GROS_SIREN: GROS_SIREN, montant: montant, arrondiSomme: arrondiSomme, titreEmplois: titreEmplois, EFFECTIF_MIN: EFFECTIF_MIN };
+var API = { dateDossier: dateDossier, formuleImprimee: formuleImprimee, officiel: officiel, cp: cp, horairesImprimes: horairesImprimes, pages: pages, pret: pret, formatNouveau: formatNouveau, deCommune: deCommune, aCommune: aCommune, esc: esc, typo: typo, texte: texte, taux: taux, MSG_ANCIEN: MSG_ANCIEN, MSG_HORS: MSG_HORS, horsHexagone: horsHexagone, TOPICS: TOPICS, nomPharmacie: nomPharmacie, n0: n0, n1: n1, pc: pc, mot: mot, montant: montant, arrondiSomme: arrondiSomme, titreEmplois: titreEmplois, EFFECTIF_MIN: EFFECTIF_MIN };
 if (typeof window !== 'undefined') window.ETUDE_DOSSIER_PUR = API;
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

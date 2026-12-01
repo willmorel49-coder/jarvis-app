@@ -1,9 +1,13 @@
 // 29/11/2026 : l'étude est lue par le pharmacien, pas par notre équipe. Ce test interdit le retour des phrases écrites pour l'équipe,
-// et vérifie que les sociétés à nombreux établissements (audition, mutuelle) ne montrent ni nom, ni comptes. Données INVENTÉES.
+// et vérifie que les sociétés à nombreux établissements (audition, mutuelle) ne montrent ni nom, ni comptes.
+// 01/12/2026 : les listes REECRITURES et GROS_SIREN de l'application sont retirées (corrigé dans le fabricant, 0 occurrence dans la version 2026-12-01) ;
+// la garde porte désormais sur les VRAIES études du Mac (sautée sans elles, comme en CI).
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
+import os from 'node:os'
+import zlib from 'node:zlib'
 const req = createRequire(import.meta.url)
 const M = req('../phirst/v2/phirst-etude-m1.js')
 const js = fs.readFileSync(new URL('../phirst/v2/phirst-etude-m1.js', import.meta.url), 'utf8')
@@ -12,61 +16,47 @@ const INTERDITES = ["son logiciel le sait", "ses clients", "Ne pas le présenter
   "nos fichiers", "Questions à poser au pharmacien", "chez ce pharmacien", "N'EXPLOITE PLUS", "BODACC None", "de l'exploitant actuel : à demander au pharmacien",
   "question à poser au pharmacien", "l'étude lit alors", "l'étude de base ne rattache", "absente de l'étude", "calcul D du", "fichier ANCT", "société lue périmée", "né en ", "segment None", "inconnu = à demander"]
 
-describe('réécritures d’affichage', () => {
-  test('chaque phrase d’origine est remplacée', () => {
-    const cas = [
-      ["D'où viennent réellement ses clients et ce qu'ils achètent : son logiciel le sait, pas nos sources publiques.", "D'où viennent réellement vos clients et ce qu'ils achètent : votre logiciel le sait, les sources publiques non."],
-      ["Report THÉORIQUE. Ne pas le présenter comme une prévision.", "Report THÉORIQUE. Ce n'est pas une prévision."],
-      ["report théorique : à ne pas présenter comme une prévision", "report théorique : ce n'est pas une prévision"],
-      ["au centre de la commune : la liste nominative des lieux est dans « lieux ».", "au centre de la commune."],
-      ["autre officine ? Questions à poser au pharmacien.", "autre officine ?"],
-      ["fonds vendu, BODACC None)", "fonds vendu, BODACC)"],
-      ["sont ceux de l'ANCIEN exploitant (né en 1984) : non repris", "sont ceux de l'ANCIEN exploitant : non repris"],
-      ["ceux de l'ANCIEN exploitant (né en [NON-DIFFUSIBLE]) : non repris", "ceux de l'ANCIEN exploitant : non repris"],
-      ["calcul D du 27/11/2026", "calcul du 27/11/2026"],
-      ["voyageurs 2025 : 80 (segment None)", "voyageurs 2025 : 80"],
-      ["inconnu = à demander. Toujours", "inconnu = à préciser. Toujours"],
-    ]
-    for (const [a, b] of cas) assert.equal(M.reecrire(a), b)
+describe('réécritures d’affichage restantes', () => {
+  test('« lu le » devient « consulté le », et aucune année de naissance n’est imprimée', () => {
+    assert.equal(M.reecrire('sont ceux de l\'ANCIEN exploitant (né en 1984) : non repris'), 'sont ceux de l\'ANCIEN exploitant : non repris')
+    assert.equal(M.reecrire('ceux de l\'ANCIEN exploitant (né en [NON-DIFFUSIBLE]) : non repris'), 'ceux de l\'ANCIEN exploitant : non repris')
+    assert.equal(M.reecrire('Registres lus le 30/11/2026'), 'Registres consultés le 30/11/2026')
+    assert.equal(M.reecrire('Fichier lu le 30/11/2026'), 'Fichier consulté le 30/11/2026')
+    assert.equal(M.reecrire(null), '')
+    assert.equal(M.reecrire('société lue périmée : comptes de l\'ancien exploitant non repris'), 'société non à jour à l\'annuaire : comptes de l\'ancien exploitant non repris')
+    assert.equal(M.reecrire('dont société lue périmée à l\'annuaire'), 'dont société non à jour à l\'annuaire')
+    assert.match(js, /esc\(tx\(c\.texte\)\)/, 'les textes passent toujours par esc() avant d’entrer dans le HTML')
   })
-  test('aucune phrase interdite ne survit, et l\u2019HTML piégé reste du texte', () => {
-    const entrees = ["D'où viennent réellement ses clients et ce qu'ils achètent : son logiciel le sait, pas nos sources publiques.", "Ce que ses clients achètent réellement et d'où ils viennent : son logiciel le sait, pas les sources publiques.", "Ne pas le présenter comme une prévision.", "x : à ne pas présenter comme une prévision",
-      "la commune : la liste nominative des lieux est dans « lieux ».", "Le niveau de la commune n'a pas été relu dans l'arrêté de l'ARS : à recouper sur une commune avant d'écrire à un client.",
-      "population de nos fichiers (geo.api.gouv.fr)", "autre ? Questions à poser au pharmacien.", "La surface réellement disponible chez ce pharmacien.",
-      "société lue par l'étude actuelle : elle N'EXPLOITE PLUS cette officine (BODACC None)", "Nous ne connaissons pas l'effectif de l'exploitant actuel : à demander au pharmacien (taille de l'équipe) et à confirmer avec son chiffre d'affaires.",
-      "« absente du parc connu » ne veut PAS dire « sans robot » : question à poser au pharmacien", "signal : l'étude lit alors l'ANCIEN exploitant", "mais l'étude de base ne rattache aucune pharmacie à la ville (FINESS code les arrondissements) : le calcul ferait croire à 0 pharmacie existante",
-      "population 2015 ou 2023 absente de l'étude (commune non découpée par l'INSEE dans nos fichiers, ex. Paris/Lyon/Marseille)", "calcul D du 27/11", "La population du quartier : fichier ANCT à part, non lu.", "dont société lue périmée à l'annuaire", "ANCIEN exploitant (né en 1984) : non repris"]
-    const sortie = entrees.map(M.reecrire).join(' | ')
-    for (const t of INTERDITES) assert.ok(!sortie.includes(t), t)
-    assert.ok(!/ \./.test(sortie), 'aucune espace avant un point')
-    const piege = '<img src=x onerror=alert(1)> « absente du parc connu » ne veut PAS dire « sans robot » : question à poser au pharmacien'
-    assert.equal(M.reecrire(piege), '<img src=x onerror=alert(1)> « Absente du parc connu » ne veut pas dire « sans robot ».')
-    assert.match(js, /esc\(tx\(c\.texte\)\)/, 'les textes passent toujours par esc() avant d\u2019entrer dans le HTML')
-  })
-  test('le code n’écrit plus ces phrases en dur', () => {
+  test('le code n’écrit pas ces phrases en dur, et les listes retirées ne reviennent pas', () => {
     for (const t of ['À demander au pharmacien', 'Question au pharmacien', 'chez ce pharmacien', 'lue périmée à l\\\'annuaire\''])
-      assert.ok(!js.split('var REECRITURES')[0].includes(t) && !js.split('function masquerGros')[1].includes(t), t)
+      assert.ok(!js.includes(t), t)
+    assert.ok(!/var REECRITURES|var GROS_SIREN|function masquerGros/.test(js))
     assert.match(js, /\/\[\?!\.…\]\$\//, 'pas de point après un titre qui finit par ? ! . …')
   })
 })
 
-describe('sociétés à nombreux établissements', () => {
-  const etude = () => ({
-    exploitant: { siren: '318083110', denomination: 'SOCIETE EXEMPLE', comptes: [{ ca: { valeur: 200000001 }, resultat_net: { valeur: 9000002 }, taux_endettement_pct: 0.251 }], dirigeants: [{ qualite: 'Président' }], equipe: { titulaires: 1, adjoints: 2 } },
-    reponses: [{ id: 'r', blocs: [{ id: 'robot_profil', valeurs: [{ id: 'ca_publie', valeur: 200000001, unite: '€', source: 'INPI', note: 'x' }, { id: 'effectif', valeur: null }, { id: 'equipe_pharmaciens', valeur: 3 }] }],
-      verdict: { code: 'ca_ok_effectif_inconnu', texte: 'Verdict exemple', ca_utilise: { valeur: 200000001 } }, verdict_telepro: { code: 'x', texte: 'y' } },
-    { id: 'a', blocs: [{ id: 'capacite_investir', valeurs: [{ id: 'resultat_dernier', valeur: 9000002, unite: '€' }, { id: 'endettement_dernier', valeur: 0.251, unite: '%' }] }] }],
+// Vraies études du Mac (version en ligne) : un échantillon fixe d'une étude sur 40, plus les 22 sociétés à nombreux établissements du 01/12/2026.
+const SORTIE = os.homedir() + '/JARVIS/ETUDES-ZONE/enrichie-2026-11-27/G-france/fabricant/sortie'
+const NOMBREUX = ['030002042', '130033905', '190009787', '210004701', '210005617', '260010020', '260014543', '280003187', '300010071', '310016324', '330052846',
+  '340793710', '350021259', '490532751', '590024451', '660789181', '690008107', '780006961', '830011466', '890003833', '910006352', '930015003']
+const ANCIENS_GROS = ['513750042', '423228915', '308895770', '318083110', '753300904', '450791520', '775567761', '441543030']
+const lireEtude = (f) => JSON.parse(zlib.gunzipSync(fs.readFileSync(SORTIE + '/' + f + '.json.gz')).toString('utf8'))
+describe('études du Mac', { skip: !fs.existsSync(SORTIE) }, () => {
+  test('aucune phrase écrite pour l’équipe à l’affichage (après reecrire)', () => {
+    const fichiers = fs.readdirSync(SORTIE).filter((f) => f.endsWith('.json.gz')).sort().filter((_, i) => i % 40 === 0)
+    assert.ok(fichiers.length > 400, 'échantillon lu : ' + fichiers.length)
+    for (const f of fichiers) {
+      const e = lireEtude(f.slice(0, -8)), s = M.reecrire(JSON.stringify(e))
+      for (const t of INTERDITES) assert.ok(!s.includes(t), f + ' : ' + t)
+      assert.ok(!ANCIENS_GROS.includes(String((e.exploitant || {}).siren)), f + ' : société à nombreux établissements non signalée')
+    }
   })
-  test('ni nom, ni chiffre, ni verdict fondé sur la société ; équipe conservée', () => {
-    const e = M.masquerGros(etude()), s = JSON.stringify(e)
-    for (const t of ['SOCIETE EXEMPLE', '200000001', '9000002', '0.251', '318083110', 'Président', 'ca_ok_effectif_inconnu']) assert.ok(!s.includes(t), t)
-    assert.equal(e.reponses[0].verdict.code, 'a_demander'); assert.equal(e.reponses[0].verdict_telepro.code, 'a_demander')
-    assert.deepEqual(e.exploitant.equipe, { titulaires: 1, adjoints: 2 })
-    assert.equal(e.reponses[0].blocs[0].valeurs[2].valeur, 3, 'les pharmaciens (RPPS) restent')
-    assert.match(s, /compte de nombreux établissements/)
-  })
-  test('une société ordinaire n’est pas touchée (même objet)', () => {
-    const e = etude(); e.exploitant.siren = '123456789'
-    assert.equal(M.masquerGros(e), e)
+  test('sociétés à nombreux établissements : signalées par le fabricant, sans numéro, ni comptes, ni dirigeants', () => {
+    for (const f of NOMBREUX) {
+      if (!fs.existsSync(SORTIE + '/' + f + '.json.gz')) continue
+      const x = lireEtude(f).exploitant || {}
+      assert.equal(x.nombreux_etablissements, true, f)
+      assert.ok(!x.siren && !(x.comptes || []).length && !(x.dirigeants || []).length, f)
+    }
   })
 })
