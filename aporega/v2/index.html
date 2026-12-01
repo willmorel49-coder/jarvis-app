@@ -29,14 +29,14 @@
   <!-- Charte Aporega : Satoshi (ci-dessus) pour les titres et le texte, chiffres tabulaires. -->
   <link rel="dns-prefetch" href="https://images.weserv.nl">
   <!-- Socle visuel V2 (partagé) → règles communes des groupements → thème Aporega (valeurs) → feuille d'écrans commune -->
-  <link rel="stylesheet" href="../../crm/v2/v2.css?v=20261201g" />
-  <link rel="stylesheet" href="../../crm/v2/v2-pieces.css?v=20261201g" />
-  <link rel="stylesheet" href="../../groupements/v2/groupement-theme.css?v=20261201g" />
-  <link rel="stylesheet" href="aporega-theme.css?v=20261201g" />
-  <link rel="stylesheet" href="../../groupements/v2/groupement-ux.css?v=20261201g" />
+  <link rel="stylesheet" href="../../crm/v2/v2.css?v=20261201h" />
+  <link rel="stylesheet" href="../../crm/v2/v2-pieces.css?v=20261201h" />
+  <link rel="stylesheet" href="../../groupements/v2/groupement-theme.css?v=20261201h" />
+  <link rel="stylesheet" href="aporega-theme.css?v=20261201h" />
+  <link rel="stylesheet" href="../../groupements/v2/groupement-ux.css?v=20261201h" />
 
   <!-- Copie figée du dépôt (comme crm/v2 et phirst/v2), jamais la « dernière 2.x » d'un site externe (revue de sécurité, 26/11/2026). -->
-  <script src="../../crm/v2/vendor/supabase/supabase-2.112.2.min.js?v=20261201g"></script>
+  <script src="../../crm/v2/vendor/supabase/supabase-2.112.2.min.js?v=20261201h"></script>
   <script>
     window.SUPABASE_URL = 'https://iyvavhnlhxksokkerkos.supabase.co';
     window.SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml5dmF2aG5saHhrc29ra2Vya29zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc1NjU2NTYsImV4cCI6MjA5MzE0MTY1Nn0.eMdW6vUdoyVpZbqKXp6FNYTajwKEf4x-Xyj5zj1igO4';
@@ -60,36 +60,36 @@
   <div class="v2" id="v2-root"></div>
 
   <!-- Socle (modules partagés crm/v2) -->
-  <script src="../../crm/v2/v2-icons.js?v=20261201g"></script>
+  <script src="../../crm/v2/v2-icons.js?v=20261201h"></script>
   <!-- Données officines + ventes WML : `wml-officines-data.js` n'est pas chargé ici (691 officines clientes et leurs
        ventes, protégées) : v2-app.js le demande au chargeur après connexion, comme pour JARVIS et OPSO. -->
   <!-- 26/11/2026 — réglage du groupement (couche commune OPSO / Essentiels / Aporega) : AVANT v2-boot.js, qui le lit. -->
-  <script src="../../groupements/config/aporega.js?v=20261201g"></script>
+  <script src="../../groupements/config/aporega.js?v=20261201h"></script>
   <!-- Table des noms de groupement (GRP_ALIAS, utilisée par V2.canonGrp). GRP_DEPART (même fichier) range les 18 officines Aporega : le périmètre « alias » le lit. -->
-  <script src="../../crm/v2/groupement-alias.js?v=20261201g"></script>
+  <script src="../../crm/v2/groupement-alias.js?v=20261201h"></script>
   <!-- Comptes nommés (clé `aporega` = garde d'écran) : AVANT v2-boot.js, qui les lit. -->
-  <script src="../../crm/v2/v2-comptes.js?v=20261201g"></script>
-  <script src="../../crm/v2/v2-boot.js?v=20261201g"></script>
+  <script src="../../crm/v2/v2-comptes.js?v=20261201h"></script>
+  <script src="../../crm/v2/v2-boot.js?v=20261201h"></script>
   <!-- Piliers : suivi groupement + Offilog (réglage offilog:true : aucune centrale de parapharmacie connue chez Aporega).
        PAS v2-marketing, PAS groupement-catalogue (ni leurs *-data OPSO), PAS opso-prix / opso-remuneration / opso-prevision* :
        propres à OPSO. -->
-  <script src="../../crm/v2/v2-offilog.js?v=20261201g"></script>
+  <script src="../../crm/v2/v2-offilog.js?v=20261201h"></script>
   <!-- Produits froids : sans eux, la famille « Froid » du Pilotage est sous-estimée -->
-  <script src="../../crm/v2/froid-data.js?v=20261201g"></script>
-  <script src="../../crm/v2/v2-pilotage.js?v=20261201g"></script>
+  <script src="../../crm/v2/froid-data.js?v=20261201h"></script>
+  <script src="../../crm/v2/v2-pilotage.js?v=20261201h"></script>
   <!-- Fiche « Le groupement » : AVANT groupement-bord.js (ligne de tuile). Ni Documents, ni Produits (prix nets), ni Reco : aucun fichier protégé pour Aporega. -->
-  <script src="../../groupements/v2/groupement-fiche.js?v=20261201g"></script>
+  <script src="../../groupements/v2/groupement-fiche.js?v=20261201h"></script>
   <!-- Carte « Nos tournées et les adhérentes » (étape 8b) : calculs purs du bloc T10 de JARVIS réutilisés, puis l'écran commun ; AVANT groupement-bord.js (ligne de tuile) -->
-  <script src="../../crm/v2/v2-tournees-essentiels.js?v=20261201g"></script>
-  <script src="../../crm/v2/v2-tournees-partage.js?v=20261201g"></script>
-  <script src="../../groupements/v2/groupement-tournees.js?v=20261201g"></script>
+  <script src="../../crm/v2/v2-tournees-essentiels.js?v=20261201h"></script>
+  <script src="../../crm/v2/v2-tournees-partage.js?v=20261201h"></script>
+  <script src="../../groupements/v2/groupement-tournees.js?v=20261201h"></script>
   <!-- Espace groupement (tableau de bord, le cap + le mois) -->
-  <script src="../../groupements/v2/groupement-bord.js?v=20261201g"></script>
+  <script src="../../groupements/v2/groupement-bord.js?v=20261201h"></script>
   <!-- Écrans Pharmacies + Les plus commandés -->
-  <script src="../../groupements/v2/groupement-pharmacies.js?v=20261201g"></script>
+  <script src="../../groupements/v2/groupement-pharmacies.js?v=20261201h"></script>
   <!-- 27/11/2026 — Onglets en haut, comme JARVIS (remplacent l'accueil à tuiles) : après les écrans, avant l'app -->
-  <script src="../../groupements/v2/groupement-onglets.js?v=20261201g"></script>
+  <script src="../../groupements/v2/groupement-onglets.js?v=20261201h"></script>
   <!-- App (boot en dernier) -->
-  <script src="../../crm/v2/v2-app.js?v=20261201g"></script>
+  <script src="../../crm/v2/v2-app.js?v=20261201h"></script>
 </body>
 </html>
