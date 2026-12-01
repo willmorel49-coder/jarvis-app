@@ -1717,20 +1717,38 @@
     planOpso2027: {
       fichier: 'opso-plan-contrat-2027-interne.pdf',
       titre: 'Plan du contrat OPSO 2027 · interne', type: 'pdf'
+    },
+    // 01/12/2026 — les deux catalogues chiffrés (prix) sortent du dépôt public (décision de Will du 01/12) :
+    // Mallette, Marketing › Catalogues et Transmettre les prennent ici.
+    catalogueIntegral: {
+      fichier: 'catalogue-integral.pdf', nom: 'catalogue-integral.pdf',
+      titre: 'Catalogue L\'Intégral', type: 'pdf'
+    },
+    catalogueItp: {
+      fichier: 'catalogue-itp.pdf', nom: 'catalogue-itp.pdf',
+      titre: 'Catalogue ITP', type: 'pdf'
     }
   };
   V2.docsProteges = DOCS_PROTEGES;
+  // 01/12/2026 — les 48 tableaux des logiciels (TOP 200/300/500 × 8 logiciels × CSV/Excel, prix nets) vivent
+  // sous lgo/ dans le seau. Pas une entrée chacun : la clé « lgo:<nom> », limitée à ce motif.
+  var LGO_PROTEGE = /^integral-top\d{3}-[a-z]+\.(csv|xlsx)$/;
+  function docProtege(cle) {
+    if (Object.prototype.hasOwnProperty.call(DOCS_PROTEGES, cle)) return DOCS_PROTEGES[cle];
+    var m = /^lgo:(.+)$/.exec(cle || '');
+    return m && LGO_PROTEGE.test(m[1]) ? { fichier: 'lgo/' + m[1], nom: m[1], titre: m[1], type: 'fichier' } : null;
+  }
   // 25/09/2026 — To do list : un document privé en FICHIER, pour le joindre à un mail (session requise).
   V2.docProtegeFichier = function (cle) {
-    var d = DOCS_PROTEGES[cle], c = (V2.sb && V2.sb()) || null;
+    var d = docProtege(cle), c = (V2.sb && V2.sb()) || null;
     if (!d || !c || !c.storage) return Promise.resolve(null);
     return c.storage.from(SEAU_PROTEGE).download(d.fichier).then(function (r) {
-      return (r && r.data && !r.error) ? new File([r.data], d.fichier, { type: d.type === 'pdf' ? 'application/pdf' : (r.data.type || 'application/octet-stream') }) : null;
+      return (r && r.data && !r.error) ? new File([r.data], d.nom || d.fichier, { type: d.type === 'pdf' ? 'application/pdf' : (r.data.type || 'application/octet-stream') }) : null;
     });
   };
 
   V2.ouvrirDocProtege = function (cle) {
-    var d = DOCS_PROTEGES[cle];
+    var d = docProtege(cle);
     if (!d) return;
     var c = (V2.sb && V2.sb()) || null;
     if (!c || !c.storage) {
@@ -1757,7 +1775,9 @@
     // navigateur affiche le code source. On récupère donc le texte et on le rend
     // nous-mêmes via un blob : la page s'affiche, et elle n'a jamais transité par
     // le dépôt public.
-    c.storage.from(SEAU_PROTEGE).createSignedUrl(d.fichier, 3600)
+    // 01/12/2026 — un tableau LGO (CSV) s'afficherait dans l'iframe invisible au lieu de se télécharger : l'adresse
+    // signée porte donc « download=<nom> » (le seau répond en pièce jointe, sous le nom attendu par le pharmacien).
+    c.storage.from(SEAU_PROTEGE).createSignedUrl(d.fichier, 3600, d.type === 'fichier' && d.nom ? { download: d.nom } : undefined)
       .then(function (r) {
         var url = r && r.data && r.data.signedUrl;
         if (!url) throw new Error('adresse refusée');

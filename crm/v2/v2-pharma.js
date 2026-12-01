@@ -7351,14 +7351,15 @@
   // ════════════════════════════════════════════
   var TX_BUCKET = 'marketing-pdfs';
   var TX_APP_DOCS = [
-    { f: 'catalogue-integral.pdf', label: 'Catalogue L\'Intégral' },
-    { f: 'catalogue-itp.pdf', label: 'Catalogue ITP' },
+    // 01/12/2026 — `p` = clé de l'espace protégé (V2.docProtegeFichier) : les deux catalogues chiffrés ne sont plus dans le dépôt public.
+    { f: 'catalogue-integral.pdf', label: 'Catalogue L\'Intégral', p: 'catalogueIntegral' },
+    { f: 'catalogue-itp.pdf', label: 'Catalogue ITP', p: 'catalogueItp' },
     { f: 'ouverture-compte-integral-pharma-2026.pdf', label: 'Formulaire d\'ouverture de compte 2026' }
   ];
   var tx = { pid: null, sel: {}, docs: null, docsErr: null, busy: '', step: 0, total: 0, files: null };
   // 25/09/2026 — catalogue TOP 200/300/500 prêt à importer dans SON logiciel (LGO) :
-  // mode d'emploi PDF + fichier CSV + Excel, déposés dans lgo/ (fabriqués par
-  // ~/jarvis-catalogues-lgo). Classement = nombre de pharmacies du réseau, génériques exclus.
+  // mode d'emploi PDF (lgo/ du dépôt) + fichier CSV + Excel (lgo/ du seau protégé depuis le 01/12/2026), fabriqués par
+  // ~/jarvis-catalogues-lgo. Classement = nombre de pharmacies du réseau, génériques exclus.
   var TX_LGO = [
     { s: 'leo', nom: 'LEO', re: /\bleo\b|isipharm/ }, { s: 'lgpi', nom: 'LGPI', re: /lgpi|pharmagest/ },
     { s: 'pharmaland', nom: 'Pharmaland', re: /pharmaland|\blsi\b/ }, { s: 'pharmony', nom: 'Pharmony', re: /pharmony/ },
@@ -7741,11 +7742,15 @@
         { f: base + '.xlsx', name: base + '.xlsx', type: txMime('x.xlsx'), l: nom + ' · fichier Excel' }
       ];
       return Promise.all(parts.map(function (p) {
-        return fetch('lgo/' + p.f).then(function (r) { if (!r.ok) throw new Error(p.f); return r.blob(); })
-          .then(function (b) { var fl = new File([b], p.name, { type: p.type }); fl.txLabel = p.l; return fl; });
+        var lu = p.type === 'application/pdf'
+          ? fetch('lgo/' + p.f).then(function (r) { if (!r.ok) throw new Error(p.f); return r.blob(); })
+          : (V2.docProtegeFichier ? V2.docProtegeFichier('lgo:' + p.f) : Promise.resolve(null)).then(function (b) { if (!b) throw new Error(p.f); return b; });
+        return lu.then(function (b) { var fl = new File([b], p.name, { type: p.type }); fl.txLabel = p.l; return fl; });
       }));
     }
     if (k.indexOf('S:') === 0) {
+      var sd = TX_APP_DOCS.filter(function (x) { return x.f === k.slice(2); })[0];
+      if (sd && sd.p) return (V2.docProtegeFichier ? V2.docProtegeFichier(sd.p) : Promise.resolve(null)).then(function (b) { return b ? new File([b], sd.f, { type: 'application/pdf' }) : null; });
       return fetch(k.slice(2)).then(function (r) { return r.ok ? r.blob() : null; })
         .then(function (b) { return b ? new File([b], k.slice(2), { type: 'application/pdf' }) : null; });
     }

@@ -82,9 +82,9 @@
     // et « Plaquette de prospection » (coordonnées de Pauline G.) retirées — règle « pas de fiches prospection nominative » (Documents commerciaux).
     { id: 'ouverture-compte', famille: 'compte', titre: 'Ouverture de compte 2026', sous: 'Le formulaire, une seule page', url: 'ouverture-compte-integral-pharma-2026.pdf', pages: 1, ko: 127,
       phrase: 'le formulaire d’ouverture de compte, une seule page à nous retourner remplie' },
-    { id: 'catalogue-integral', famille: 'offres', titre: 'Catalogue Intégral', sous: 'Toute la gamme en dix pages', url: 'catalogue-integral.pdf', pages: 10, ko: 1111,
+    { id: 'catalogue-integral', famille: 'offres', titre: 'Catalogue Intégral', sous: 'Toute la gamme en dix pages', protege: 'catalogueIntegral', pages: 10, ko: 1111,
       phrase: 'notre catalogue, pour voir toute la gamme d’un coup d’œil' },
-    { id: 'catalogue-itp', famille: 'offres', titre: 'Catalogue ITP juin 2026', sous: 'Quatorze pages', url: 'catalogue-itp.pdf', pages: 14, ko: 8307,
+    { id: 'catalogue-itp', famille: 'offres', titre: 'Catalogue ITP juin 2026', sous: 'Quatorze pages', protege: 'catalogueItp', pages: 14, ko: 8307,
       phrase: 'le catalogue ITP de juin 2026' },
     // 23/11/2026 (Will, question cliquée « La retirer ») : « Offre 2026 » de 9 pages (juin) retirée, périmée — les offres à jour sont dans Documents commerciaux.
     { id: 'biosim-memo', famille: 'fiches', titre: 'Fiche mémo biosimilaires', sous: 'Une page à garder au comptoir', url: '../../MARKETING/BIOSIM FICHE MEMO.pdf', pages: 1, ko: 127,
@@ -93,8 +93,10 @@
       phrase: 'la fiche Infosoft' }
   ];
   FIXES.forEach(function (d) { d.type = 'pdf'; d.kind = 'fixe'; });
+  // 01/12/2026 — `protege` = clé de l'espace protégé (V2.docProtegeFichier, session requise) : les catalogues chiffrés
+  // et les tableaux des logiciels ne sont plus dans le dépôt public. Les autres gardent leur `url`.
 
-  // Les huit logiciels dont on a le pas-à-pas ET les fichiers de meilleures ventes (crm/v2/lgo/) — mêmes slugs que « Transmettre ».
+  // Les huit logiciels dont on a le pas-à-pas (crm/v2/lgo/) ET les fichiers de meilleures ventes (seau protégé, lgo/) — mêmes slugs que « Transmettre ».
   var LGO = [
     { s: 'winpharma', nom: 'Winpharma', pages: 1, ko: 91, xl: [25, 35, 55] }, { s: 'lgpi', nom: 'LGPI', pages: 4, ko: 505, xl: [12, 15, 22] },
     { s: 'smartrx', nom: 'Smart RX', pages: 1, ko: 92, xl: [21, 28, 44] }, { s: 'pharmavitale', nom: 'Pharmavitale', pages: 1, ko: 87, xl: [14, 18, 27] },
@@ -107,7 +109,7 @@
       url: 'lgo/tuto-' + l.s + '.pdf', pages: l.pages, ko: l.ko, phrase: 'le pas-à-pas pour commander chez nous directement depuis ' + l.nom });
     [200, 300, 500].forEach(function (n, i) {
       LGO_DOCS.push({ id: 'top' + n + '-' + l.s, kind: 'fixe', famille: 'lgo', lgo: l.s, titre: 'Nos ' + n + ' meilleures ventes · ' + l.nom, sous: 'Fichier Excel prêt à importer', type: 'xlsx',
-        url: 'lgo/integral-top' + n + '-' + l.s + '.xlsx', nomFichier: 'integral-top' + n + '-' + l.s + '.xlsx', lignes: n, ko: l.xl[i],
+        protege: 'lgo:integral-top' + n + '-' + l.s + '.xlsx', nomFichier: 'integral-top' + n + '-' + l.s + '.xlsx', lignes: n, ko: l.xl[i],
         phrase: 'nos ' + n + ' meilleures ventes, dans un fichier prêt à importer dans ' + l.nom });
     });
   });
@@ -632,6 +634,11 @@
       var c = txSb(); if (!c || !c.storage) return Promise.resolve(null);
       return c.storage.from(TX_BUCKET).download(d.bucket).then(function (r) { return (r && r.data && !r.error) ? new File([r.data], fichierNom(d), { type: mime(d.bucket) }) : null; });
     }
+    if (d.protege) {
+      return (V2.docProtegeFichier ? V2.docProtegeFichier(d.protege) : Promise.resolve(null)).then(function (f) {
+        return f ? new File([f], fichierNom(d), { type: d.type === 'pdf' ? 'application/pdf' : mime('x.xlsx') }) : null;
+      });
+    }
     return fetch(encodeURI(d.url)).then(function (r) { if (!r.ok) throw new Error(d.url); return r.blob(); }).then(function (b) { return new File([b], fichierNom(d), { type: d.type === 'pdf' ? 'application/pdf' : mime('x.xlsx') }); });
   }
   // Les polices standard d'un PDF ne savent écrire que le jeu WinAnsi : on remplace ce qu'elles ne savent pas dessiner.
@@ -1015,6 +1022,6 @@
   // Hors du classement et de l'accueil : utilitaire pour les sondes et pour l'aide.
   V2.mallette = {
     etat: function () { return { sel: S.sel.slice(), dest: S.dest, unPdf: S.unPdf, prets: !!S.prets }; },
-    catalogue: function () { return FIXES.concat(LGO_DOCS).map(function (d) { return { id: d.id, url: d.url, pages: d.pages, type: d.type, ko: d.ko }; }); }
+    catalogue: function () { return FIXES.concat(LGO_DOCS).map(function (d) { return { id: d.id, url: d.url, protege: d.protege, pages: d.pages, type: d.type, ko: d.ko }; }); }
   };
 })();

@@ -657,8 +657,8 @@
     if (!NR && !nrEchec) ensureNr(function () { if (V2.route && V2.route.name === 'marketing') V2.render(); });
     var srcs = [
       { k: 'nrreal', label: 'Ventes NR réelles', data: (NR && NR.cats) || [], pdf: null },
-      { k: 'integral', label: 'L\'Intégral', data: M.integral || [], pdf: 'catalogue-integral.pdf' },
-      { k: 'itp', label: 'ITP', data: M.itp || [], pdf: 'catalogue-itp.pdf' },
+      { k: 'integral', label: 'L\'Intégral', data: M.integral || [], pdf: 'catalogueIntegral' },   // clé de l'espace protégé (01/12/2026)
+      { k: 'itp', label: 'ITP', data: M.itp || [], pdf: 'catalogueItp' },
       { k: 'best', label: 'Top ventes (familles)', data: M.bestsellers || [], pdf: null },
       { k: 'nr', label: 'Catalogue NR (national)', data: M.nr || [], pdf: null },
     ];
@@ -738,7 +738,7 @@
       '<p class="mkc-pop-cap">Catalogue par catégorie</p>' +
       '<button type="button" role="menuitem" onclick="V2.mkt.catPop(\'\');V2.mkt.top50Pdf()">' + mic('charger', 20) + '<div>Fiche PDF<span>Princeps et non remboursables, avec PPHT, abandon et prix net</span></div></button>' +
       '<button type="button" role="menuitem" onclick="V2.mkt.catPop(\'\');V2.mkt.top50Xlsx()">' + mic('charger', 20) + '<div>Excel<span>Un onglet par catégorie</span></div></button>' +
-      (cur.pdf ? '<p class="mkc-pop-cap">' + esc(cur.label) + '</p><a role="menuitem" class="mkc-pop-lien" href="' + cur.pdf + '" download>' + mic('charger', 20) + '<div>Catalogue d\'origine<span>Le PDF du fournisseur, tel quel</span></div></a>' : '') +
+      (cur.pdf ? '<p class="mkc-pop-cap">' + esc(cur.label) + '</p><a role="menuitem" class="mkc-pop-lien" href="#" onclick="V2.mkt.catPop(\'\');V2.ouvrirDocProtege(\'' + cur.pdf + '\');return false">' + mic('charger', 20) + '<div>Catalogue d\'origine<span>Le PDF du fournisseur, tel quel</span></div></a>' : '') +
     '</div>';
     var docLabel = 'Générer le PDF';
     var docTitle = 'Générer le document — top ' + (catPerCat > 0 ? catPerCat : 'tous') + ' par catégorie' + (mktEtab ? ' · ' + mktEtab : '');

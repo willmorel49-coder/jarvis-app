@@ -103,7 +103,7 @@ STATS/OPEN_MEDIC_2025.CSV
 STATS/NB_2025_cip13_reg.CSV
 
 # ── PDF sources/privés à la RACINE (jamais sur Git : lourds + perso) ──
-# Les PDF hébergés volontairement sont dans crm/v2/ (catalogue-*.pdf, ouverture-compte-*.pdf)
+# Les PDF hébergés volontairement sont dans crm/v2/ (ouverture-compte-*.pdf) ; les catalogues chiffrés sont dans le seau protégé (01/12/2026)
 /*.pdf
 GRIPAMEL*.pdf
 William_MOREL.pdf
@@ -118,6 +118,18 @@ biosim-poster-*interne.pdf
 # fiche biosimilaires dans le dépôt public, toutes dans l'espace Supabase protégé
 biosim-poster-*.pdf
 biosim-poster-*.html
+
+# 01/12/2026 — retrait du public (décision de Will) : prix catalogue, prix nets et paliers chiffrés. Tout vit dans le
+# seau Supabase donnees-protegees (lgo/, catalogue-*.pdf, offres-2026/) et dans ~/JARVIS/DOCS-PROTEGES-2026-12-01/.
+# Un `git add -f` sur l'un de ces fichiers = NO-GO.
+crm/v2/lgo/integral-top*
+crm/v2/catalogue-itp.pdf
+crm/v2/catalogue-integral.pdf
+opso/OFFRE IP PRIVILEGE*.pdf
+MARKETING/CATALOGUE ITP*.pdf
+MARKETING/L'integral*.pdf
+MARKETING/OFFRE V1 2026*.pdf
+MARKETING/IP PROSPECTION*.pdf
 # 24/08/2026 — le HTML aussi. La règle ne visait que le PDF, alors que le HTML
 # qui le fabrique porte exactement les mêmes chiffres : prix net IP ET taux
 # d'abandon, référence par référence. Ignorer la sortie mais pas sa source,

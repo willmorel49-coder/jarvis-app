@@ -257,10 +257,10 @@
     return '<a class="lgo-pdf" href="lgo/tuto-' + l.s + '.pdf" target="_blank" rel="noopener">' +
         '<span class="lgo-pdf-ico">PDF</span><span><b>Mode d\'emploi ' + esc(l.nom) + '</b><small>À joindre au mail, ou à lire avec le pharmacien</small></span>' + SVG.fleche + '</a>' +
       '<div class="lgo-fh"><span>Catalogue</span><span>À importer</span><span>À consulter</span></div>' + tailles.map(function (n) {
-        var b = 'lgo/integral-top' + n + '-' + l.s;
+        var b = 'integral-top' + n + '-' + l.s;   // 01/12/2026 : tableaux chiffrés → seau protégé (V2.ouvrirDocProtege, clé « lgo: »)
         return '<div class="lgo-fl"><span class="lgo-topn">TOP ' + n + (n === 300 ? '<em>par défaut</em>' : '') + '</span>' +
-          '<a class="csv" href="' + b + '.csv" download aria-label="TOP ' + n + ' en CSV, à importer">' + SVG.bas + 'CSV</a>' +
-          '<a href="' + b + '.xlsx" download aria-label="TOP ' + n + ' en Excel, à consulter">' + SVG.bas + 'Excel</a></div>';
+          '<a class="csv" href="#" onclick="V2.ouvrirDocProtege(\'lgo:' + b + '.csv\');return false" aria-label="TOP ' + n + ' en CSV, à importer">' + SVG.bas + 'CSV</a>' +
+          '<a href="#" onclick="V2.ouvrirDocProtege(\'lgo:' + b + '.xlsx\');return false" aria-label="TOP ' + n + ' en Excel, à consulter">' + SVG.bas + 'Excel</a></div>';
       }).join('') +
       '<p class="lgo-mini">Produits les plus commandés du réseau (' + esc(data().periode || '') + '), hors génériques. ' +
         'Le CSV est au format exact du logiciel (colonnes, ordre, décimales), au prix net ; l\'Excel a les mêmes colonnes avec une ligne de titre.</p>';
