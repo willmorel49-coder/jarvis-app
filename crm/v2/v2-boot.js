@@ -545,9 +545,13 @@
   // ── AUTH ──────────────────────────────────────
   // 30/11/2026 — les accès que seule l'app décide (entrée OPSO, Essentiels, plan OPSO, Tournées, suivi des groupements) suivent
   // la base : jarvis_mes_droits() rend les droits du compte connecté. Les listes de v2-comptes.js sont modifiées SUR PLACE, pour
-  // l'adresse du compte seulement (V2.OPSO_ACCES, la liste des Tournées… gardent la même liste). Base muette ou hors ligne : les
-  // listes du fichier restent telles quelles.
-  var DROITS_LISTES = { opso: 'opso', plan_opso: 'planOpso', essentiels: 'essentiels', tournees: 'tournees', tournees_cpr: 'tourneesCpr', contacts_groupement: 'contactsGroupement' };
+  // l'adresse du compte seulement (V2.OPSO_ACCES, la liste des Tournées… gardent la même liste).
+  // 01/12/2026 — les listes du fichier sont VIDES (dépôt public, plus aucune adresse) : base muette ou hors ligne, on resservit la
+  // dernière réponse de la base gardée sur l'appareil 3 jours (V2.hl.droitsGardes) ; sans elle, aucun de ces accès.
+  var DROITS_LISTES = { opso: 'opso', plan_opso: 'planOpso', essentiels: 'essentiels', tournees: 'tournees', tournees_cpr: 'tourneesCpr', contacts_groupement: 'contactsGroupement',
+    // 01/12/2026 — l'espace Aporega : la base décide aussi (droit « aporega »). ⚠️ Poser le droit EN BASE (aporega-externe-2026-12-01.sql) AVANT de mettre ce code en ligne :
+    // une base qui répond sans ce droit retire l'adresse de la liste.
+    aporega: 'aporega' };
   function lireMesDroits(c) {
     var lecture = Promise.resolve().then(function () { return c.rpc('jarvis_mes_droits'); })
       .then(function (r) { return r && !r.error && Array.isArray(r.data) ? r.data : null; }, function () { return null; });
@@ -565,6 +569,21 @@
     });
   }
   V2.alignerComptes = alignerComptes;
+  // 01/12/2026 — dernière réponse de jarvis_mes_droits, pour CE compte, 3 jours au plus (règle de l'ouverture sans réseau, 28/10).
+  // Ici et non dans V2.hl : OPSO, Essentiels et Aporega ne chargent pas v2-hors-ligne.js, et une base lente les viderait aussi.
+  // Effacée à la déconnexion (V2.signOut).
+  var LS_DROITS = 'v2-hl-droits', DROITS_3J = 3 * 24 * 3600 * 1000;
+  function garderDroits(id, droits) {
+    if (!id || !Array.isArray(droits)) return;
+    try { localStorage.setItem(LS_DROITS, JSON.stringify({ t: Date.now(), id: id, droits: droits })); } catch (e) {}
+  }
+  function droitsGardes(id) {
+    var m = null; try { m = JSON.parse(localStorage.getItem(LS_DROITS) || 'null'); } catch (e) {}
+    if (!m || !id || m.id !== id || !Array.isArray(m.droits)) return null;
+    var age = Date.now() - m.t;
+    return age > -3600000 && age < DROITS_3J ? m.droits.slice() : null;
+  }
+  V2.droitsGardes = droitsGardes;
   V2.loadUserProfile = async function () {
     try {
       var c = getSb(); if (!c) return false;
@@ -580,11 +599,15 @@
       if (!user && V2.hl && V2.hl.coupure(u && u.error)) user = V2.hl.ouvrirSansReseau();
       if (!user) return false;
       // 30/11/2026 — droits EN BASE (table jarvis_droits, modifiée depuis l'écran Admin) : lus en même temps que le profil.
-      var droitsP = enLigne && window.V2_COMPTES ? lireMesDroits(c) : null;
+      var droitsP = window.V2_COMPTES ? (enLigne ? lireMesDroits(c) : Promise.resolve(null)) : null;
       var pr = await c.from('user_profiles').select('*').eq('id', user.id).single();
       if ((pr.error || !pr.data) && pr.status === 0) return false;   // coupure : surtout pas de signOut
       if (pr.error || !pr.data) { await c.auth.signOut(); return false; }
-      if (droitsP) alignerComptes(user.email, await droitsP);
+      if (droitsP) {
+        var droits = await droitsP;
+        if (droits) garderDroits(user.id, droits); else droits = droitsGardes(user.id);
+        alignerComptes(user.email, droits);
+      }
       if (enLigne && V2.hl) { V2.hl.memoriser(user); setTimeout(V2.hl.envoyer, 1500); V2.hl.rangerPlusTard(); }
       // Utilisateur « OPSO seulement » (ex. Normandie Pharma) : n'a pas accès au CRM Intégral.
       // S'il ouvre l'app Intégral (brand non-opso), on le renvoie vers son espace OPSO.
@@ -709,6 +732,7 @@
     try { if (V2.hl && !(await V2.hl.avantDeconnexion())) return; } catch (e) {}
     var c = getSb(); if (c) { try { await c.auth.signOut(); } catch (e) {} }
     try { if (V2.hl) V2.hl.oublier(); } catch (e) {}   // plus d'ouverture sans réseau après déconnexion
+    try { localStorage.removeItem(LS_DROITS); } catch (e) {}   // 01/12/2026 — ni les droits gardés
     V2.user = null; V2.ready = false;
     // 03/09/2026 — le rangement local des fichiers protégés est VIDÉ à la
     // déconnexion : sur un poste partagé, il resterait sinon lisible sans

@@ -145,12 +145,12 @@ test('carte T10 d\'Essentiels (JARVIS) : ne prend pas les Aporega de GRP_DEPART'
   assert.deepEqual(avec, ['e1']);
 });
 
-test('accès : Will, Pascale, Vincent, Arthur et claude-test ; pas Alexandre ; ligne « Suivi des groupements »', () => {
+// 01/12/2026 — retrait du public (étape 2a) : qui entre dans Aporega vit en base (droit « aporega », écran Admin), plus dans le fichier public.
+test('accès : la liste Aporega du fichier public part vide, la base la remplit (droit « aporega ») ; ligne « Suivi des groupements »', () => {
   const c = ctxVide(); vm.runInContext(lire('crm/v2/v2-comptes.js'), c);
   const C = dehors(c, 'V2_COMPTES');
-  assert.deepEqual([...C.aporega].sort(), ['adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'pascale.prieto@integralpharma.fr', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid']);
-  assert.ok(!C.aporega.includes('adresse-retiree@exemple.invalid'));
-  for (const m of C.aporega.filter(m => !m.startsWith('claude-test'))) assert.ok(C.essentiels.includes(m), m + ' a Essentiels, il doit avoir Aporega');
+  assert.deepEqual([...C.aporega], []);
+  assert.match(lire('crm/v2/v2-boot.js'), /aporega: 'aporega'/);
   assert.match(lire('crm/v2/v2-app.js'), /\{ nom: 'Aporega', url: '\.\.\/\.\.\/aporega\/v2\/index\.html', acces: 'aporega' \}/);
   assert.match(lire('scripts/jeton.py'), /'aporega\/v2\/index\.html'/);
 });

@@ -8,7 +8,9 @@
 // Les personnes ci-dessous sont inventées (« Personne Un »…), aucune n'existe.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { homedir } from 'node:os';
 import vm from 'node:vm';
 
 const lire = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
@@ -17,9 +19,12 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
 
 test('v2-admin.js : aucune adresse, aucun nom de l\'équipe', () => {
   assert.doesNotMatch(ADMIN, /[\w.+-]+@[\w-]+\.[a-z]{2,}/i, 'aucune adresse complète');
+  // 01/12/2026 — v2-comptes.js n'a plus d'adresse : les noms se lisent dans la copie PRIVÉE d'avant le vidage (Mac de Will seulement).
+  const prive = join(homedir(), 'JARVIS/SQL REGLES ACCES/v2-comptes-avant-vidage-2026-12-01.js');
   const noms = new Set();
-  for (const m of COMPTES.matchAll(/'([a-z0-9.+-]+)@[^']+'/g)) m[1].split(/[.+-]/).filter((x) => x.length >= 4 && !/^claude|^test/.test(x)).forEach((x) => noms.add(x));
-  assert.ok(noms.size > 5, 'les noms de l\'équipe sont bien lus dans v2-comptes.js');
+  if (!existsSync(prive)) return;   // CI : pas de copie privée, rien à comparer (l'absence d'adresse est prouvée plus bas)
+  for (const m of readFileSync(prive, 'utf8').matchAll(/'([a-z0-9.+-]+)@[^']+'/g)) m[1].split(/[.+-]/).filter((x) => x.length >= 4 && !/^claude|^test/.test(x)).forEach((x) => noms.add(x));
+  assert.ok(noms.size > 5, 'les noms de l\'équipe sont bien lus dans la copie privée');
   const bas = ADMIN.toLowerCase();
   for (const n of noms) assert.ok(!new RegExp('\\b' + n + '\\b').test(bas), 'nom trouvé dans v2-admin.js : ' + n);
 });
@@ -151,6 +156,61 @@ test('v2-boot.js : les listes suivent la base, SUR PLACE, pour l\'adresse du com
   assert.deepEqual([...C.escale], ['Prénom'], 'les autres listes ne bougent pas');
 });
 
+test('v2-boot.js : le droit « aporega » suit la base comme les autres (adresse absente du fichier public → ajoutée en mémoire)', () => {
+  const C = { opso: [], planOpso: [], essentiels: [], tournees: [], tourneesCpr: [], contactsGroupement: [], aporega: ['equipe@exemple.invalid'] };
+  const al = aligneur(C);
+  al('externe@exemple.invalid', ['aporega']);
+  assert.deepEqual([...C.aporega], ['equipe@exemple.invalid', 'externe@exemple.invalid'], 'ajouté depuis la base, jamais écrit dans le dépôt');
+  al('equipe@exemple.invalid', []);
+  assert.deepEqual([...C.aporega], ['externe@exemple.invalid'], 'droit retiré en base : retiré de la liste');
+  assert.match(sansCommentaires(BOOT), /aporega: 'aporega'/);
+});
+
+test('écran Admin : une ligne « Aporega » pour poser ou retirer le droit d\'un clic', () => {
+  assert.match(sansCommentaires(ADMIN), /\{ k: 'aporega', nom: 'Aporega', court: 'Aporega' \}/);
+  assert.match(sansCommentaires(lire('crm/v2/v2-comptes.js')), /aporega: \[\]/, 'la liste Aporega du fichier public part vide');
+});
+
+// 01/12/2026 — retrait du public, étape 2a : plus aucune adresse dans v2-comptes.js ; la base remplit, la dernière réponse est gardée 3 jours.
+test('v2-comptes.js : aucune adresse ; les sept listes d\'accès partent vides, `escale` garde ses prénoms', () => {
+  assert.doesNotMatch(COMPTES, /@/, 'aucune arobase dans le fichier public');
+  const c = { window: {} }; c.window = c; vm.createContext(c); vm.runInContext(COMPTES, c);
+  const C = c.V2_COMPTES;
+  for (const k of ['opso', 'planOpso', 'contactsGroupement', 'essentiels', 'aporega', 'tournees', 'tourneesCpr']) assert.equal(JSON.stringify(C[k]), '[]', k);
+  assert.equal(C.escale.length, 4);
+  const listes = Object.values(BOOT.match(/var DROITS_LISTES = \{([\s\S]*?)\};/)[1].match(/'[a-zA-Z]+'(?=\s*[,}]|\s*$)/g) || []).map((x) => x.slice(1, -1));
+  for (const k of ['opso', 'planOpso', 'contactsGroupement', 'essentiels', 'aporega', 'tournees', 'tourneesCpr']) assert.ok(listes.includes(k), 'liste sans droit en base : ' + k);
+});
+
+const blocDroits = (BOOT.match(/\n  var LS_DROITS[\s\S]*?\n  V2\.droitsGardes = droitsGardes;\n/) || [])[0];
+function gardien(maintenant) {
+  const sto = {}, ls = { getItem: (k) => (k in sto ? sto[k] : null), setItem: (k, v) => { sto[k] = String(v); }, removeItem: (k) => { delete sto[k]; } };
+  const ctx = { V2: {}, localStorage: ls, JSON, Array, Date: { now: () => maintenant.t } };
+  vm.createContext(ctx); vm.runInContext(blocDroits + '\nthis.garder = garderDroits;', ctx);
+  return { garder: ctx.garder, lire: ctx.V2.droitsGardes, sto };
+}
+test('v2-boot.js : droits gardés sur l\'appareil pour CE compte, 3 jours au plus', () => {
+  assert.ok(blocDroits, 'bloc des droits gardés introuvable');
+  const h = { t: 1e12 }, g = gardien(h);
+  g.garder('id-1', ['opso', 'tournees']);
+  assert.equal(JSON.stringify(g.lire('id-1')), '["opso","tournees"]');
+  assert.equal(g.lire('id-2'), null, 'un autre compte ne reçoit jamais les droits du précédent');
+  h.t += 3 * 24 * 3600 * 1000 - 1000; assert.ok(g.lire('id-1'), 'encore valable juste avant 3 jours');
+  h.t += 2000; assert.equal(g.lire('id-1'), null, 'plus de 3 jours : rien');
+  g.garder('id-1', 'pas une liste'); assert.equal(g.lire('id-1'), null);
+});
+test('v2-boot.js : base qui répond → gardée ; base muette ou hors ligne → la réponse gardée est resservie ; déconnexion → effacée', () => {
+  const corps = sansCommentaires((BOOT.match(/V2\.loadUserProfile = async function \(\) \{[\s\S]*?\n  \};\n/) || [])[0] || '');
+  assert.match(corps, /var droitsP = window\.V2_COMPTES \? \(enLigne \? lireMesDroits\(c\) : Promise\.resolve\(null\)\) : null;/);
+  assert.match(corps, /if \(droits\) garderDroits\(user\.id, droits\); else droits = droitsGardes\(user\.id\);\n\s*alignerComptes\(user\.email, droits\);/);
+  const sortie = (BOOT.match(/V2\.signOut = async function \(\) \{[\s\S]*?\n  \};\n/) || [])[0] || '';
+  assert.match(sortie, /localStorage\.removeItem\(LS_DROITS\)/, 'effacées à la déconnexion');
+  // même portée : LS_DROITS doit être visible depuis V2.signOut (sinon l'effacement échoue sans bruit dans son try)
+  const iL = BOOT.indexOf("var LS_DROITS"), iS = BOOT.indexOf('V2.signOut = async function');
+  const entre = BOOT.slice(iL, iS);
+  assert.ok(iL > 0 && iS > iL && !/\n\}\)\(\);?\n/.test(entre), 'LS_DROITS et V2.signOut dans la même fonction');
+});
+
 test('v2-boot.js : base muette → les listes du fichier restent telles quelles', () => {
   const C = { opso: ['moi@exemple.invalid'], planOpso: [], essentiels: [], tournees: [], tourneesCpr: [], contactsGroupement: [] };
   aligneur(C)('moi@exemple.invalid', null);
@@ -164,7 +224,7 @@ test('v2-boot.js : alignement lu avec le profil, appliqué AVANT le contrôle d\
   const iLire = s.indexOf('lireMesDroits(c)'), iProfil = s.indexOf("from('user_profiles')"), iAligne = s.indexOf('alignerComptes(user.email'), iGrp = s.indexOf('V2.accesGroupement().indexOf');
   assert.ok(iLire > 0 && iLire < iProfil, 'demandé en même temps que le profil');
   assert.ok(iAligne > iProfil && iAligne < iGrp, 'appliqué avant le contrôle d\'entrée');
-  assert.match(s, /enLigne && window\.V2_COMPTES \? lireMesDroits\(c\) : null/, 'hors ligne ou sans liste : rien n\'est demandé');
+  assert.match(s, /window\.V2_COMPTES \? \(enLigne \? lireMesDroits\(c\) : Promise\.resolve\(null\)\) : null/, 'hors ligne : rien n\'est demandé à la base ; sans liste : rien du tout');
 });
 
 test('branchements : module chargé après Sécurité, ligne de menu à côté de celle de Sécurité', () => {

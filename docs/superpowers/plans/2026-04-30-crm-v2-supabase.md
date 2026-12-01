@@ -164,8 +164,8 @@
   Dans ton projet Supabase : Authentication → Users → "Add user" (bouton en haut à droite)
 
   Crée ces 3 comptes dans cet ordre (coche "Auto Confirm User" à chaque fois) :
-  - Email: `adresse-retiree@exemple.invalid` | Password: `••••••(retiré)`
-  - Email: `adresse-retiree@exemple.invalid` | Password: `••••••(retiré)`
+  - Email: `admin@exemple.invalid` | Password: `••••••(retiré)`
+  - Email: `manager@exemple.invalid` | Password: `••••••(retiré)`
   - Email: `demo@integralpharma.fr` | Password: `••••••(retiré)`
 
 - [ ] **Step 2 : Seed les profils utilisateurs**
@@ -177,13 +177,13 @@
   select
     id,
     case email
-      when 'adresse-retiree@exemple.invalid'   then 'William M.'
-      when 'adresse-retiree@exemple.invalid' then 'Sophie L.'
+      when 'admin@exemple.invalid'   then 'William M.'
+      when 'manager@exemple.invalid' then 'Sophie L.'
       when 'demo@integralpharma.fr'    then 'Demo User'
     end,
     case email
-      when 'adresse-retiree@exemple.invalid'   then 'admin'
-      when 'adresse-retiree@exemple.invalid' then 'manager'
+      when 'admin@exemple.invalid'   then 'admin'
+      when 'manager@exemple.invalid' then 'manager'
       when 'demo@integralpharma.fr'    then 'commercial'
     end,
     case email
@@ -192,8 +192,8 @@
     end
   from auth.users
   where email in (
-    'adresse-retiree@exemple.invalid',
-    'adresse-retiree@exemple.invalid',
+    'admin@exemple.invalid',
+    'manager@exemple.invalid',
     'demo@integralpharma.fr'
   )
   on conflict (id) do nothing;
@@ -274,8 +274,8 @@
   En haut de `crm/app.js`, trouve et supprime tout le bloc `USERS` :
   ```js
   const USERS = [
-    { id: 1, email: 'adresse-retiree@exemple.invalid',   password: '••••••(retiré)',   role: 'admin',      name: 'William M.',   pharmacyIds: null },
-    { id: 2, email: 'adresse-retiree@exemple.invalid', password: '••••••(retiré)', role: 'manager',    name: 'Sophie L.',    pharmacyIds: null },
+    { id: 1, email: 'admin@exemple.invalid',   password: '••••••(retiré)',   role: 'admin',      name: 'William M.',   pharmacyIds: null },
+    { id: 2, email: 'manager@exemple.invalid', password: '••••••(retiré)', role: 'manager',    name: 'Sophie L.',    pharmacyIds: null },
     { id: 3, email: 'demo@integralpharma.fr',    password: '••••••(retiré)',    role: 'commercial', name: 'Demo User',    pharmacyIds: [] },
   ];
   ```
@@ -497,14 +497,14 @@
 
 - [ ] **Step 3 : Tester la connexion**
 
-  - Entre `adresse-retiree@exemple.invalid` / `••••••(retiré)` → doit se connecter et afficher le dashboard
+  - Entre `admin@exemple.invalid` / `••••••(retiré)` → doit se connecter et afficher le dashboard
   - Ouvre la console (F12 → Console) → vérifie qu'il n'y a pas d'erreurs rouges
   - Rafraîchis la page → doit rester connecté (session restaurée par Supabase)
   - Clique sur ton nom en bas de la sidebar → doit se déconnecter
 
 - [ ] **Step 4 : Tester avec le compte manager**
 
-  - Connecte-toi avec `adresse-retiree@exemple.invalid` / `••••••(retiré)`
+  - Connecte-toi avec `manager@exemple.invalid` / `••••••(retiré)`
   - Vérifie que le menu "Administration" n'apparaît pas (visible seulement pour admin)
 
   Phase 1 terminée ✓
@@ -845,7 +845,7 @@
 
   Attends 1-2 min, puis : https://willmorel49-coder.github.io/jarvis-app/crm/
 
-  Connecte-toi avec `adresse-retiree@exemple.invalid` / `••••••(retiré)`
+  Connecte-toi avec `admin@exemple.invalid` / `••••••(retiré)`
 
 - [ ] **Step 3 : Migrer les données existantes**
 
@@ -863,7 +863,7 @@
 - [ ] **Step 5 : Vérifier le partage des données**
 
   - Ouvre le CRM dans un autre navigateur (ou onglet privé)
-  - Connecte-toi avec un autre compte (`adresse-retiree@exemple.invalid` / `••••••(retiré)`)
+  - Connecte-toi avec un autre compte (`manager@exemple.invalid` / `••••••(retiré)`)
   - Vérifie que tu vois les mêmes données que sur le premier compte
 
   Phase 2 terminée ✓

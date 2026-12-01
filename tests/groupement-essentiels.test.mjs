@@ -130,64 +130,47 @@ test('OPSO inchangé : même listing → même sortie que le code d\'avant (6965
 });
 
 // Garde d'accès.
-function acces(reglage, email) {
+// 01/12/2026 — retrait du public (étape 2a) : v2-comptes.js n'a plus d'adresse. La logique se prouve sur des comptes FICTIFS ;
+// qui a quel droit vit en base (jarvis_droits, écran Admin), contrôlé hors dépôt.
+const COMPTES_FICTIFS = "window.V2_COMPTES = { escale: [], opso: ['direction@exemple.invalid', 'suivi-opso@exemple.invalid', 'client-opso@exemple.invalid'],"
+  + " planOpso: ['direction@exemple.invalid'], contactsGroupement: ['direction@exemple.invalid', 'suivi-opso@exemple.invalid'],"
+  + " essentiels: ['direction@exemple.invalid', 'consultation@exemple.invalid'], aporega: [], tournees: ['direction@exemple.invalid', 'cpr@exemple.invalid'],"
+  + " tourneesCpr: ['cpr@exemple.invalid'] };";
+function acces(reglage, email, comptes = COMPTES_FICTIFS) {
   const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
   vm.runInContext('var V2 = {};', ctx);
-  vm.runInContext(lire('crm/v2/v2-comptes.js'), ctx);
+  vm.runInContext(comptes, ctx);
   vm.runInContext(lire('groupements/config/' + reglage + '.js'), ctx);
   vm.runInContext(tranche(BOOT, '  var COMPTES = window.V2_COMPTES', '  V2.estCommEscale'), ctx);
   ctx.email = email;
   return vm.runInContext('V2.accesGroupement().indexOf(email) >= 0', ctx);
 }
-test('accesGroupement : Essentiels = 3 comptes + Arthur (27/11) + claude-test, Emmanuel absent ; OPSO inverse', () => {
-  for (const m of ['adresse-retiree@exemple.invalid', 'pascale.prieto@integralpharma.fr', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid']) assert.equal(acces('essentiels', m), true, m);
-  for (const m of ['adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid']) assert.equal(acces('essentiels', m), false, m);
-  assert.equal(acces('opso', 'adresse-retiree@exemple.invalid'), true);
-  const ctx = {}; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(lire('crm/v2/v2-comptes.js'), ctx);
-  // Alexandre consulte seulement (correction de Will du 26/11) : accès à l'app, mais pas dans les contacts groupement.
-  // 27/11/2026 : Pauline Guillaumin suit OPSO depuis JARVIS (même accès qu'Arthur et Guy) : dans les contacts et dans la liste OPSO, pas dans celle d'Essentiels.
-  // 27/11/2026 (suite) : Arthur Le Houerou suit OPSO et Essentiels Pharma depuis son JARVIS.
-  // 30/11/2026 : Vincent Minchella a le même accès que Will sur les deux groupements (Pascale et Arthur aussi).
-  // 30/11/2026 (suite) : Philippine Genevey (Escale, comme Pascale) et Alexandre Lovy (Escale, OPSO Santé) entrent aussi dans le menu.
-  assert.deepEqual(dehors(ctx, 'V2_COMPTES.contactsGroupement'), ['adresse-retiree@exemple.invalid', 'pascale.prieto@integralpharma.fr', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid', 'adresse-retiree@exemple.invalid']);
+test('accesGroupement : chaque app lit SA liste (Essentiels ≠ OPSO) ; fichier public vide = personne avant la base', () => {
+  for (const m of ['direction@exemple.invalid', 'consultation@exemple.invalid']) assert.equal(acces('essentiels', m), true, m);
+  for (const m of ['suivi-opso@exemple.invalid', 'client-opso@exemple.invalid', 'inconnu@exemple.invalid']) assert.equal(acces('essentiels', m), false, m);
+  assert.equal(acces('opso', 'client-opso@exemple.invalid'), true);
+  assert.equal(acces('opso', 'consultation@exemple.invalid'), false);
+  for (const r of ['essentiels', 'opso']) assert.equal(acces(r, 'direction@exemple.invalid', lire('crm/v2/v2-comptes.js')), false, r + ' : le fichier public ne fait entrer personne');
 });
 
-test('menu « Suivi des groupements » : chaque lien porte sa liste d’accès ; Pauline G. ne voit que OPSO, Will et Pascale les deux', () => {
-  const ctx = {}; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(lire('crm/v2/v2-comptes.js'), ctx);
+test('menu « Suivi des groupements » : chaque lien porte sa liste d’accès et ne s’affiche que si l’adresse y figure', () => {
+  const ctx = {}; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(COMPTES_FICTIFS, ctx);
   const C = dehors(ctx, 'V2_COMPTES'), app = lire('crm/v2/v2-app.js');
   const apps = [['essentiels', 'Essentiels Pharma'], ['opso', 'OPSO']];
   for (const [acces, nom] of apps) assert.match(app, new RegExp("nom: '" + nom + "', url: '[^']+', acces: '" + acces + "'"));
   assert.match(app, /var apps = groupementsVisibles\(mail\);/); assert.match(app, /!apps\.length/);
+  assert.match(app, /\(V2\.CONTACTS_GROUPEMENT \|\| \[\]\)\.indexOf\(mail\) < 0/, 'entrée du menu réservée aux contacts groupement');
   const vus = m => apps.filter(([a]) => C[a].includes(m)).map(([, n]) => n);
-  assert.deepEqual(vus('adresse-retiree@exemple.invalid'), ['OPSO']);
-  assert.deepEqual(vus('adresse-retiree@exemple.invalid'), ['Essentiels Pharma', 'OPSO']);
-  assert.ok(C.contactsGroupement.includes('adresse-retiree@exemple.invalid'), 'Arthur a l’entrée de menu');
-  assert.deepEqual(vus('adresse-retiree@exemple.invalid'), ['Essentiels Pharma', 'OPSO']); assert.deepEqual(vus('pascale.prieto@integralpharma.fr'), ['Essentiels Pharma', 'OPSO']);
-  assert.deepEqual(vus('adresse-retiree@exemple.invalid'), [], 'pas dans les contacts groupement : aucune entrée de menu');
-  // 30/11/2026 (Will) : Vincent, Pascale et Arthur = mêmes accès que Will sur ces deux groupements : les deux apps, le plan OPSO 2027, la case « Tournées ».
-  for (const m of ['adresse-retiree@exemple.invalid', 'pascale.prieto@integralpharma.fr', 'adresse-retiree@exemple.invalid']) {
-    assert.deepEqual(vus(m), ['Essentiels Pharma', 'OPSO'], m); assert.ok(C.contactsGroupement.includes(m), m);
-    assert.ok(C.planOpso.includes(m), m); assert.ok(C.tournees.includes(m), m); assert.ok(!C.tourneesCpr.includes(m), m + ' reste sur OPS par défaut');
-  }
-  assert.ok(!C.planOpso.includes('adresse-retiree@exemple.invalid') && !C.planOpso.includes('adresse-retiree@exemple.invalid'));
-  // 30/11/2026 (Will, après-midi) : Philippine Genevey voit Escale (« pas tous les commerciaux dans le detail ») et, en plus, OPSO Santé seul
-  // (choix cliqué) : ni Essentiels, ni plan OPSO 2027, ni case « Tournées ». Le matin, elle avait le « visu global » de Pascale.
-  const ph = 'adresse-retiree@exemple.invalid';
-  assert.deepEqual(vus(ph), ['OPSO']); assert.ok(C.contactsGroupement.includes(ph));
-  assert.ok(!C.planOpso.includes(ph)); assert.ok(!C.tournees.includes(ph)); assert.ok(!C.tourneesCpr.includes(ph));
-  // Alexandre Lovy (Escale) : OPSO Santé seulement (livraisons, positionnement des pharmacies) — ni Essentiels, ni plan 2027, ni Tournées.
-  const al = 'adresse-retiree@exemple.invalid';
-  assert.deepEqual(vus(al), ['OPSO']); assert.ok(C.contactsGroupement.includes(al));
-  assert.ok(!C.planOpso.includes(al) && !C.tournees.includes(al));
+  assert.deepEqual(vus('suivi-opso@exemple.invalid'), ['OPSO']);
+  assert.deepEqual(vus('direction@exemple.invalid'), ['Essentiels Pharma', 'OPSO']);
+  assert.deepEqual(vus('inconnu@exemple.invalid'), []);
 });
 
-test('équipe CPR : 5 comptes, tous dans « tournees » (case d’accueil) et « tourneesCpr » (établissement par défaut)', () => {
-  const ctx = {}; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(lire('crm/v2/v2-comptes.js'), ctx);
-  const C = dehors(ctx, 'V2_COMPTES');
-  assert.equal(C.tourneesCpr.length, 5);
-  for (const m of C.tourneesCpr) assert.ok(C.tournees.includes(m), m);
-  assert.ok(!C.tourneesCpr.includes('adresse-retiree@exemple.invalid'), 'Will reste sur OPS par défaut');
-  assert.ok(C.opso.includes('adresse-retiree@exemple.invalid'));
+test('Tournées : la case d’accueil et l’ouverture sur CPR lisent les listes de v2-comptes.js, remplies par la base', () => {
+  const app = lire('crm/v2/v2-app.js');
+  assert.match(app, /var TOURN_EQUIPE = \(window\.V2_COMPTES && window\.V2_COMPTES\.tournees\) \|\| \[\];/);
+  assert.match(app, /var TOURN_CPR = \(window\.V2_COMPTES && window\.V2_COMPTES\.tourneesCpr\) \|\| \[\];/);
+  assert.match(BOOT, /tournees: 'tournees', tournees_cpr: 'tourneesCpr'/);
 });
 
 test('réglage Essentiels : jeu de ventes ESSENTIELS (comptes restreints seulement), conditions visibles, aucun drapeau OPSO', () => {

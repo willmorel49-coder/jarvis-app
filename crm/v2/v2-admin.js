@@ -34,6 +34,7 @@
     { k: 'opso', nom: 'OPSO Santé', court: 'OPSO Santé' },
     { k: 'plan_opso', nom: 'Plan OPSO 2027', court: 'Plan OPSO 2027' },
     { k: 'essentiels', nom: 'Essentiels Pharma', court: 'Essentiels Pharma' },
+    { k: 'aporega', nom: 'Aporega', court: 'Aporega' },
     { k: 'contacts_groupement', nom: 'Suivi des groupements', court: 'Groupements' },
     { k: 'factures_ops', nom: 'Factures OPS', court: 'Factures OPS' },
     { k: 'marge_produits', nom: 'Marge par produit', court: 'Marge par produit' },

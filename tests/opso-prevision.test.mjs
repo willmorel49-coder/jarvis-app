@@ -105,21 +105,20 @@ function quiAvec(liste) {
   return JSON.parse(c.lu);   // liste née dans un autre contexte : comparée par son contenu
 }
 
-test('cadenas : aucun prénom écrit en dur, il suit planOpso de v2-comptes.js', () => {
+test('cadenas : aucun prénom écrit en dur ; titulaires lus en base (jarvis_plan_opso_titulaires), sinon la liste alignée', () => {
   const cadenas = ECRAN.match(/<span class="opv-verrou">[^\n]*?<\/span>'/);
   assert.ok(cadenas, 'cadenas introuvable');
   assert.ok(/<\/svg>' \+ esc\(qui\(\)/.test(cadenas[0]), 'le cadenas doit lire qui(), pas une liste écrite en dur : ' + cadenas[0]);
+  assert.match(ECRAN, /c\.rpc\('jarvis_plan_opso_titulaires'\)/);
+  assert.match(ECRAN, /\(titulaires \|\| V2\.PLAN_OPSO_ACCES \|\| \[\]\)/);
   const c = {}; c.window = c;
   vm.runInNewContext(lire('crm/v2/v2-comptes.js'), c);
-  const plan = c.V2_COMPTES.planOpso;
-  const noms = quiAvec(plan);
-  assert.equal(noms.length, plan.filter((e) => !/^claude-test@/.test(e)).length, 'une personne par compte, sans le compte des preuves');
-  assert.ok(!noms.some((n) => /claude/i.test(n)), 'le compte des preuves n’apparaît pas');
+  assert.equal(JSON.stringify(c.V2_COMPTES.planOpso), '[]', 'plus aucune adresse dans le fichier public');
 });
 
 test('cadenas : prénom tiré de l’adresse, initiale du nom si deux prénoms identiques, liste vide = aucun nom', () => {
-  assert.deepEqual(quiAvec(['adresse-retiree@exemple.invalid', 'jean-paul.durand@x.fr', 'claude-test@x.fr']), ['Will', 'Jean-Paul']);
-  assert.deepEqual(quiAvec(['adresse-retiree@exemple.invalid', 'alexandre.lovy@x.fr', 'pascale.prieto@x.fr']), ['Alexandre M.', 'Alexandre L.', 'Pascale']);
+  assert.deepEqual(quiAvec(['william.exemple@x.fr', 'jean-paul.durand@x.fr', 'claude-test@x.fr']), ['Will', 'Jean-Paul']);
+  assert.deepEqual(quiAvec(['alexandre.martin@x.fr', 'alexandre.leroy@x.fr', 'pascale.petit@x.fr']), ['Alexandre M.', 'Alexandre L.', 'Pascale']);
   assert.deepEqual(quiAvec([]), []);
   assert.deepEqual(quiAvec(undefined), []);
 });

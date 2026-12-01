@@ -68,8 +68,8 @@ create table user_profiles (
 
 ### Création des comptes
 Les 3 comptes sont créés manuellement dans le dashboard Supabase :
-- `adresse-retiree@exemple.invalid` / `••••••(retiré)` → role: admin
-- `adresse-retiree@exemple.invalid` / `••••••(retiré)` → role: manager
+- `admin@exemple.invalid` / `••••••(retiré)` → role: admin
+- `manager@exemple.invalid` / `••••••(retiré)` → role: manager
 - `demo@integralpharma.fr` / `••••••(retiré)` → role: commercial
 
 ---

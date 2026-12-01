@@ -24,8 +24,12 @@
   // écrit en dur le 19/11 (« Will · Pascale · Alexandre »), il n'avait suivi ni Arthur, ni Vincent Minchella, ni Philippine
   // (vu pendant la preuve d'accès de Philippine). Prénom = début de l'adresse ; deux prénoms identiques gardent l'initiale
   // du nom ; le compte des preuves (claude-test) n'est pas une personne.
+  // 01/12/2026 — v2-comptes.js n'a plus d'adresse (dépôt public) : V2.PLAN_OPSO_ACCES ne contient que le compte connecté.
+  // Les titulaires viennent de la base (jarvis_plan_opso_titulaires : débuts d'adresse, rendus aux seuls titulaires) ;
+  // en attendant la réponse, ou base muette, le cadenas nomme la liste alignée (soi).
   function qui() {
-    var gens = (V2.PLAN_OPSO_ACCES || []).map(function (e) { return String(e).toLowerCase().split('@')[0].split('.'); })
+    lireTitulaires();
+    var gens = (titulaires || V2.PLAN_OPSO_ACCES || []).map(function (e) { return String(e).toLowerCase().split('@')[0].split('.'); })
       .filter(function (p) { return p[0] && p[0] !== 'claude-test'; });
     function maj(s) { return s.replace(/(^|-)(.)/g, function (m, a, c) { return a + c.toUpperCase(); }); }
     var vus = {};
@@ -34,6 +38,19 @@
       var pr = p[0] === 'william' ? 'Will' : maj(p[0]);
       return vus[p[0]] > 1 && p[1] ? pr + ' ' + p[1].charAt(0).toUpperCase() + '.' : pr;
     });
+  }
+
+  var titulaires = null, titulairesDemandes = false;
+  function lireTitulaires() {
+    if (titulairesDemandes) return;
+    var c = V2.sb && V2.sb(); if (!c || !c.rpc || !acces()) return;
+    titulairesDemandes = true;
+    Promise.resolve().then(function () { return c.rpc('jarvis_plan_opso_titulaires'); }).then(function (r) {
+      if (!r || r.error || !Array.isArray(r.data) || !r.data.length) return;
+      titulaires = r.data;
+      var t = document.querySelector('.opv-verrou'), n = t && t.lastChild;
+      if (n && n.nodeType === 3) n.nodeValue = qui().join(' · ') || 'Accès réservé';
+    }, function () { titulairesDemandes = false; });
   }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
