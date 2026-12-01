@@ -1878,7 +1878,7 @@
     // Bumpé 29/09/2026 : v2-offilog.js change (union catalogue OPSO, retrait
     // Pharmazon/achat côté OPSO) — sans ce bump, un appareil ayant déjà l'app
     // ouverte continuerait de servir l'ancien fichier depuis le cache.
-    var V = '?v=20261201j' + (window.V2_VER || '20260915g');
+    var V = '?v=20261201k' + (window.V2_VER || '20260915g');
     return Promise.all(urls.map(function (u) {
       return new Promise(function (resolve) {
         var s = document.createElement('script');
@@ -2250,7 +2250,8 @@
     if (!_fusionsFaites.pharmafrcontacts && window.PHARMA_FR && window.PHARMA_FR.p && window.PHARMA_FR_CONTACTS && window.PHARMA_FR_CONTACTS.m) {
       var PK = window.PHARMA_FR_CONTACTS, pK = window.PHARMA_FR.p, nK = 0;
       for (var ki = 0; ki < pK.length; ki++) {
-        var ck = PK.m[String(pK[ki][13])];
+        // Jumelle déjà rapprochée par V2.reconcilePharma : p[13] = code de la cliente, l'id de la table est dans p._ann (vu en prod le 01/12).
+        var ck = (pK[ki]._ann != null && PK.m[String(pK[ki]._ann)]) || PK.m[String(pK[ki][13])];
         if (!ck) continue;
         if (ck[0]) pK[ki][9] = ck[0];
         if (ck[1]) pK[ki][11] = ck[1];
@@ -2491,7 +2492,7 @@
     // de le servir, et le lecteur compacté ne trouverait pas ses dictionnaires.
     // Pas besoin de le suivre à chaque déploiement en revanche : quand `VER` de
     // sw.js change, l'activation du service worker efface tous les caches.
-    var V = '?v=20261201j';
+    var V = '?v=20261201k';
     V2.versionDonnees = V;   // lu par chargerScriptProtege (fiche carte)
     var promises = keys.map(function (k) {
       var src = (window.V2_DATA_BASE || '../') + DATA_FILES[k];

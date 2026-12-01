@@ -84,6 +84,18 @@ test('recollage : tel et mail posés sur les cases 9 et 11 ; vide = on garde le 
   assert.equal(p[2][9], TEL_PUBLIC); assert.equal(p[2][11], 'public@exemple.invalid', 'id absent : rien à recoller');
 });
 
+// Vu en production le 01/12/2026 (WebKit, compte d'essai) : V2.reconcilePharma (v2-app.js) donne à une officine « jumelle »
+// le code de la cliente (p[13]) et garde l'ancien id dans p._ann. Si le rapprochement passe AVANT la table, la clé est p._ann.
+test('recollage : jumelle déjà rapprochée (p[13] = code client, ancien id dans p._ann) : contacts retrouvés par p._ann', () => {
+  const { V2, win } = monterBoot();
+  const j = point('999', TEL_PUBLIC, ''); j._ann = '1';
+  win.PHARMA_FR = { p: [j, point(2, '', '')] };
+  win.PHARMA_FR_CONTACTS = { n: 2, m: { '1': [TEL, MAIL], '2': ['', MAIL] } };
+  V2.fusionsProtegees();
+  assert.equal(j[9], TEL); assert.equal(j[11], MAIL);
+  assert.equal(win.PHARMA_FR.p[1][11], MAIL, 'un point sans p._ann reste trouvé par p[13]');
+});
+
 test('recollage : une seule fois (le 2e appel ne change rien)', () => {
   const { V2, win } = monterBoot();
   win.PHARMA_FR = { p: [point(1, TEL_PUBLIC, '')] };
