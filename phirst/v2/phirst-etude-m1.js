@@ -7,7 +7,10 @@ var SCRIPT = (typeof document !== 'undefined' && document.currentScript && docum
 var VERSION_DONNEES = '2026-12-01'; // dossier daté des fichiers en ligne, lu par les deux apps
 /* 01/12/2026, décision de Will (« Les retenir ») : études calculées au mauvais lieu ou dans la mauvaise commune, NON publiées tant qu'elles ne sont pas
    corrigées. Même liste que G-france/chaine/perimetre.json (« retenues »). Les deux apps disent alors « non disponible », sans l'ancienne étude en secours. */
-var RETENUES = ["490533957"];   // 01/12 au soir : 33 des 34 refaites au bon lieu et redéposées (expertise/etape4-app/soir-2026-12-01/retenues-34/) ; reste la Pharmacie de l'Orée (lieu douteux)
+/* 01/12/2026 dans la nuit, décisions de Will (questions cliquées, après le contre-contrôle indépendant du lot « voisines ») : s'ajoutent à la Pharmacie de l'Orée
+   9 études dont le point de départ est à plus d'1 km de la pharmacie, puis 24 études dont le bloc exploitant est celui d'un AUTRE établissement (SIRET de
+   FINESS+ erroné), jusqu'à correction à la source. Détail et preuves : expertise/etape4-app/voisines-2026-12-01/contre-controle/lieux/. */
+var RETENUES = ["490533957", "290013390", "350021580", "490536281", "590028932", "640012977", "740006960", "770009413", "790011233", "830008850", "060018611", "130014962", "130026834", "130027667", "220010797", "310013230", "330041740", "330043340", "340794296", "490532694", "490534153", "560021727", "640011292", "650004070", "670010420", "690021605", "770029387", "800013740", "850015900", "870011715", "870012390", "920012192", "920012275", "940014012"];
 var MSG_RETENUE = 'L’étude de zone de cette pharmacie est en cours de vérification : elle n’est pas disponible pour le moment.';
 function retenue(finess) { return RETENUES.indexOf(String(finess || '')) >= 0; }
 /* 01/12/2026, décision de Will (« Fermée » + transferts) : officines FERMÉES encore reliées à une fiche (date de fermeture lue dans FINESS+, 41/41 ;
