@@ -8,6 +8,9 @@
   var NB = " ";
   /* Délai de livraison d'Offilog annoncé sur la diapo Offilog (le même que dans le mail au Bélinois, novembre 2026) : le changer ici seulement. */
   var OFFILOG_DELAI = "sous 72" + NB + "heures à une semaine";
+  /* Références du grossiste : tarif POS + OPS fusionné du 05/11/2026, 17 869 codes avec un PPHT sur 18 757 (compté le 01/12/2026).
+     Will, 01/12/2026 : « on a beaucoup plus que 6600 references dans notre partie grossistes » (6 600 = références EN STOCK un jour donné). */
+  var REFERENCES = "17" + NB + "000";
 
   /* ── 1. choisir le prospect (?p=nom) ──────────────────────────────────── */
   var recu = null;
@@ -74,7 +77,7 @@
       '<p class="sur r" style="--i:0">Qui nous sommes</p>' +
       '<h2 class="t-lg r" style="--i:1">Huit grossistes-répartiteurs. Un seul nom.</h2>' +
       '<p class="lead doux-txt r" style="--i:2;margin-top:2.4rem">Un groupe indépendant, proche de votre comptoir, qui couvre 100' + NB + '% de la métropole.</p>' +
-      '<div class="chiffres r" style="--i:3"><div class="carte"><b>2006</b><span>les débuts du groupe</span></div><div class="carte"><b>3' + NB + '000<i>+</i></b><span>officines livrées</span></div><div class="carte"><b>6' + NB + '600<i>+</i></b><span>références disponibles</span></div></div>' +
+      '<div class="chiffres r" style="--i:3"><div class="carte"><b>2006</b><span>les débuts du groupe</span></div><div class="carte"><b>3' + NB + '000<i>+</i></b><span>officines livrées</span></div><div class="carte"><b>' + REFERENCES + '<i>+</i></b><span>références au catalogue</span></div></div>' +
       '</div><div class="r" style="--i:2"><div class="carte-france">' + carteFrance() +
       '<div class="legende"><span><i></i>Un grossiste-répartiteur</span><span><i class="a"></i>Votre établissement</span></div></div></div></div>' + etab + '</div>' };
   });
