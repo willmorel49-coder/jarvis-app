@@ -1,9 +1,9 @@
 // 01/12/2026 — app « groupement Aporega » (aporega/v2) : même code JARVIS, périmètre « alias » comme Essentiels.
 // Will (01/12) : « elles peuvent aussi avoir co&pharma en 2eme groupement mais elles sont aporega si elles font partie des 18 » :
-// les 17 CIP sont rangées « Aporega » dans TOUT JARVIS (GRP_DEPART de crm/v2/groupement-alias.js). Aucun champ « deuxième groupement » n'existe : rien n'est gardé de l'ancien.
+// les 18 CIP sont rangées « Aporega » dans TOUT JARVIS (GRP_DEPART de crm/v2/groupement-alias.js). Aucun champ « deuxième groupement » n'existe : rien n'est gardé de l'ancien.
 //  - réglage : accès, pas de jeu de ventes, conditions visibles, Offilog, pas de blocs documents / produits / reco ;
-//  - GRP_DEPART : 17 CIP Aporega, 31 Essentiels toujours Essentiels, aucun CIP à deux groupements ;
-//  - périmètre « alias » : 17 lignes ; Essentiels : toujours 31 ; OPSO inchangé ; la carte T10 d'Essentiels ne prend pas les Aporega.
+//  - GRP_DEPART : 18 CIP Aporega (liste close du 01/12 après-midi), 4 retirées hors de la table, 31 Essentiels toujours Essentiels, aucun CIP à deux groupements ;
+//  - périmètre « alias » : 18 lignes ; Essentiels : toujours 31 ; OPSO inchangé ; la carte T10 d'Essentiels ne prend pas les Aporega.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -25,7 +25,9 @@ const dehors = (ctx, expr) => JSON.parse(vm.runInContext('JSON.stringify(' + exp
 const cfg = (() => { const c = ctxVide(); vm.runInContext(lire('groupements/config/aporega.js'), c); return dehors(c, 'V2_GROUPEMENT'); })();
 const ALIAS = (() => { const c = ctxVide(); vm.runInContext(lire('crm/v2/groupement-alias.js'), c); return { dep: dehors(c, 'GRP_DEPART'), ovr: dehors(c, 'GRP_OVR'), alias: dehors(c, 'GRP_ALIAS') }; })();
 const CIPS = Object.keys(ALIAS.dep).filter(c => ALIAS.dep[c] === 'Aporega');
-const LISTE17 = ["2134288", "2134801", "2014648", "2134377", "2259236", "2133719", "2024016", "2276838", "2287609", "2133237", "2133635", "2000961", "2132668", "2134010", "2024147", "2279619", "2132631"];
+const LISTE18 = ["2134288", "2134801", "2134377", "2259236", "2133719", "2024016", "2276838", "2133635", "2000961", "2132668", "2134010", "2024147", "2132631", "2023997", "2133703", "2134136", "2024278", "2182279"];
+// 01/12/2026 après-midi : liste de Will mise à jour, CLOSE à 18 ; ces 4 de la première liste ne sont PAS adhérentes.
+const RETIREES = ["2287609", "2133237", "2014648", "2279619"];
 
 test('réglage Aporega : identité, accès, pas de jeu de ventes, conditions visibles, Offilog', () => {
   assert.deepEqual([cfg.id, cfg.nom, cfg.court, cfg.libelle, cfg.acces, cfg.jeuVentes, cfg.conditionsVisibles, cfg.offilog],
@@ -36,13 +38,14 @@ test('réglage Aporega : identité, accès, pas de jeu de ventes, conditions vis
   assert.equal(cfg.tournees.lettre, 'A');
 });
 
-test('GRP_DEPART : les 17 CIP sont Aporega partout dans JARVIS (GRP_OVR aussi), les 31 Essentiels restent Essentiels', () => {
-  assert.deepEqual([...CIPS].sort(), [...LISTE17].sort());
-  for (const c of LISTE17) assert.equal(ALIAS.ovr[c], 'Aporega', c);
+test('GRP_DEPART : les 18 CIP sont Aporega partout dans JARVIS (GRP_OVR aussi), les 31 Essentiels restent Essentiels', () => {
+  assert.deepEqual([...CIPS].sort(), [...LISTE18].sort());
+  for (const c of LISTE18) assert.equal(ALIAS.ovr[c], 'Aporega', c);
+  for (const c of RETIREES) { assert.equal(ALIAS.dep[c], undefined, c + ' retirée'); assert.equal(ALIAS.ovr[c], undefined, c + ' reprend le groupement de sa fiche'); }
   const ess = Object.keys(ALIAS.dep).filter(c => ALIAS.dep[c] === 'Essentiels Pharma');
   assert.equal(ess.length, 31);
-  assert.equal(ess.filter(c => LISTE17.includes(c)).length, 0, 'aucun CIP à la fois Essentiels et Aporega');
-  assert.equal(Object.keys(ALIAS.dep).length, 31 + 17);
+  assert.equal(ess.filter(c => LISTE18.includes(c)).length, 0, 'aucun CIP à la fois Essentiels et Aporega');
+  assert.equal(Object.keys(ALIAS.dep).length, 31 + 18);
   assert.equal(ALIAS.alias.aporega, 'Aporega');
 });
 
@@ -76,17 +79,17 @@ function monde(source = 'aporega') {
   return ctx;
 }
 
-test('périmètre « alias » Aporega : 17 lignes, groupement APOREGA, clientes reconnues par CIP, ventes des autres retirées', () => {
+test('périmètre « alias » Aporega : 18 lignes, groupement APOREGA, clientes reconnues par CIP, ventes des autres retirées', () => {
   const ctx = monde();
   vm.runInContext('V2.appliquerPerimetreGroupement();', ctx);
   const L = dehors(ctx, 'V2.pharmacies');
-  assert.equal(L.length, 17);
+  assert.equal(L.length, 18);
   assert.deepEqual(L.map(l => l.code).sort(), [...CIPS].sort());
   assert.ok(L.every(l => l.groupement === 'APOREGA' && l.hasStats === false && l.debut === '' && l.perimetre === ''));
   assert.equal(L.filter(l => l.inDb).length, 5);
   assert.deepEqual(L.filter(l => l.inDb).map(l => l.id).sort(), ['C0', 'C1', 'C2', 'C3', 'C4']);
   const nonCl = L.filter(l => !l.inDb);
-  assert.equal(nonCl.length, 12);
+  assert.equal(nonCl.length, 13);
   for (const l of nonCl) { assert.match(l.name, /^Pharmacie du Pont \d+$/); assert.equal(l.ville, 'Angers'); assert.ok(l.id.startsWith('LST-')); assert.equal(l.nomProvisoire, false); }
   assert.equal(dehors(ctx, 'V2.sales').length, 5);
 });

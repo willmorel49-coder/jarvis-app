@@ -21,7 +21,7 @@ window.V2_GROUPEMENT = {
   jeuVentes: null,
   // L'app est réservée à l'équipe Intégral (M. Humeau n'y a pas accès) : prix nets, marges et abandons de marge restent visibles, comme Essentiels.
   conditionsVisibles: true,
-  // Périmètre = les officines que la table de départ de groupement-alias.js (GRP_DEPART, publique) range sous « Aporega » (17 officines, liste Google Maps de Will
+  // Périmètre = les officines que la table de départ de groupement-alias.js (GRP_DEPART, publique) range sous « Aporega » (18 officines, liste Google Maps de Will
   // rapprochée par CIP, 01/12/2026). Même mécanique qu'Essentiels : nom/ville des non clientes lus dans la base nationale publique.
   perimetre: { source: 'alias', valeur: 'Aporega' },
   // Ligne « Suivi des groupements » du menu du compte : posée (comme OPSO et JARVIS). Absent = ligne posée.
