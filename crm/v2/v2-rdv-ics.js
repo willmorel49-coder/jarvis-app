@@ -61,7 +61,7 @@
       'SUMMARY:' + ech(r.titre),
       'LOCATION:' + ech(r.lieu),
       'DESCRIPTION:' + ech(r.description),
-      'ORGANIZER;CN=' + ech(r.organisateur) + ':MAILTO:adresse-retiree@exemple.invalid'
+      'ORGANIZER;CN=' + ech(r.organisateur) + ':MAILTO:contact@integralpharma.fr'
     ];
     // Le lien de gestion, quand il y en a un. C'est la SEULE chose que le
     // pharmacien conserve : on n'a aucun service d'envoi, donc on ne peut rien

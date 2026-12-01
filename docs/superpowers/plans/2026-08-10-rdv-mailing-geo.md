@@ -753,7 +753,7 @@ Créer `crm/v2/v2-rdv-ics.js` :
       'SUMMARY:' + ech(r.titre),
       'LOCATION:' + ech(r.lieu),
       'DESCRIPTION:' + ech(r.description),
-      'ORGANIZER;CN=' + ech(r.organisateur) + ':MAILTO:adresse-retiree@exemple.invalid',
+      'ORGANIZER;CN=' + ech(r.organisateur) + ':MAILTO:contact@integralpharma.fr',
       'END:VEVENT',
       'END:VCALENDAR'
     ];

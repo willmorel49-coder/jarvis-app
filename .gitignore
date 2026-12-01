@@ -312,3 +312,5 @@ crm/v2/pharmacies.json
 scripts/mails/sites.json
 scripts/mails/osm.json
 scripts/mails/a-trouver.json
+# 01/12/2026 — étape 3 : annuaire des groupements (mails, tél.) servi par le seau protégé (clé grpinfo) ; copie privée ~/JARVIS/DOCS-PROTEGES-2026-12-01/etape-3/. generate_grp_logos_plus.py le lit encore en local.
+crm/v2/groupement-info.js

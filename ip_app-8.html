@@ -4387,7 +4387,7 @@ function matchGeneratePDF(items, t) {
   // Footer
   doc.setDrawColor.apply(doc, col.purple); doc.setLineWidth(0.5); doc.line(M, Y, W-M, Y); Y += 5;
   doc.setFontSize(7.5); doc.setFont('helvetica','normal'); doc.setTextColor.apply(doc, col.gray);
-  doc.text('Intégral Pharma · William Morel · 06 42 42 32 49 · adresse-retiree@exemple.invalid', W/2, Y, {align:'center'});
+  doc.text('Intégral Pharma · William Morel · 06 42 42 32 49 · contact@integralpharma.fr', W/2, Y, {align:'center'});
   doc.text('Document confidentiel — Généré le ' + new Date().toLocaleDateString('fr'), W/2, Y+4, {align:'center'});
 
   doc.save('IP_AuditMarge_' + new Date().toISOString().slice(0,10) + '.pdf');
@@ -4414,7 +4414,7 @@ function matchExportText(items, t) {
   });
   lines.push('─'.repeat(60));
   lines.push('');
-  lines.push('adresse-retiree@exemple.invalid · 06 42 42 32 49');
+  lines.push('contact@integralpharma.fr · 06 42 42 32 49');
 
   var blob = new Blob([lines.join('\n')], {type:'text/plain;charset=utf-8'});
   var a = document.createElement('a');

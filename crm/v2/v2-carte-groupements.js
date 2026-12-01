@@ -87,7 +87,8 @@
     // 01/12/2026 — groupements-data.js est protégé (seau, racine) : chargeur protégé (clé « grpprospects »), jamais côté groupement
     // (rôle opso = liste blanche du seau : la demande serait refusée) — leur carte n'a alors pas les fiches détaillées (GD vide).
     if (V2.enGroupement() || !V2.loadFiles) { GD = {}; cb(); return; }
-    V2.loadFiles(['grpprospects']).then(function () { buildGD(); cb(); }, function () { GD = {}; cb(); });
+    // 01/12/2026 (étape 3) — GRP_INFO (infoOf) passe lui aussi par le chargeur protégé : demandé avec les fiches, mêmes garde-fous.
+    V2.loadFiles(['grpprospects', 'grpinfo']).then(function () { buildGD(); cb(); }, function () { GD = {}; cb(); });
   }
   function details(name) { return GD ? GD[norm(canonGrp(name))] : null; }
   function infoOf(name) { var I = window.GRP_INFO; return I ? I[norm(canonGrp(name))] : null; }   // description + contacts + actus (scrapés)

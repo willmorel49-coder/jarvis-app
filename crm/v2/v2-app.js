@@ -81,7 +81,7 @@
     mktrayons: 'les rayons du catalogue', mktipprix: 'les prix Intégral du marketing', mktnr: 'les produits non remboursables du marketing',
     biosimcomplet: 'les biosimilaires', officinesinfos: 'les fiches des officines (adresse, SIREN)', ugacontours: 'les contours des UGA',
     pharmafrca: 'le chiffre d’affaires des officines de France', pharmafrseg: 'le classement des officines de France',
-    pharmafrcomm: 'les commerciaux des officines de France', pharmafrcontacts: 'les contacts des officines de France', mailscomplement: 'les mails retrouvés des officines', grpprospects: 'les fiches des groupements', secteursajoutes: 'les secteurs ajoutés',
+    pharmafrcomm: 'les commerciaux des officines de France', pharmafrcontacts: 'les contacts des officines de France', mailscomplement: 'les mails retrouvés des officines', grpprospects: 'les fiches des groupements', grpinfo: 'l\'annuaire des groupements', secteursajoutes: 'les secteurs ajoutés',
     bench: 'la comparaison des prix', benchcond: 'les conditions de la comparaison des prix',
     sagitta: 'la sélection Sagitta', sagittaprix: 'les prix Sagitta', ocpprix: 'les prix OCP', pharmazonprix: 'les prix Pharmazon', pharmazon: 'les prix Pharmazon',
     offilog: 'le catalogue Offilog', offilogcond: 'les conditions Offilog', offilogbestprix: 'les prix Offilog',
@@ -889,7 +889,7 @@
   // rejoignent le jeu attendu par tout écran, comme le CA (`pharmafrca`). Sans la
   // segmentation, la base nationale ne dit plus qui est client — les filtres de La
   // carte et la cible des campagnes rendraient vide.
-  V2.NEEDS_DEFAUT = ['bench', 'sagitta', 'prodstatscond', 'pharmafrca', 'pharmafrseg', 'pharmafrcomm', 'pharmafrcontacts', 'mailscomplement', 'mktipprix', 'wmlca', 'biosimcomplet'];
+  V2.NEEDS_DEFAUT = ['bench', 'sagitta', 'prodstatscond', 'pharmafrca', 'pharmafrseg', 'pharmafrcomm', 'pharmafrcontacts', 'mailscomplement', 'grpinfo', 'mktipprix', 'wmlca', 'biosimcomplet'];
   // 30/09/2026 — Will : « [le client OPSO] doit voir uniquement ce qui concerne OPSO ». L'espace OPSO
   // ne demande que ce que ses écrans lisent (carte-opso-donnees.md) ; le reste lui est refusé
   // côté Supabase (jarvis_peut_lire_protege) : le demander afficherait « chiffres non téléchargés ».
@@ -3088,7 +3088,7 @@
   // La liste des tables à demander : les CONTACTS jamais côté groupement (rôle opso = liste blanche du seau, la demande serait refusée).
   V2.clesTablesPharmaFr = function () {
     var k = ['pharmafrca', 'pharmafrseg', 'pharmafrcomm'];
-    if (!V2.enGroupement()) k.push('pharmafrcontacts', 'mailscomplement');   // 01/12/2026 : les mails retrouvés (MAILS_COMPLEMENT) arrivent avec les contacts
+    if (!V2.enGroupement()) k.push('pharmafrcontacts', 'mailscomplement', 'grpinfo');   // 01/12/2026 : les mails retrouvés (MAILS_COMPLEMENT) et l'annuaire des groupements (GRP_INFO) arrivent avec les contacts
     return k;
   };
   V2.tablesPharmaFr = function () {

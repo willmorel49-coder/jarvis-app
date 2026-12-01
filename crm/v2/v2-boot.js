@@ -1190,6 +1190,8 @@
     // 01/12/2026 — compléments d'annuaire (mails et tél. retrouvés) et fiches des groupements : protégés, chargés par le chargeur protégé (jamais côté groupement).
     mailscomplement: 'v2/mails-complement-data.js',
     grpprospects: 'groupements-data.js',
+    // 01/12/2026 (étape 3) — annuaire des groupements (GRP_INFO : site, description, mails et téléphones de contact) : protégé, jamais côté groupement.
+    grpinfo: 'v2/groupement-info.js',
     // wml (27 Mo : officines + ventes réseau) — chargé À LA DEMANDE au 1er rendu,
     // plus au boot (sortait 27 Mo du chargement initial = écran blanc figé 30 s).
     // ⚠️ dans crm/v2/, pas crm/ → chemin préfixé v2/ (base loadFiles = '../').
@@ -1305,6 +1307,7 @@
     clients: 'clients-data.js',
     mailscomplement: 'mails-complement-data.js',
     grpprospects: 'groupements-data.js',
+    grpinfo: 'groupement-info.js',   // 01/12/2026 (étape 3) : GRP_INFO, racine du seau
     margeprive: 'marge-regles-prive.js',
     // 30/09/2026 — réglage du suivi de rémunération OPSO (confidentiel) : chargé par opso/v2 seul.
     opsocontrat: 'opso-contrat-data.js',
@@ -1878,7 +1881,7 @@
     // Bumpé 29/09/2026 : v2-offilog.js change (union catalogue OPSO, retrait
     // Pharmazon/achat côté OPSO) — sans ce bump, un appareil ayant déjà l'app
     // ouverte continuerait de servir l'ancien fichier depuis le cache.
-    var V = '?v=20261201l' + (window.V2_VER || '20260915g');
+    var V = '?v=20261201m' + (window.V2_VER || '20260915g');
     return Promise.all(urls.map(function (u) {
       return new Promise(function (resolve) {
         var s = document.createElement('script');
@@ -2058,6 +2061,7 @@
     clients: 'CLIENTS',
     mailscomplement: 'MAILS_COMPLEMENT',
     grpprospects: 'GRP_PROSPECTS',
+    grpinfo: 'GRP_INFO',
     wml: 'WML_OFFICINES',
     grplogos: 'GRP_LOGOS',
     catcomplet: 'CATALOGUE_COMPLET',
@@ -2492,7 +2496,7 @@
     // de le servir, et le lecteur compacté ne trouverait pas ses dictionnaires.
     // Pas besoin de le suivre à chaque déploiement en revanche : quand `VER` de
     // sw.js change, l'activation du service worker efface tous les caches.
-    var V = '?v=20261201l';
+    var V = '?v=20261201m';
     V2.versionDonnees = V;   // lu par chargerScriptProtege (fiche carte)
     var promises = keys.map(function (k) {
       var src = (window.V2_DATA_BASE || '../') + DATA_FILES[k];

@@ -37,7 +37,7 @@ def _identifiants():
         sys.exit(
             "Identifiants Pharmazon introuvables.\n"
             "Crée ~/.pharmazon.env avec :\n"
-            "  PHARMAZON_EMAIL=adresse-retiree@exemple.invalid\n"
+            "  PHARMAZON_EMAIL=prenom.nom@exemple.fr\n"
             "  PHARMAZON_PWD=ton-mot-de-passe\n"
             "puis : chmod 600 ~/.pharmazon.env"
         )
