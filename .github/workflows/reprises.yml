@@ -1,9 +1,11 @@
 name: Reprises récentes (FINESS+)
 
-# Robot GRATUIT : télécharge le flux FINESS+ (ANS) des établissements, détecte les
-# officines dont l'entité juridique a changé (= reprise/rachat récent) et committe
-# crm/v2/reprises.json (badge « Reprise récente » sur la fiche + la carte).
-# Aucune clé, aucun coût. Mensuel (FINESS+ est actualisé ~mensuellement).
+# Robot GRATUIT : télécharge le fichier mensuel FINESS+ (data.gouv.fr, comme generate_parc.py),
+# relève les officines qui ont changé de main (évènement 037 « changement de titulaire », ou
+# SIREN de l'exploitant changé depuis le mois précédent) et committe crm/v2/reprises.json
+# (badge « Reprise récente » sur la fiche + la carte). Aucune clé, aucun coût. Mensuel.
+# ⚠️ 01/12/2026 : muet de juillet à décembre 2026 (miroir FINESS figé, runs verts). Le script
+# échoue désormais si le fichier mensuel a plus de 70 jours ou compte moins de 15 000 officines.
 
 on:
   schedule:
