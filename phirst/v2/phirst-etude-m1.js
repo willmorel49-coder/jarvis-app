@@ -4,7 +4,7 @@
 (function () {
 'use strict';
 var SCRIPT = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src) || '';
-var VERSION_DONNEES = '2026-11-27'; // dossier daté des fichiers en ligne, lu par les deux apps
+var VERSION_DONNEES = '2026-12-01'; // dossier daté des fichiers en ligne, lu par les deux apps
 /* 01/12/2026, décision de Will (« Les retenir ») : études calculées au mauvais lieu ou dans la mauvaise commune, NON publiées tant qu'elles ne sont pas
    corrigées. Même liste que G-france/chaine/perimetre.json (« retenues »). Les deux apps disent alors « non disponible », sans l'ancienne étude en secours. */
 var RETENUES = ["060033529", "120003926", "140009218", "170013130", "220025043", "300004090", "310038047", "330038860", "330062464", "340794726", "380009332", "380028589", "410004394", "440014124", "490532694", "490532983", "490533957", "490536430", "490537545", "510018146", "580001014", "680008984", "690010657", "690050141", "740002449", "740017595", "770012177", "770015584", "770028900", "770029387", "780030300", "820003325", "850016437", "930036470"];
