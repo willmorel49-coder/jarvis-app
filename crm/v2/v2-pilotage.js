@@ -1961,6 +1961,7 @@
       moyTxtVentes(R.moy ? 'Moyenne Intégral : nombre moyen de molécules par secteur (' + pmFr(R.moy.n) + ' secteurs, mêmes mois). ' : 'La moyenne Intégral par secteur apparaît quand vous choisissez un secteur. ') + '</p>';
   }
   // Clics des boutons « voir plus » / « toutes les molécules » de la feuille : un seul écouteur sur l'écran.
+  var paHoteVeille = false; // une seule veille « on quitte le Pilotage » pour retirer la feuille de <body>
   function pmLier(haut, c) {
     if (!haut || !haut.addEventListener) return;
     haut.addEventListener('click', function (e) {
@@ -2071,8 +2072,23 @@
         Array.prototype.forEach.call(haut.querySelectorAll('.pilo-persel'), function (s) {
           s.onchange = function () { if (s.dataset.b === 'du') PER_DU = +s.value; else PER_AU = +s.value; V2.render(); };
         });
-        var dessine = function () { Array.prototype.forEach.call(haut.querySelectorAll('.pa-chart'), function (h) { h._ctx = c; paChart(h); }); };
+        // 02/12/2026 — la feuille vit sous <body>, pas dans la page : #v2-root garde la transformation de son entrée (mo-view-in,
+        // animation « both »), et un position:fixed placé dedans se cale sur la PAGE au lieu de l'écran. Mesuré sous WebKit :
+        // à 390 px, page descendue de 426 px, la carte s'ouvrait à 750 px du haut d'un écran de 844 (même parade que v2-comptoir.js).
+        var vieil = document.getElementById('pa-hote'); if (vieil && vieil.parentNode) vieil.parentNode.removeChild(vieil);
+        var hote = document.createElement('div'); hote.id = 'pa-hote'; hote.className = 'pa-root pa-' + PFM; hote.style.padding = '0'; hote._haut = haut;
         var sheet = haut.querySelector('#pa-sheet'), retour = null;
+        hote.appendChild(sheet); document.body.appendChild(hote);
+        if (!paHoteVeille) {
+          paHoteVeille = true;
+          window.addEventListener('hashchange', function () {
+            setTimeout(function () {
+              var h = document.getElementById('pa-hote');
+              if (h && !(h._haut && document.body.contains(h._haut))) { h.parentNode.removeChild(h); document.documentElement.classList.remove('pa-noscroll'); }
+            }, 0);
+          });
+        }
+        var dessine = function () { Array.prototype.forEach.call(haut.querySelectorAll('.pa-chart'), function (h) { h._ctx = c; paChart(h); }); Array.prototype.forEach.call(hote.querySelectorAll('.pa-chart'), function (h) { h._ctx = c; paChart(h); }); };
         var ouvre = function (id, depuis) {
           retour = depuis; sheet.hidden = false; sheet.classList.add('on');
           sheet.querySelector('#pa-sh-b').innerHTML = id === 'mol' ? pmFeuille(c) : paPanneau(PA_REG[id], c, true);
@@ -2093,7 +2109,7 @@
           var lie = function (sel) { Array.prototype.forEach.call(haut.querySelectorAll(sel), function (r) { r.onclick = function () { ouvre(r.dataset.m, r); }; }); };
           lie('.pa-row'); lie('.pa-carte');
         }
-        pmLier(haut, c);
+        pmLier(haut, c); pmLier(hote, c);
         dessine();
         var rz = null; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (document.body.contains(haut)) dessine(); }, 120); });
       }
