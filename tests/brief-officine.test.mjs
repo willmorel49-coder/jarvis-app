@@ -657,6 +657,7 @@ test('25/11 : tous les vrais libellés (ANSM, rappels, JO, catalogue) donnent un
   assert.deepEqual(mal.slice(0, 5), [], mal.length + ' noms mal écrits');
   // le dosage n'est plus collé dans les libellés du JO (ceux du panneau « prix qui changent »)
   assert.equal(nomProduit('BECLOME/FOR BGA 100/6MCG120D1+C'), 'Beclome/for Biogaran 100/6 µg');
+  assert.equal(nomProduit('NOVOMIX 30 FLEXPEN STYLO3ML 5'), 'Novomix 30 flexpen', 'le stylo (et son volume) est la forme, coupée');   // 02/12/2026, JO
   const colles = lireJson('prix-futurs.json').changes.map((c) => nomProduit(c.d)).filter((n) => /\d(mg|g|ml|mcg|µg|ui)\b|\b(zen|tvc|bga|eg|via|zyd|sdz)\d/i.test(n));
   assert.deepEqual(colles, []);
 });

@@ -79,7 +79,7 @@
   var MOTS_MINUSCULES = { A: 1, 'À': 1, AU: 1, AUX: 1, DE: 1, DU: 1, DES: 1, ET: 1, EN: 1, LA: 1, LE: 1, LES: 1, OU: 1, PAR: 1, POUR: 1, SUR: 1 };
   // Forme ou boîte dans un libellé court (catalogue, JO) : on coupe là.
   // 25/11/2026 — « OPHT UNIDOS10ML 24 » (Dacudoses, officine 2281324) restait écrit tel quel : voie et unidoses coupées aussi.
-  var FORME = /^(CPR|CP|CPS|COMP|GELU|GEL|GLE|CAPS|INJ|SOL|BUV|SACH|SUPPO?|PDR|CREME|POM|SIROP|COLLY|AMP|FL|FLAC|TUBE|SRG|STY|SUSP|LYOPH|OPHT|GTT|UNIDOS\S*|UNID\d*|TB\d+\S*|B\d+DU|BT\d*|BTE\d*|C\.\S*|CPR\d+\w*|CP\d+|GELU\d+|CPS\d+|FL\d+\S*)$/;
+  var FORME = /^(CPR|CP|CPS|COMP|GELU|GEL|GLE|CAPS|INJ|SOL|BUV|SACH|SUPPO?|PDR|CREME|POM|SIROP|COLLY|AMP|FL|FLAC|TUBE|SRG|STY|STYLO\S*|SUSP|LYOPH|OPHT|GTT|UNIDOS\S*|UNID\d*|TB\d+\S*|B\d+DU|BT\d*|BTE\d*|C\.\S*|CPR\d+\w*|CP\d+|GELU\d+|CPS\d+|FL\d+\S*)$/;
   // « 20MG », « 10MG/10MG », « 100U/ML », « 100/6MCG », « 50MCG/H », « mg/mL » → « 20 mg », « 10 mg/10 mg », « 100 U/ml »… ;
   // '' si ce n'est pas un dosage. Écrit de la même façon quelle que soit la source.
   function dosage(t) {
