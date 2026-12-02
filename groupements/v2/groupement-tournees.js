@@ -102,10 +102,22 @@
       if (x && isFinite(x[0]) && isFinite(x[1])) cli.push({ o: o, lat: x[0], lng: x[1], approx: approx(x) });
       else if (isFinite(o.lat) && isFinite(o.lng) && o.lat && o.lng) cli.push({ o: o, lat: o.lat, lng: o.lng, approx: true });
     });
+    // 02/12/2026 — officine RENUMÉROTÉE : son arrêt de tournée porte son ANCIEN CIP, disparu de la base nationale, à la même adresse
+    // (constaté en prod le 02/12 : l'arrêt sous l'ancien numéro, au point exact de l'adhérente). Rapprochée seulement si sa position
+    // nationale est exacte (non partagée) et l'arrêt à moins de 50 m ; un arrêt dont le CIP existe encore en base est une autre officine.
+    function arretRenumerote(x) {
+      if (!x || approx(x) || !isFinite(x[0]) || !isFinite(x[1])) return null;
+      var r = null;
+      Object.keys(arret).forEach(function (k) {
+        var a = arret[k].a; if (r || pf[k] || !isFinite(a.lat) || !isFinite(a.lng)) return;
+        if (hav([x[0], x[1]], [a.lat, a.lng]) < 0.05) r = arret[k];
+      });
+      return r;
+    }
     var vu = {}, liste = [];
     adh.forEach(function (p) {
       var cip = normCip(p && (p.code || p.cip)); if (!cip || vu[cip]) return; vu[cip] = 1;
-      var x = pf[cip], ar = arret[cip];
+      var x = pf[cip], ar = arret[cip] || arretRenumerote(x);
       var e = { cip: cip, nom: x ? Ess.joli(x[6]) : String(p.name || ''), ville: x ? Ess.joli(x[7]) : String(p.ville || ''), cp: x ? String(x[8] || '') : String(p.cp || ''),
         cliente: !!p.inDb, lat: ar ? ar.a.lat : x ? x[0] : null, lng: ar ? ar.a.lng : x ? x[1] : null, approx: !ar && approx(x) };
       if (!isFinite(e.lat) || !isFinite(e.lng) || e.lat == null || e.lng == null) { e.statut = 'sanspos'; liste.push(e); return; }

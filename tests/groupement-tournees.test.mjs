@@ -364,3 +364,19 @@ test('les deux apps chargent le module commun AVANT la carte ; le module ne code
   }
   assert.ok(!/plus proche d[eé]p[oô]t|depotLePlusProche/i.test(MODULE));
 });
+
+// 02/12/2026 — une adhérente RENUMÉROTÉE : l'arrêt du fichier des tournées porte son ANCIEN CIP (absent de la base nationale)
+// à la même adresse que son CIP actuel. Elle est « déjà livrée ».
+// Garde-fous : l'ancien CIP doit avoir disparu de la base nationale, la position être exacte (non partagée) et à moins de 50 m.
+test('adhérente renumérotée : l’arrêt sous son ancien CIP, à la même adresse, la compte « déjà livrée »', () => {
+  const T2 = JSON.parse(JSON.stringify(T));
+  T2.tournees.T1.arrets.push({ n: 3, id: '9000001', nom: 'ANCIEN NUMERO', ville: 'SUD', lat: 47.0001, lng: -0.7001 });   // ancien CIP, ~15 m
+  T2.tournees.T1.arrets.push({ n: 4, id: '1000001', nom: 'ARRET UN BIS', ville: 'SUD', lat: 47.3, lng: -0.7 });         // CIP encore en base : jamais repris
+  const PF2 = { p: PF.p.concat([pf('6000001', 47.0, -0.7, 'PHARMACIE RENUMEROTEE', 'SUD', '44000'), pf('6000002', 47.3, -0.7, 'PHARMACIE PRES D UN ARRET EN BASE', 'MILIEU', '49100')]) };
+  const D2 = C.calculer(T2, PF2, [{ code: '6000001', name: 'x', inDb: true }, { code: '6000002', name: 'x', inDb: false }], WML);
+  const r = D2.adh.filter(e => e.cip === '6000001')[0];
+  assert.equal(r.statut, 'livree'); assert.equal(r.code, 'T1'); assert.equal(r.n, 3);
+  assert.notEqual(D2.adh.filter(e => e.cip === '6000002')[0].statut, 'livree', 'un arrêt dont le CIP existe en base est une AUTRE officine');
+  const D3 = C.calculer(T2, { p: PF2.p.concat([pf('6000003', 47.0, -0.7, 'VOISINE MEME POINT', 'SUD', '44000')]) }, [{ code: '6000001', name: 'x', inDb: true }], WML);
+  assert.notEqual(D3.adh[0].statut, 'livree', 'position partagée (centre de commune) : jamais de rapprochement');
+});
