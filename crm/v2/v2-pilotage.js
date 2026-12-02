@@ -1996,6 +1996,248 @@
     return h;
   }
 
+  // ═══════════════════════════════════════════════════════════════════
+  // 02/12/2026 — « Pilotage uniforme » (Will : « c'est un bordel pour tout comprendre […] il faudrait quelque chose de plus
+  // uniforme et de précis quand on vient cliquer sur chaque ligne »). Choix cliqués du 02/12 : au clic, 1) l'évolution mois par
+  // mois, 2) face à la moyenne Intégral (Moyenne Escale dans l'espace Escale, via moyTxt), 3) le détail derrière le chiffre, du
+  // plus gros au plus petit ; et tout l'écran dans UNE grammaire. PA_VAR = la présentation (v1 liste, v2 tableau, v3 panneau fixe).
+  var PA_VAR = window.__PA_VAR || 'v3';   // 02/12/2026 : version 3 choisie par Will (liste + fiche fixe à droite)
+  var PA_ACC = '#0050E6';
+  var UNI = { tout: {} };     // listes « voir tout » dépliées, par mesure
+  function uniPct(v) { return paNb(v, Math.abs(v) < 10 ? 1 : 0) + ' %'; }
+  // ── Pastilles : toujours au même endroit, toujours nommées
+  function uniPill(e, mot) {
+    if (!e) return '<span class="uni-pv">—</span>' + (mot ? '<small class="uni-pm">' + mot + '</small>' : '');
+    return '<span class="pa-pill ' + e.cls + '"><i aria-hidden="true">' + e.arrow + '</i>' + e.txt + '</span>' + (mot ? '<small class="uni-pm">' + mot + '</small>' : '');
+  }
+  // ── Périmètre en indices de MARGE_CLIENTS (commerciaux regardés ; '' = tout le réseau)
+  function uniCis(MC, perim) {
+    var nom = paNoms(), cis = {};
+    if (!nom && perim && perim.length) nom = perim;   // le réseau = les commerciaux des ventes regardées (même périmètre que « Notre marge »)
+    if (!nom) { MC.c.forEach(function (x, i) { cis[i] = 1; }); return cis; }
+    [].concat(nom).forEach(function (n) { var i = MC.c.indexOf(n); if (i >= 0) cis[i] = 1; });
+    return cis;
+  }
+  // ── Par officine depuis MARGE_CLIENTS (même source et même calcul que psSecteur, officine par officine)
+  function uniParClient(c) {
+    var MC = window.MARGE_CLIENTS, fen = c.mes.fen; if (!MC || !MC.r || !fen || !fen.length) return null;
+    var cis = uniCis(MC, c.commsPerim), ok = {}, off = {}, cout = (MC.livraison && +MC.livraison.cout) || 0;
+    fen.forEach(function (f) { ok[f.an] = 1; });
+    MC.r.forEach(function (l) {
+      if (!cis[l[0]] || !ok[l[2]]) return;
+      var id = MC.o[l[1]], x = off[id] || (off[id] = { ca: 0, mg: 0, j: {} });
+      x.ca += l[3]; x.mg += l[4]; if ((l[13] || 0) > (x.j[l[2]] || 0)) x.j[l[2]] = l[13] || 0;
+    });
+    var R = {};
+    Object.keys(off).forEach(function (id) {
+      var x = off[id], J = 0, nm = 0;
+      Object.keys(x.j).forEach(function (m) { if (x.j[m] > 0) { J += x.j[m]; nm++; } });
+      R[id] = { mg: x.mg, caCl: nm ? x.ca / nm : null, mgCl: nm ? x.mg / nm : null, jm: nm ? J / nm : null, parJour: J ? x.mg / J : null, renta: nm ? (x.mg - J * cout) / nm : null };
+    });
+    return R;
+  }
+  function uniGrp(ph) { var g = ph && (ph.groupement || '').trim(), k = g ? ((V2.canonGrp ? V2.canonGrp(g) : g) || g) : ''; return (!k || k === '—' || /PAS un groupement/.test(k)) ? 'Sans groupement' : k; }
+  function uniPhById() { var o = {}; (V2.pharmacies || []).forEach(function (p) { o[p.id] = p; }); return o; }
+
+  // ── Les mesures venues des anciens blocs du bas, au même modèle que les autres lignes
+  function uniMesuresPlus(c) {
+    var ks = c.ks, L = [], ph = uniPhById();
+    var parMois = function (fn) { var by = {}; ks.forEach(function (k) { by[k] = []; }); c.sales.forEach(function (s) { var k = mkey(s.year, s.month); if (by[k]) by[k].push(s); }); return ks.map(function (k) { return by[k].length ? fn(by[k]) : null; }); };
+    var dAvant = function (ser, cur) { var n = c.pf.au - c.pf.du + 1; if (n !== 1 || c.pf.prevComplet === false) return null; var j = ks.indexOf(c.pf.du - 1); return j >= 0 && ser[j] > 0 ? paEcart(cur, ser[j]) : null; };
+    // Part des génériques (et biosimilaires) dans le chiffre d'affaires
+    var partGen = function (V) { var t = 0, g = 0; V.forEach(function (s) { var v = s.mntNetHt || 0, f = familyOf(s, c.idx); t += v; if (f === 'generiques' || f === 'biosim') g += v; }); return t ? g / t * 100 : null; };
+    var sg = parMois(partGen), vg = partGen(c.cur), ref = null, vr = null;
+    if (V2.commFilter && c.reseauCur && c.reseauCur.length) {
+      vr = partGen(c.reseauCur);
+      var byR = {}; ks.forEach(function (k) { byR[k] = []; }); (V2.sales || []).forEach(function (s) { var k = mkey(s.year, s.month); if (byR[k]) byR[k].push(s); });
+      ref = ks.map(function (k) { return byR[k].length ? partGen(byR[k]) : null; });
+    }
+    if (vg != null) L.push({ id: 'gen', grp: 'produits', nom: 'Part des génériques', kind: 'pct', val: vg, ser: sg, serRef: ref, moy: vr, ecart: vr != null ? paEcart(vg, vr) : null, delta: dAvant(sg, vg),
+      sub: 'génériques et biosimilaires, dans le chiffre d’affaires', def: 'Part du chiffre d’affaires faite avec des génériques et des biosimilaires.', moyLab: 'Réseau ' + marqueNom() });
+    // Produits différents vendus
+    var nbProd = function (V) { var o = {}; V.forEach(function (s) { if ((+s.qte || 0) > 0) o[s.artCode || s.artDesignation] = 1; }); return Object.keys(o).length; };
+    var sp = parMois(nbProd), vp = nbProd(c.cur);
+    L.push({ id: 'prod', grp: 'produits', nom: 'Produits vendus', kind: 'int', unit: 'produits', val: vp, ser: sp, delta: dAvant(sp, vp), sub: 'références différentes', def: 'Nombre de produits différents achetés par les officines.' });
+    // Groupements servis
+    var nbGrp = function (V) { var o = {}; V.forEach(function (s) { if ((s.mntNetHt || 0) > 0) o[uniGrp(ph[s.pharmacyId])] = 1; }); delete o['Sans groupement']; return Object.keys(o).length; };
+    var sgr = parMois(nbGrp), vgr = nbGrp(c.cur);
+    if (vgr >= 2) L.push({ id: 'grp', grp: 'pharmacies', nom: 'Groupements servis', kind: 'int', unit: 'groupements', val: vgr, ser: sgr, delta: dAvant(sgr, vgr), sub: 'au moins une officine active', def: 'Groupements dont au moins une officine a acheté sur la période.' });
+    // Pharmacies en baisse (même moteur que l'ancien bloc « à relancer » : 3 derniers mois face aux 3 d'avant)
+    if (c.decl && c.declOk) L.push({ id: 'decl', grp: 'pharmacies', nom: 'Pharmacies en baisse', kind: 'int', unit: 'à relancer', val: c.declN, ser: [], sub: '3 derniers mois face aux 3 d’avant', def: 'Officines dont les achats des trois derniers mois sont nettement sous ceux des trois mois d’avant.', sansMois: true });
+    return L;
+  }
+
+  // ── Le détail derrière le chiffre : { col: intitulé de la colonne, L: [{ nom, v, txt, s }] } du plus gros au plus petit
+  function uniDetail(m, c) {
+    var id = m.id, ph = uniPhById(), par = {}, tot = 0, L = [];
+    var parOff = function (val) { c.cur.forEach(function (s) { var v = val(s); if (!v) return; par[s.pharmacyId] = (par[s.pharmacyId] || 0) + v; }); };
+    var liste = function (unite) {
+      Object.keys(par).forEach(function (k) { tot += par[k]; });
+      L = Object.keys(par).filter(function (k) { return par[k] > 0; }).map(function (k) { return { nom: ph[k] ? ph[k].name : pharmaName(k), v: par[k], s: tot ? uniPct(par[k] / tot * 100) : '' }; });
+    };
+    if (id === 'ca' || id === 'act' || id === 'panier') { parOff(function (s) { return s.mntNetHt || 0; }); liste(); return { titre: 'Les officines, par chiffre d’affaires', col: 'Chiffre d’affaires', k: { kind: 'eur' }, L: L.sort(function (a, b) { return b.v - a.v; }), part: 'part du total' }; }
+    if (id === 'mdl') { parOff(function (s) { return mdlOf(s, c.idx); }); liste(); return { titre: 'Les officines, par marge pharmacien', col: 'Marge pharmacien', k: { kind: 'eur' }, L: L.sort(function (a, b) { return b.v - a.v; }), part: 'part du total' }; }
+    if (id === 'mg' || m.grp === 'client') {
+      var PC = uniParClient(c);
+      if (PC) {
+        var cle = id === 'mg' ? 'mg' : id;
+        Object.keys(PC).forEach(function (k) { var v = PC[k][cle]; if (v != null) { L.push({ nom: ph[k] ? ph[k].name : pharmaName(k), v: v }); if (id === 'mg') tot += v; } });
+        if (id === 'mg') L.forEach(function (x) { x.s = tot ? uniPct(x.v / tot * 100) : ''; });
+        else if (m.moy != null || m.reseau) { var ref = m.moy != null ? m.moy : m.val; L.forEach(function (x) { var e = paEcart(x.v, ref); x.s = e ? (e.cls === 'eq' ? 'dans la moyenne' : e.txt) : ''; x.cls = e ? e.cls : ''; }); }
+        return { titre: 'Les officines, ' + (id === 'mg' ? 'par marge rapportée' : 'de la plus haute à la plus basse'), col: m.nom, k: m, L: L.sort(function (a, b) { return b.v - a.v; }), part: id === 'mg' ? 'part du total' : 'écart à la moyenne' };
+      }
+      parOff(function (s) { return margeVente(s, c.idx); }); liste();
+      return { titre: 'Les officines, par marge rapportée', col: 'Notre marge', k: { kind: 'eur' }, L: L.sort(function (a, b) { return b.v - a.v; }), part: 'part du total' };
+    }
+    if (id === 'gen') {
+      var ft = {}; FAM.forEach(function (f) { ft[f.key] = 0; }); c.cur.forEach(function (s) { var v = s.mntNetHt || 0; ft[familyOf(s, c.idx)] += v; tot += v; });
+      L = FAM.map(function (f) { return { nom: f.label === 'NR' ? 'Non remboursés' : f.label, v: ft[f.key], s: tot ? uniPct(ft[f.key] / tot * 100) : '' }; }).filter(function (x) { return x.v > 0; });
+      return { titre: 'Le chiffre d’affaires par famille de produits', col: 'Chiffre d’affaires', k: { kind: 'eur' }, L: L.sort(function (a, b) { return b.v - a.v; }), part: 'part du total' };
+    }
+    if (id === 'prod') {
+      var P = buildTopProducts(c.cur, 100000); P.forEach(function (p) { tot += p.ca; });
+      L = P.filter(function (p) { return p.ca > 0; }).map(function (p) { return { nom: cap(String(p.label).toLowerCase()), v: p.ca, s: PA_NF.format(Math.round(p.qte)) + ' boîtes' }; });
+      return { titre: 'Les produits, par chiffre d’affaires', col: 'Chiffre d’affaires', k: { kind: 'eur' }, L: L, part: 'boîtes' };
+    }
+    if (id === 'grp') {
+      var g = {}; c.cur.forEach(function (s) { var v = s.mntNetHt || 0; if (!v) return; var k = uniGrp(ph[s.pharmacyId]); g[k] = g[k] || { ca: 0, o: {} }; g[k].ca += v; g[k].o[s.pharmacyId] = 1; tot += v; });
+      L = Object.keys(g).map(function (k) { var n = Object.keys(g[k].o).length; return { nom: k, v: g[k].ca, s: n + ' officine' + (n > 1 ? 's' : '') }; });
+      return { titre: 'Les groupements, par chiffre d’affaires', col: 'Chiffre d’affaires', k: { kind: 'eur' }, L: L.sort(function (a, b) { return b.v - a.v; }), part: 'officines' };
+    }
+    if (id === 'decl') {
+      L = (c.declTout || []).map(function (r) { return { nom: ph[r.id] ? ph[r.id].name : pharmaName(r.id), v: r.drop, s: uniPct(r.pct).replace(/^(\d)/, '−$1').replace('−−', '−'), cls: 'dn', sub: paTxt({ kind: 'eur' }, r.em) + ' → ' + paTxt({ kind: 'eur' }, r.lm) + ' par mois' }; });
+      return { titre: 'Les officines, de la plus forte baisse à la plus faible', col: 'Baisse par mois', k: { kind: 'eur' }, L: L, part: 'écart' };
+    }
+    return null;
+  }
+  function uniDetailHtml(m, c) {
+    var D = uniDetail(m, c); if (!D) return '';
+    if (!D.L.length) return '<p class="pa-def">Rien à détailler sur cette période.</p>';
+    var max = Math.abs(D.L[0].v) || 1, ouvert = !!UNI.tout[m.id], vis = ouvert ? D.L : D.L.slice(0, 10);
+    var lignes = vis.map(function (x, i) {
+      var w = Math.max(1.5, Math.abs(x.v) / max * 100).toFixed(1);
+      return '<li class="uni-dl"><span class="uni-dr">' + (i + 1) + '</span><span class="uni-dn">' + esc(x.nom) + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '<i class="uni-db"><i style="width:' + w + '%"></i></i></span>' +
+        '<b class="uni-dv">' + paTxt(D.k, x.v) + '</b><span class="uni-ds' + (x.cls ? ' ' + x.cls : '') + '">' + esc(x.s || '') + '</span></li>';
+    }).join('');
+    return '<p class="uni-dt">' + esc(D.titre) + ' <span class="plm-cnt">' + PA_NF.format(D.L.length) + '</span></p>' +
+      '<div class="uni-dh"><span>' + esc(D.col) + '</span><span>' + esc(D.part) + '</span></div><ol class="uni-dlist">' + lignes + '</ol>' +
+      (D.L.length > 10 ? '<button type="button" class="plm-btn" data-uni-tout="' + m.id + '">' + (ouvert ? 'Revenir aux 10 premiers' : 'Voir les ' + PA_NF.format(D.L.length) + ' lignes') + '</button>' : '');
+  }
+
+  // ── Partie 2 : face à la moyenne
+  function uniMoyHtml(m, c) {
+    var lab = m.moyLab || moyTxt('Moyenne Intégral');
+    if (m.moy != null) {
+      var e = m.ecart, mot = !e ? '' : e.cls === 'eq' ? 'autant que' : uniPct(Math.abs(e.p)) + ' de ' + (e.p > 0 ? 'plus que' : 'moins que');
+      return paDuel(m, c.sujetCourt, m.val, lab, m.moy, PA_ACC) + (e ? '<p class="uni-phr">' + esc(c.sujetCourt) + ' : <b class="' + e.cls + '">' + mot + '</b> la ' + esc(lab) + '.</p>' : '');
+    }
+    if (m.grp === 'client' && m.reseau) {
+      var mien = c.mien && c.mien[m.id] != null ? c.mien[m.id] : null;
+      return '<p class="uni-phr">Sur tout le réseau, ce chiffre <b>est</b> la ' + esc(lab.charAt(0).toLowerCase() + lab.slice(1)) + '.' + (mien != null ? '' : ' Choisissez un secteur en haut de l’écran pour le comparer.') + '</p>' +
+        (mien != null ? paDuel(m, 'Le mien (' + esc(c.mienNom) + ')', mien, lab, m.val, PA_ACC) : '');
+    }
+    if (m.id === 'act' && c.fm && c.fm.S && c.fm.M && c.fm.M.nSect != null) {
+      var cm = { kind: 'dec', unit: '' };
+      return paDuel(cm, 'Clients livrés, ' + c.sujetCourt.toLowerCase(), c.fm.S.n, moyTxt('Secteur moyen Intégral'), c.fm.M.nSect, PA_ACC);
+    }
+    var vers = { ca: 'caCl', mg: 'mgCl', mdl: null, act: null, panier: 'caCl' }[m.id];
+    var why = (m.grp === 'ventes') ? (V2.commFilter || paEquipe() ? 'Ce total dépend de la taille du secteur : il se compare par client.' : 'C’est le réseau entier : il n’a pas de moyenne à laquelle se comparer.') : 'Pas de moyenne pour ce chiffre.';
+    return '<p class="uni-phr uni-mut">' + why + (vers && PA_REG[vers] ? ' <button type="button" class="uni-lien" data-uni-va="' + vers + '">Voir « ' + esc(PA_REG[vers].nom) + ' » →</button>' : '') + '</p>';
+  }
+
+  // ── La fenêtre (ou le panneau) : même modèle pour toutes les lignes, trois parties dans cet ordre
+  function uniFiche(id, c) {
+    if (id === 'mol') return pmFeuille(c);
+    var m = PA_REG[id]; if (!m) return '';
+    var f = paFmt(m, m.val), d = m.delta;
+    var lg = '<div class="pa-leg"><span><i style="background:' + PA_ACC + '"></i>' + esc(c.pf.label) + '</span><span><i style="background:' + paMix(PA_ACC, .62) + '"></i>Autres mois</span>' +
+      (m.serRef ? '<span><i class="pt"></i>' + esc(m.moyLab || moyTxt('Moyenne Intégral')) + '</span>' : '') + '</div>';
+    var p1 = m.sansMois ? '<p class="uni-phr uni-mut">' + esc(m.def) + ' Pas de lecture mois par mois pour cette mesure.</p>' :
+      '<div class="pa-chart" data-m="' + m.id + '"><div class="pa-svg"></div><div class="pa-read" data-def="Touchez une barre pour lire son mois"></div></div>' + lg;
+    return '<p class="uni-k">' + esc(m.grp === 'client' ? 'Par client' : m.grp === 'produits' ? 'Produits' : m.grp === 'pharmacies' ? 'Pharmacies' : 'Les ventes') + '</p>' +
+      '<h2 class="pa-pn" id="pa-sh-t">' + esc(m.nom) + '</h2>' +
+      '<div class="uni-tete"><div class="pa-pbig"><span class="pa-n">' + f.n + '</span><span class="pa-u">' + esc(f.u) + '</span></div>' +
+      '<div class="uni-rep"><div><small>vs mois d’avant</small>' + uniPill(d) + '</div><div><small>vs moyenne</small>' + uniPill(m.ecart) + '</div></div></div>' +
+      '<div class="pa-pper">' + esc(c.pf.label) + ' · ' + esc(m.sub) + '</div>' +
+      '<section class="uni-part"><h3 class="uni-h"><span>1</span>Mois par mois</h3>' + p1 + '</section>' +
+      '<section class="uni-part"><h3 class="uni-h"><span>2</span>Face à la moyenne</h3>' + uniMoyHtml(m, c) + '</section>' +
+      '<section class="uni-part"><h3 class="uni-h"><span>3</span>Le détail derrière le chiffre</h3>' + uniDetailHtml(m, c) + '</section>';
+  }
+
+  // ── Une ligne, la même pour toutes les mesures : nom + ce qu'il compte, 12 mois, le chiffre, vs mois d'avant, vs moyenne
+  var UNI_GRP = [['ventes', 'Les ventes'], ['client', 'Par client'], ['produits', 'Produits'], ['pharmacies', 'Pharmacies']];
+  function uniLigne(m, c, sel) {
+    var f = paFmt(m, m.val), tag = 'button';
+    var sp = m.ser && m.ser.filter(function (v) { return v != null; }).length > 1 ? paSpark(m, 92, 28) : '';
+    return '<' + tag + ' type="button" class="uni-row' + (sel ? ' on' : '') + '" data-m="' + m.id + '"' + (sel ? ' aria-current="true"' : '') + '>' +
+      '<span class="uni-t"><b>' + esc(m.nom) + '</b><small>' + esc(m.sub) + '</small></span>' +
+      '<span class="uni-s">' + sp + '</span>' +
+      '<span class="uni-v"><span class="pa-n">' + f.n + '</span><span class="pa-u">' + esc(f.u) + '</span></span>' +
+      '<span class="uni-e">' + uniPill(m.delta, 'mois d’avant') + '</span>' +
+      '<span class="uni-e">' + uniPill(m.ecart, 'moyenne') + '</span>' +
+      '<span class="pa-chev">' + ICO('chev', 14) + '</span></' + tag + '>';
+  }
+  function uniLigneMol(c, sel) {
+    var R = pmCalc(c);
+    if (!R) return '<div class="uni-row" role="status"><span class="uni-t"><b>Molécules</b><small>Chargement du catalogue…</small></span></div>';
+    var e = R.moy ? paEcart(R.n, R.moy.mols) : null;
+    return '<button type="button" class="uni-row' + (sel ? ' on' : '') + '" data-m="mol"><span class="uni-t"><b>Molécules vendues</b><small>dont ' + pmFr(R.nCh) + ' chères (468 € et plus)</small></span><span class="uni-s"></span>' +
+      '<span class="uni-v"><span class="pa-n">' + pmFr(R.n) + '</span><span class="pa-u">molécules</span></span><span class="uni-e">' + uniPill(null, 'mois d’avant') + '</span><span class="uni-e">' + uniPill(e, 'moyenne') + '</span><span class="pa-chev">' + ICO('chev', 14) + '</span></button>';
+  }
+  function uniListe(c, selId) {
+    var g = {}; UNI_GRP.forEach(function (x) { g[x[0]] = []; });
+    c.mes.L.concat(c.plus).forEach(function (m) { (g[m.grp] || (g[m.grp] = [])).push(m); });
+    var tete = '<div class="uni-head" aria-hidden="true"><span>Mesure · ' + esc(cl1Lib(c.pf)) + '</span><span class="uni-s">' + (c.ks.length) + ' derniers mois</span><span class="uni-v">Chiffre</span><span class="uni-e">vs mois d’avant</span><span class="uni-e">vs moyenne</span><span></span></div>';
+    return UNI_GRP.map(function (x, gi) {
+      var rows = g[x[0]].map(function (m) { return uniLigne(m, c, m.id === selId); }).join('') + (x[0] === 'produits' ? uniLigneMol(c, selId === 'mol') : '');
+      if (!rows) return '';
+      return '<div class="uni-grp"><h3 class="pa-gh">' + x[1] + (x[0] === 'client' ? (c.mes.S ? moyTxt(' · face à la Moyenne Intégral') : moyTxt(' · c’est la Moyenne Intégral du réseau')) : '') + '</h3><div class="uni-list">' + (PA_VAR !== 'v3' || gi === 0 ? tete : tete) + rows + '</div></div>';
+    }).join('');
+  }
+  function uniStyles() {
+    if (document.getElementById('uni-css')) return;
+    var s = document.createElement('style'); s.id = 'uni-css';
+    s.textContent =
+      '.pa-uni .pa-spark path,.pa-uni .pa-spark circle{stroke:' + PA_ACC + '}.pa-uni .pa-spark circle{fill:' + PA_ACC + '}' +
+      '.uni-grp{margin-top:26px}.uni-list{border-radius:22px;background:#fff;border:1px solid var(--pa-line);box-shadow:0 1px 2px rgba(16,19,28,.05),0 10px 26px rgba(0,50,160,.06);overflow:hidden}' +
+      '.uni-row,.uni-head{display:grid;grid-template-columns:minmax(0,1fr) 104px 150px 132px 132px 16px;align-items:center;gap:6px 14px;width:100%;padding:12px 18px;border:0;border-top:1px solid var(--pa-line);background:#fff;text-align:left;color:var(--pa-ink);font:inherit}' +
+      '.uni-row{min-height:66px;cursor:pointer;transition:background .18s}.uni-row:hover{background:#F4F7FD}.uni-row.on{background:#EAF1FF;box-shadow:inset 3px 0 0 ' + PA_ACC + '}' +
+      '.uni-row:focus-visible{outline:3px solid rgba(0,80,230,.45);outline-offset:-3px}' +
+      '.uni-head{border-top:0;padding-top:10px;padding-bottom:10px;background:#F7F9FC;font-size:12.5px;font-weight:600;color:var(--pa-mut);min-height:0}.uni-head .uni-v,.uni-head .uni-e{text-align:right}' +
+      '.uni-t{display:flex;flex-direction:column;gap:2px;min-width:0}.uni-t b{font-size:16px;font-weight:700}.uni-t small{font-size:13.5px;color:var(--pa-mut);font-weight:500;line-height:1.25}' +
+      '.uni-s svg{display:block}.uni-v{text-align:right;white-space:nowrap}.uni-v .pa-n{font-size:22px}.uni-v .pa-u{font-size:14px}' +
+      '.uni-e{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px}.uni-pm{display:none;font-size:12px;color:var(--pa-mut);font-weight:600}.uni-pv{color:#A3AABA;font-weight:700;padding:4px 10px}' +
+      '.uni-k{margin:0 0 2px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:' + PA_ACC + '}' +
+      '.uni-tete{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin-top:4px}.uni-rep{display:flex;gap:18px}.uni-rep>div{display:flex;flex-direction:column;align-items:flex-start;gap:4px}.uni-rep small{font-size:12.5px;color:var(--pa-mut);font-weight:600}' +
+      '.uni-part{margin-top:22px;padding-top:18px;border-top:1px solid var(--pa-line)}.uni-h{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:17px;font-weight:700;color:var(--pa-ink)}' +
+      '.uni-h span{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#EAF1FF;color:' + PA_ACC + ';font-size:13px}' +
+      '.uni-phr{margin:10px 0 0;font-size:15.5px;line-height:1.45;color:var(--pa-ink)}.uni-phr b.up{color:var(--pa-up)}.uni-phr b.dn{color:var(--pa-dn)}.uni-mut{color:var(--pa-mut)}' +
+      '.uni-lien{border:0;background:none;padding:0;font:inherit;font-weight:700;color:' + PA_ACC + ';cursor:pointer}' +
+      '.uni-dt{margin:0 0 8px;font-size:15px;font-weight:700}.uni-dh{display:grid;grid-template-columns:minmax(0,1fr) 110px 96px;gap:10px;padding:0 0 6px 34px;font-size:12px;font-weight:600;color:var(--pa-mut);text-align:right}.uni-dh span:first-child{grid-column:2}' +
+      '.uni-dlist{list-style:none;margin:0;padding:0}.uni-dl{display:grid;grid-template-columns:24px minmax(0,1fr) 110px 96px;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--pa-line)}' +
+      '.uni-dr{font-size:13px;color:var(--pa-mut);font-weight:600;text-align:right}.uni-dn{min-width:0;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis}.uni-dn small{display:block;font-size:12.5px;color:var(--pa-mut);font-weight:500}' +
+      '.uni-db{display:block;height:4px;margin-top:5px;border-radius:4px;background:#EEF1F6}.uni-db i{display:block;height:100%;border-radius:4px;background:' + PA_ACC + '}' +
+      '.uni-dv{text-align:right;font-size:15px;white-space:nowrap}.uni-ds{text-align:right;font-size:13px;color:var(--pa-mut);font-weight:600;white-space:nowrap}.uni-ds.up{color:var(--pa-up)}.uni-ds.dn{color:var(--pa-dn)}' +
+      '.pa-uni .pa-chart{margin-top:4px}.pa-uni .pa-read{min-height:22px;margin:6px 0 0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;font-size:14px;color:var(--pa-mut)}.pa-uni .pa-read:empty::before{content:"Touchez une barre pour lire son mois"}' +
+      '.uni-plus{margin-top:30px}' +
+      // v2 « Le tableau » : lignes serrées, une seule carte, panneau latéral
+      '.pa-uni-v2 .uni-grp{margin-top:0}.pa-uni-v2 .uni-grp .pa-gh{margin:0;padding:14px 18px 6px;background:#fff;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--pa-mut)}' +
+      '.pa-uni-v2 .uni-tab{margin-top:22px;border-radius:22px;background:#fff;border:1px solid var(--pa-line);box-shadow:0 1px 2px rgba(16,19,28,.05),0 10px 26px rgba(0,50,160,.06);overflow:hidden}' +
+      '.pa-uni-v2 .uni-list{border:0;border-radius:0;box-shadow:none}.pa-uni-v2 .uni-grp+.uni-grp{border-top:6px solid #F2F4F8}' +
+      '.pa-uni-v2 .uni-row{min-height:50px;padding:8px 18px}.pa-uni-v2 .uni-t small{display:none}.pa-uni-v2 .uni-v .pa-n{font-size:18px}.pa-uni-v2 .uni-head{display:none}.pa-uni-v2 .uni-grp:first-child .uni-head{display:grid}' +
+      '@media(min-width:900px){#pa-hote.pa-uni-v2 .pa-sheet{align-items:stretch;justify-content:flex-end}#pa-hote.pa-uni-v2 .pa-card{max-width:560px;max-height:none;height:100%;border-radius:0;animation-name:uni-side}}' +
+      '@keyframes uni-side{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}' +
+      // v3 « Liste + panneau fixe » : la liste à gauche, la fiche de la ligne choisie à droite, toujours visible
+      '.uni-duo{display:block}.uni-pan{display:none}' +
+      '@media(min-width:1100px){.pa-uni-v3 .uni-duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:22px;align-items:start}' +
+      '.pa-uni-v3 .uni-row,.pa-uni-v3 .uni-head{grid-template-columns:minmax(0,1fr) 128px 92px 92px 12px;padding:10px 14px}.pa-uni-v3 .uni-s{display:none}.pa-uni-v3 .uni-t small{display:none}.pa-uni-v3 .uni-v .pa-n{font-size:19px}' +
+      '.pa-uni-v3 .uni-pan{display:block;position:sticky;top:14px;margin-top:26px;max-height:calc(100vh - 28px);overflow:auto;border-radius:22px;background:#fff;border:1px solid var(--pa-line);box-shadow:0 1px 2px rgba(16,19,28,.05),0 14px 34px rgba(0,50,160,.09);padding:24px 24px 28px}}' +
+      '@media(max-width:700px){.uni-row{grid-template-columns:minmax(0,1fr) auto 14px;grid-template-areas:"t v c" "a b c";gap:6px 10px;padding:12px 14px}.uni-head{display:none!important}.uni-t{grid-area:t}.uni-v{grid-area:v}.uni-s{display:none}' +
+      '.uni-row .uni-e:nth-of-type(4){grid-area:a;align-items:flex-start;flex-direction:row;gap:6px}.uni-row .uni-e:nth-of-type(5){grid-area:b;flex-direction:row-reverse;gap:6px}.uni-pm{display:inline;align-self:center}.uni-row .pa-chev{grid-area:c}.uni-v .pa-n{font-size:20px}' +
+      '.uni-dl{grid-template-columns:20px minmax(0,1fr) auto}.uni-ds{grid-column:2/4;text-align:left;margin-top:-4px}.uni-dh{display:none}.uni-rep{gap:12px}}';
+    document.head.appendChild(s);
+  }
+
   // ── Construction de l’écran
   function paBuild(c) {
     PA_REG = {};
@@ -2010,6 +2252,15 @@
     var nomC = V2.commFilter ? String(V2.commFilter) : '', moi = nomC && V2.user && V2.user.commercial && String(V2.user.commercial) === nomC;
     c.sujetCourt = !nomC ? (paEquipe() ? 'Équipe ' + esc(paEquipe()) : 'Réseau') : moi ? 'Votre secteur' : esc(nomC.split(' ')[0]);
     c.ks = c.mes.ks;
+    if (PA_VAR) {
+      c.plus = uniMesuresPlus(c); c.plus.forEach(function (m) { PA_REG[m.id] = m; });
+      c.mes.L.concat(c.plus).forEach(function (m) {
+        m.col = PA_ACC; m.txt = 'var(--pa-ink)';
+        if (m.grp === 'client' && !m.delta && c.pf.au === c.pf.du && c.pf.prevComplet !== false) { var j = c.ks.indexOf(c.pf.du - 1); if (j >= 0 && m.ser[j] > 0) m.delta = paEcart(m.val, m.ser[j]); }
+      });
+      if (PA_REG.act && c.fm && c.fm.S && c.fm.M && c.fm.M.nSect != null) PA_REG.act.ecartNote = paEcart(c.fm.S.n, c.fm.M.nSect);
+      uniStyles();
+    }
     if (!PA_REG[PA_SEL]) PA_SEL = 'ca';
     var pf = c.pf, seg = function (mode, lbl) { return '<button type="button" class="pa-segb' + (PERIOD === mode ? ' on' : '') + '" data-p="' + mode + '" aria-pressed="' + (PERIOD === mode) + '">' + lbl + '</button>'; };
     var menu = '';
@@ -2039,7 +2290,13 @@
     var hero = '<section class="pa-hero pa-rise" style="--i:1"><div class="pa-hl">' + esc(ca.nom) + ' · ' + esc(pf.label) + '</div><div class="pa-hbig"><span class="pa-n">' + f0.n + '</span><span class="pa-u">' + esc(f0.u) + '</span></div>' +
       '<div class="pa-hr">' + (ca.delta ? paPill(ca.delta, paQue(paAvant(pf))) : '') + (PA_REG.caCl ? moyTxt('<span class="pa-hm">Moyenne Intégral : <b>') + paTxt(PA_REG.caCl, PA_REG.caCl.moy != null ? PA_REG.caCl.moy : PA_REG.caCl.val) + '</b> par client et par mois</span>' : '') + '</div>' +
       (PFM === 'liste' && t ? '<p class="pa-note cl1-note" role="note">' + esc(t) + '</p>' : '') + '</section>';   // 11/11/2026 — Façon 1 : le mois incomplet dit à côté du chiffre qu'il touche
-    if (PFM === 'resume') {
+    if (PA_VAR) {
+      var lst = uniListe(c, PA_VAR === 'v3' ? PA_SEL : null);
+      corps = (t ? '<p class="pa-note" role="note">' + esc(t) + '</p>' : '') +
+        (PA_VAR === 'v2' ? '<div class="uni-tab" id="pa-liste">' + lst + '</div>' :
+         PA_VAR === 'v3' ? '<div class="uni-duo"><div id="pa-liste">' + lst + '</div><section class="uni-pan pa-uni" id="pa-panneau" aria-live="polite">' + uniFiche(PA_SEL, c) + '</section></div>' :
+         '<div id="pa-liste">' + lst + '</div>');
+    } else if (PFM === 'resume') {
       var faits = paFaits(c).map(function (x, i) {
         return '<li class="pa-fait pa-rise" style="--i:' + (i + 3) + '"><p>' + x.t + '</p>' + x.bars + '</li>';
       }).join('');
@@ -2062,7 +2319,7 @@
     }
     var feuille = '<div class="pa-sheet" id="pa-sheet" hidden><div class="pa-scrim" data-close="1"></div><div class="pa-card" role="dialog" aria-modal="true" aria-labelledby="pa-sh-t"><button type="button" class="pa-x" data-close="1" aria-label="Fermer">' + '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><div id="pa-sh-b"></div></div></div>';
     return {
-      html: '<div class="pa-root pa-' + PFM + '">' + tete + corps + feuille + '</div>',
+      html: '<div class="pa-root pa-' + PFM + (PA_VAR ? ' pa-uni pa-uni-' + PA_VAR : '') + '">' + tete + corps + feuille + '</div>',
       lier: function (root) {
         var haut = root.querySelector('.pa-root'); if (!haut) return; // page sans DOM réel (tests) : rien à brancher
         Array.prototype.forEach.call(haut.querySelectorAll('.pa-segb'), function (b) {
@@ -2076,7 +2333,7 @@
         // animation « both »), et un position:fixed placé dedans se cale sur la PAGE au lieu de l'écran. Mesuré sous WebKit :
         // à 390 px, page descendue de 426 px, la carte s'ouvrait à 750 px du haut d'un écran de 844 (même parade que v2-comptoir.js).
         var vieil = document.getElementById('pa-hote'); if (vieil && vieil.parentNode) vieil.parentNode.removeChild(vieil);
-        var hote = document.createElement('div'); hote.id = 'pa-hote'; hote.className = 'pa-root pa-' + PFM; hote.style.padding = '0'; hote._haut = haut;
+        var hote = document.createElement('div'); hote.id = 'pa-hote'; hote.className = 'pa-root pa-' + PFM + (PA_VAR ? ' pa-uni pa-uni-' + PA_VAR : ''); hote.style.padding = '0'; hote._haut = haut;
         var sheet = haut.querySelector('#pa-sheet'), retour = null;
         hote.appendChild(sheet); document.body.appendChild(hote);
         if (!paHoteVeille) {
@@ -2091,14 +2348,33 @@
         var dessine = function () { Array.prototype.forEach.call(haut.querySelectorAll('.pa-chart'), function (h) { h._ctx = c; paChart(h); }); Array.prototype.forEach.call(hote.querySelectorAll('.pa-chart'), function (h) { h._ctx = c; paChart(h); }); };
         var ouvre = function (id, depuis) {
           retour = depuis; sheet.hidden = false; sheet.classList.add('on');
-          sheet.querySelector('#pa-sh-b').innerHTML = id === 'mol' ? pmFeuille(c) : paPanneau(PA_REG[id], c, true);
+          sheet.querySelector('#pa-sh-b').innerHTML = PA_VAR ? uniFiche(id, c) : id === 'mol' ? pmFeuille(c) : paPanneau(PA_REG[id], c, true);
           document.documentElement.classList.add('pa-noscroll'); dessine();
           var x = sheet.querySelector('.pa-x'); if (x) x.focus();
         };
         var ferme = function () { sheet.hidden = true; sheet.classList.remove('on'); document.documentElement.classList.remove('pa-noscroll'); if (retour && retour.focus) retour.focus(); };
         Array.prototype.forEach.call(sheet.querySelectorAll('[data-close]'), function (x) { x.onclick = ferme; });
         sheet.addEventListener('keydown', function (e) { if (e.key === 'Escape') ferme(); });
-        if (PFM === 'mesure') {
+        var uniVa = function (e) {
+          var b = e.target && e.target.closest ? e.target.closest('[data-uni-tout],[data-uni-va]') : null; if (!b) return;
+          var cible = b.closest('#pa-sh-b') || b.closest('#pa-panneau'); if (!cible) return;
+          var id = b.getAttribute('data-uni-tout');
+          if (id) UNI.tout[id] = !UNI.tout[id]; else { id = b.getAttribute('data-uni-va'); if (cible.id === 'pa-panneau') { PA_SEL = id; haut.querySelector('#pa-liste').innerHTML = uniListe(c, PA_SEL); lieUni(); } }
+          cible.innerHTML = uniFiche(id, c); dessine(); if (cible.id === 'pa-sh-b') cible.parentNode.scrollTop = 0;
+        };
+        var lieUni = function () {
+          Array.prototype.forEach.call(haut.querySelectorAll('.uni-row[data-m]'), function (r) {
+            r.onclick = function () {
+              if (PA_VAR === 'v3' && window.matchMedia('(min-width:1100px)').matches) {
+                PA_SEL = r.dataset.m; var p = haut.querySelector('#pa-panneau'); p.innerHTML = uniFiche(PA_SEL, c); p.scrollTop = 0;
+                Array.prototype.forEach.call(haut.querySelectorAll('.uni-row'), function (x) { x.classList.toggle('on', x === r); });
+                dessine(); var top = p.getBoundingClientRect().top; if (top < 0 || top > window.innerHeight * .6) p.scrollIntoView({ block: 'start' });
+              } else ouvre(r.dataset.m, r);
+            };
+          });
+        };
+        if (PA_VAR) { lieUni(); haut.addEventListener('click', uniVa); hote.addEventListener('click', uniVa); }
+        else if (PFM === 'mesure') {
           var maj = function () {
             PA_REG[PA_SEL] && (haut.querySelector('#pa-panneau').innerHTML = paPanneau(PA_REG[PA_SEL], c, true));
             haut.querySelector('#pa-liste').innerHTML = paGroupes(c, false, PA_SEL); lieLignes(); dessine();
@@ -2948,7 +3224,8 @@
         decl = Object.keys(meilleur).map(function (id) {
           var m = meilleur[id], em = m.avant / 3, lm = m.recent / 3;
           return { id: id, em: em, lm: lm, drop: lm - em, pct: (lm - em) / em * 100 };
-        }).sort(function (a, b) { return a.drop - b.drop; }).slice(0, 10);
+        }).sort(function (a, b) { return a.drop - b.drop; });
+        var declTout = decl; decl = decl.slice(0, 10);
       }
       if (!declOk) {
         mdlCard = '<div class="v2-card">' +
@@ -3152,10 +3429,19 @@
         try {
           AP = paBuild({ cur: cur, reseauCur: reseauCur, pf: pf, sales: sales, idx: idx, anc: anc, opso: opso, comms: comms, myComm: myComm, voitTous: voitTous, voitAussi: voitAussi, perPick: perPick,
             caCur: caCur, mdlCur: mdlCur, mdlPct: mdlPct, nbActive: nbActive, activeRatio: activeRatio, panier: panier,
-            totalCarte: (typeof totalCarte === 'number' ? totalCarte : null), margePct: (typeof margePct === 'number' ? margePct : 0), commsPerim: (typeof commsPerim !== 'undefined' ? commsPerim : null) });
+            totalCarte: (typeof totalCarte === 'number' ? totalCarte : null), margePct: (typeof margePct === 'number' ? margePct : 0), commsPerim: (typeof commsPerim !== 'undefined' ? commsPerim : null),
+            decl: decl, declOk: declOk, declN: (typeof declTout !== 'undefined' && declTout ? declTout.length : 0), declTout: (typeof declTout !== 'undefined' ? declTout : null) });
         } catch (e) { AP = null; if (window.console) console.warn('pilotage-apple', e); }
       }
-      if (AP) {
+      if (AP && PA_VAR) {
+        // 02/12/2026 — Pilotage uniforme : Répartition, Mes produits et Mes pharmacies sont devenus des lignes ; restent ici les trois outils à part
+        var autres = marcheLink +
+          (!opso && V2.offVentes ? disc('Offilog', 'chiffre d’affaires du mois, prime, pharmacies à relancer', V2.offVentes.bloc({ commFilter: V2.commFilter || '', restreint: !!(myComm && !voitTous), mes: mesComms }), false) : '') +
+          (marcheFr ? disc('Le marché France', 'ce que le pays achète de plus, et de moins', '<div data-reveal>' + marcheFr + '</div>', false) : '') +
+          (ameliCard ? disc('Le gisement', 'ce que la France achète et pas mes officines', '<div data-reveal>' + ameliCard + '</div>', false) : '');
+        root.innerHTML = top + '<div class="v2-wrap pa-wrap">' + AP.html + '<h2 class="pa-gh uni-plus">Autres outils</h2>' + autres + '</div>';
+        AP.lier(root);
+      } else if (AP) {
         root.innerHTML = top + '<div class="v2-wrap pa-wrap">' + AP.html +
           '<button type="button" class="ps-det-btn pa-detbtn" aria-expanded="' + (PS_OUVERT ? 'true' : 'false') + '" aria-controls="ps-det"><span><b>Voir tout le détail</b><small>Répartitions, classements, produits, marché France, pharmacies à relancer</small></span>' + ICO('chev', 16) + '</button>' +
           '<div class="ps-det" id="ps-det"' + (PS_OUVERT ? '' : ' hidden') + '>' + (PS.blocVide || '') + detailInner + '</div></div>';   // 12/11/2026 — plus d'en-tête ni de bloc « Moyenne Intégral par client » ici
