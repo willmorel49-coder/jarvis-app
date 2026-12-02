@@ -1611,6 +1611,16 @@ function ouvrirDocOuverture(chemin) {
       if (typeof showToast === 'function') showToast('Document indisponible pour le moment', 'error');
     });
 }
+// Le ZIP du mail : téléchargé tel quel (pas d'onglet), sous son vrai nom.
+function telechargerZipOuverture(chemin, nom) {
+  sb.storage.from('donnees-protegees').createSignedUrl(OUV_DOSSIER + chemin, 3600, { download: nom })
+    .then(r => {
+      const url = r && r.data && r.data.signedUrl;
+      if (!url) throw new Error('adresse refusée');
+      window.location.href = url;
+    })
+    .catch(() => { if (typeof showToast === 'function') showToast('Dossier indisponible pour le moment', 'error'); });
+}
 function _ouvBtn(d) {
   const e = _neutXss;
   return `<button type="button" class="docs-ip-btn" data-ouv="${e(d.fichier)}"><span class="docs-ip-fmt">PDF</span><span>${e(d.titre)}</span></button>`;
@@ -1624,13 +1634,14 @@ function carteOuvertures(idx) {
       <div class="ouv-corps">
         <p class="ouv-info">${e(p.raison)} · CIP ${e(p.cip)} · signataire ${e(p.signataire)}<br>${e(p.tournee)}${p.cle ? ' · clé de l\'officine à récupérer' : ''}</p>
         ${(p.notes || []).map(n => `<p class="ouv-note">${e(n)}</p>`).join('')}
+        ${p.zip ? `<button type="button" class="docs-ip-btn ouv-zip" data-ouv-zip="${e(p.zip.fichier)}" data-nom="${e(p.zip.nom)}"><span class="docs-ip-fmt">ZIP</span><span>Télécharger le dossier à envoyer par mail · ${e(String(p.zip.n))} fichiers, ${e(String(Math.round(p.zip.ko / 102.4) / 10).replace('.', ','))} Mo</span></button>` : ''}
         <div class="ouv-docs">${(p.docs || []).map(_ouvBtn).join('')}</div>
       </div>
     </details>`).join('');
   return `<section class="docs-ip ouv" id="ouv-carte" aria-labelledby="ouv-titre">
     <h2 id="ouv-titre" class="docs-ip-titre">Ouvertures de compte Intégral Pharma</h2>
     <p class="docs-ip-sub">${(idx.pharmacies || []).length} pharmacies · dossiers prêts à signer · vérifié le ${e(idx.maj)}. ${e(idx.source)}.</p>
-    <p class="ouv-reste">À compléter par la pharmacie à la signature : capital, horaires, grossistes actuels, génériques, délai.</p>
+    <p class="ouv-reste">À compléter par la pharmacie à la signature : capital, grossistes actuels, génériques, délai.${idx.zip_contenu ? ' Le dossier à envoyer contient : ' + e(idx.zip_contenu) + '.' : ''}</p>
     ${ph}
     <div class="ouv-docs ouv-communs">${(idx.communs || []).map(_ouvBtn).join('')}</div>
   </section>`;
@@ -1641,6 +1652,7 @@ function afficherOuvertures() {
     if (!c || !_ouvIndex) return;
     c.innerHTML = carteOuvertures(_ouvIndex);
     c.querySelectorAll('[data-ouv]').forEach(b => b.addEventListener('click', () => ouvrirDocOuverture(b.getAttribute('data-ouv'))));
+    c.querySelectorAll('[data-ouv-zip]').forEach(b => b.addEventListener('click', () => telechargerZipOuverture(b.getAttribute('data-ouv-zip'), b.getAttribute('data-nom'))));
   };
   if (_ouvIndex) { poser(); return; }
   sb.storage.from('donnees-protegees').createSignedUrl(OUV_DOSSIER + 'index.json', 600)
