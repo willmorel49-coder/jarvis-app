@@ -2164,8 +2164,8 @@
       '<section class="uni-part"><h3 class="uni-h"><span>2</span>Face à la moyenne</h3>' + uniMoyHtml(m, c) + '</section>' +
       '<section class="uni-part"><h3 class="uni-h"><span>3</span>Le détail derrière le chiffre</h3>' + uniDetailHtml(m, c) +
         // 02/12/2026 (Will, choix cliqué) : la carte « Notre marge » revient ici, par tranche de prix puis par commercial.
-        // Sans data-reveal : injectée au clic, elle ne passerait jamais par l'observateur et resterait transparente.
-        (id === 'mg' && c.margeCard ? '<div class="uni-mc">' + c.margeCard.replace(/ data-reveal/g, '') + '</div>' : '') + '</section>';
+        // Sans data-reveal et barres à leur largeur finale : injectée au clic, elle ne passe jamais par l'observateur (sinon transparente, barres vides).
+        (id === 'mg' && c.margeCard ? '<div class="uni-mc">' + c.margeCard.replace(/ data-reveal/g, '').replace(/data-w="([\d.]+)" style="width:0;/g, 'data-w="$1" style="width:$1%;') + '</div>' : '') + '</section>';
   }
 
   // ── Une ligne, la même pour toutes les mesures : nom + ce qu'il compte, 12 mois, le chiffre, vs mois d'avant, vs moyenne
@@ -2225,7 +2225,7 @@
       '.uni-db{display:block;height:4px;margin-top:5px;border-radius:4px;background:#EEF1F6}.uni-db i{display:block;height:100%;border-radius:4px;background:' + PA_ACC + '}' +
       '.uni-dv{text-align:right;font-size:15px;white-space:nowrap}.uni-ds{text-align:right;font-size:13px;color:var(--pa-mut);font-weight:600;white-space:nowrap}.uni-ds.up{color:var(--pa-up)}.uni-ds.dn{color:var(--pa-dn)}' +
       '.pa-uni .pa-chart{margin-top:4px}.pa-uni .pa-read{min-height:22px;margin:6px 0 0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;font-size:14px;color:var(--pa-mut)}.pa-uni .pa-read:empty::before{content:"Touchez une barre pour lire son mois"}' +
-      '.uni-plus{margin-top:30px}.uni-mc{margin-top:22px}.uni-mc .v2-card{margin:0;padding:0;border:0;background:none;box-shadow:none}' +
+      '.uni-plus{margin-top:30px}.uni-mc{margin-top:22px}.uni-mc .v2-card{margin:0;padding:0;border:0;background:none;box-shadow:none}.uni-mc .v2-card-head{padding-left:0;padding-right:0}.uni-mc .pilo-marge-body{grid-template-columns:1fr;gap:18px;padding:4px 0 0}' +
       // v2 « Le tableau » : lignes serrées, une seule carte, panneau latéral
       '.pa-uni-v2 .uni-grp{margin-top:0}.pa-uni-v2 .uni-grp .pa-gh{margin:0;padding:14px 18px 6px;background:#fff;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--pa-mut)}' +
       '.pa-uni-v2 .uni-tab{margin-top:22px;border-radius:22px;background:#fff;border:1px solid var(--pa-line);box-shadow:0 1px 2px rgba(16,19,28,.05),0 10px 26px rgba(0,50,160,.06);overflow:hidden}' +
