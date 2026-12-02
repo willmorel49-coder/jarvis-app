@@ -1585,6 +1585,75 @@ function ouvrirDocIP(cle) {
       indispo();
     });
 }
+// ── OUVERTURES DE COMPTE (page Admin, 02/12/2026) ───────────────────────────
+// Un dossier prêt par pharmacie : fiche d'ouverture, contrat OPS rempli, fiches PharmaML
+// de SON logiciel (+ Smart Rx en secours). Tout vit dans le seau fermé, sous essentiels/ :
+// le serveur ne le donne qu'aux comptes autorisés (jarvis_acces_essentiels). Ce fichier
+// public ne contient ni nom de pharmacie, ni SIRET, ni chiffre : il lit le sommaire.
+const OUV_DOSSIER = 'essentiels/ouvertures-2026-12/';
+let _ouvIndex = null;
+function ouvrirDocOuverture(chemin) {
+  const onglet = window.open('', '_blank'); // AVANT l'appel réseau, sinon Safari bloque
+  if (onglet && onglet.document && onglet.document.body) {
+    const att = onglet.document.createElement('p');
+    att.textContent = 'Ouverture du document…';
+    att.setAttribute('style', 'margin:0;font:15px system-ui;color:#414E63;text-align:center;padding-top:40vh');
+    onglet.document.body.appendChild(att);
+  }
+  sb.storage.from('donnees-protegees').createSignedUrl(OUV_DOSSIER + chemin, 3600)
+    .then(r => {
+      const url = r && r.data && r.data.signedUrl;
+      if (!url) throw new Error('adresse refusée');
+      if (onglet) onglet.location.replace(url); else window.location.href = url;
+    })
+    .catch(() => {
+      if (onglet) onglet.close();
+      if (typeof showToast === 'function') showToast('Document indisponible pour le moment', 'error');
+    });
+}
+function _ouvBtn(d) {
+  const e = _neutXss;
+  return `<button type="button" class="docs-ip-btn" data-ouv="${e(d.fichier)}"><span class="docs-ip-fmt">PDF</span><span>${e(d.titre)}</span></button>`;
+}
+function carteOuvertures(idx) {
+  const e = _neutXss;
+  const ph = (idx.pharmacies || []).map(p => `
+    <details class="ouv-ph">
+      <summary><span class="ouv-nom">${e(p.enseigne)}</span><span class="ouv-ville">${e(p.ville)}</span>
+        <span class="ouv-tag">${e(p.lgo)}</span>${(p.notes || []).length ? '<span class="ouv-tag ouv-alerte">À vérifier</span>' : ''}</summary>
+      <div class="ouv-corps">
+        <p class="ouv-info">${e(p.raison)} · CIP ${e(p.cip)} · signataire ${e(p.signataire)}<br>${e(p.tournee)}${p.cle ? ' · clé de l\'officine à récupérer' : ''}</p>
+        ${(p.notes || []).map(n => `<p class="ouv-note">${e(n)}</p>`).join('')}
+        <div class="ouv-docs">${(p.docs || []).map(_ouvBtn).join('')}</div>
+      </div>
+    </details>`).join('');
+  return `<section class="docs-ip ouv" id="ouv-carte" aria-labelledby="ouv-titre">
+    <h2 id="ouv-titre" class="docs-ip-titre">Ouvertures de compte Intégral Pharma</h2>
+    <p class="docs-ip-sub">${(idx.pharmacies || []).length} pharmacies · dossiers prêts à signer · vérifié le ${e(idx.maj)}. ${e(idx.source)}.</p>
+    <p class="ouv-reste">À compléter par la pharmacie à la signature : capital, horaires, grossistes actuels, génériques, délai.</p>
+    ${ph}
+    <div class="ouv-docs ouv-communs">${(idx.communs || []).map(_ouvBtn).join('')}</div>
+  </section>`;
+}
+function afficherOuvertures() {
+  const poser = () => {
+    const c = document.getElementById('ouv-admin');
+    if (!c || !_ouvIndex) return;
+    c.innerHTML = carteOuvertures(_ouvIndex);
+    c.querySelectorAll('[data-ouv]').forEach(b => b.addEventListener('click', () => ouvrirDocOuverture(b.getAttribute('data-ouv'))));
+  };
+  if (_ouvIndex) { poser(); return; }
+  sb.storage.from('donnees-protegees').createSignedUrl(OUV_DOSSIER + 'index.json', 600)
+    .then(r => {
+      const url = r && r.data && r.data.signedUrl;
+      if (!url) throw new Error('refusé');
+      return fetch(url, { cache: 'no-store' });
+    })
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(j => { _ouvIndex = j; poser(); })
+    .catch(() => {}); // compte non autorisé ou réseau : la carte n'apparaît pas
+}
+
 function carteDocsIP() {
   const bt = (cle, fmt) => `<button type="button" class="docs-ip-btn" onclick="ouvrirDocIP('${cle}')"><span class="docs-ip-fmt">${fmt}</span><span>${DOCS_IP[cle].titre}</span></button>`;
   return `<section class="docs-ip" id="docs-ip" aria-labelledby="docs-ip-titre">
@@ -5716,6 +5785,8 @@ function renderAdmin() {
         </div>
       </div>
 
+      <div id="ouv-admin"></div>
+
       <!-- Stats row -->
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px">
         <div class="stat-box">
@@ -6053,6 +6124,7 @@ function renderAdmin() {
       });
     }, 50);
   }
+  afficherOuvertures();
 }
 
 function showEditPharmacyModal(pharmacyId) {
