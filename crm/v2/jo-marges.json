@@ -1,8 +1,35 @@
 {
- "generated_at": "2026-11-30T19:28:03.574547+00:00",
+ "generated_at": "2026-12-02T02:57:21.061049+00:00",
  "source": "Journal officiel · open data DILA",
- "count": 8,
+ "count": 10,
  "items": [
+  {
+   "id": "JORFTEXT000055175366",
+   "titre": "Décision du 24 novembre 2026 modifiant le montant des tarifs forfaitaires de responsabilité pour des groupes génériques",
+   "url": "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055175366",
+   "jo": "2026-12-02",
+   "signe_le": "2026-11-24",
+   "motifs": [
+    "arrêté prix & marges (le texte de 1987 qui fixe la marge grossiste)",
+    "modification de l'arrêté fondateur de 1987"
+   ],
+   "resume": null,
+   "date_effet": "2027-01-20",
+   "a_venir": true
+  },
+  {
+   "id": "JORFTEXT000055168470",
+   "titre": "Décision du 29 octobre 2026 fixant le tarif de responsabilité et le prix limite de vente aux établissements d'une spécialité pharmaceutique",
+   "url": "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055168470",
+   "jo": "2026-12-01",
+   "signe_le": "2026-10-29",
+   "motifs": [
+    "prix des spécialités (L.162-16-6)"
+   ],
+   "resume": null,
+   "date_effet": null,
+   "a_venir": false
+  },
   {
    "id": "JORFTEXT000055144458",
    "titre": "Décision du 24 novembre 2026 relative à l'abrogation de tarifs forfaitaires de responsabilité pour des groupes génériques",
