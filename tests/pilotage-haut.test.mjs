@@ -51,7 +51,8 @@ function rendre(ventes) {
 
 test('la vraie page : le bandeau commun (.aube-tete), titre « Pilotage » marqueur de la CI, période et secteur dedans', () => {
   const html = rendre(VENTES);
-  assert.match(html, /<div class="v2-wrap pa-wrap"><div class="pa-root pa-liste">/, 'la vraie page (marqueur positif), pas la page vide');
+  assert.match(html, /<div class="v2-wrap pa-wrap"><div class="pa-root pa-liste pa-uni pa-uni-v3">/,   // 02/12/2026 : écran uniforme, version 3 (choix de Will)
+  'la vraie page (marqueur positif), pas la page vide');
   const m = /<header class="pa-top aube-tete">([\s\S]*?)<\/header>/.exec(html);
   assert.ok(m, 'l\'en-tête est le bandeau commun de l\'aube (.aube-tete, scène posée par v2-aube.js)');
   const tete = m[1];

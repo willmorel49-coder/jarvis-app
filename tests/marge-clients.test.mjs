@@ -208,6 +208,7 @@ function pilotage(fichier, ventes) {
   annee();
   const rendre = (commercial, user) => {
     V2.commFilter = commercial || ''; V2.user = user || { commercial: '', voitTous: true }; V2._piloScopedInit = false;
+    V2.piloChoisir('mg');   // 02/12/2026 : la carte vit dans la partie 3 de la ligne « Notre marge » (écran uniforme, choix de Will)
     const root = { innerHTML: '', querySelectorAll: () => [], querySelector: () => null };
     V2.pages.pilotage.render(root); return root.innerHTML;
   };
@@ -279,10 +280,12 @@ test('Pilotage : aucun mois couvert (ou fichier absent) → l’ancienne carte, 
   }
 });
 
-test('Pilotage : « Notre marge » et « Marge pharm. » restent deux libellés distincts dans le Top 10', () => {
+// 02/12/2026 — écran uniforme (version 3) : le Top 10 a laissé la place à deux lignes distinctes, chacune avec son détail par officine.
+test('Pilotage : « Notre marge » et « Marge pharmacien » restent deux lignes distinctes, jamais « Marge nette »', () => {
   const { rendre } = pilotage(FICHIER(), VENTES());
-  const t = texte(rendre(''));
-  assert.ok(t.includes('Marge pharm.') && t.includes('Notre marge'), 'les deux libellés existent');
+  const h = rendre(''), t = texte(h);
+  assert.ok(/data-m="mg"[^>]*><span class="uni-t"><b>Notre marge<\/b>/.test(h), 'la ligne « Notre marge »');
+  assert.ok(/data-m="mdl"[^>]*><span class="uni-t"><b>Marge pharmacien générée<\/b>/.test(h), 'la ligne « Marge pharmacien », à part');
   assert.ok(!/Marge nette\s*[0-9]/.test(t), 'jamais « Marge nette » pour notre marge');
 });
 

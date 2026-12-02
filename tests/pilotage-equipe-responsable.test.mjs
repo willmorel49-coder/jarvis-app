@@ -69,6 +69,7 @@ function equipeDe(commercial, voitTous) {
 const AURELIE = () => ({ commercial: 'Aurélie (CPR)', voitAussi: EQUIPE.slice(), voitTous: false, equipe: 'CPR' });
 function rendre(commFilter, user) {
   V2.commFilter = commFilter; V2.user = user; V2._piloScopedInit = false;
+  V2.piloChoisir('mg');   // 02/12/2026 : le classement par commercial vit dans la partie 3 de la ligne « Notre marge » (écran uniforme, choix de Will)
   const root = { innerHTML: '', querySelectorAll: () => [], querySelector: () => null };
   V2.pages.pilotage.render(root);
   return root.innerHTML;
@@ -119,7 +120,8 @@ test('Aurélie : choisir un commercial de l’équipe reste sur lui', () => {
   const h = rendre('Bruno', AURELIE());
   assert.equal(V2.commFilter, 'Bruno');
   assert.ok(h.includes('<option value="Bruno" selected>Bruno</option>'));
-  assert.ok(texte(h).includes(esp(V2.fmtEur(234))));
+  // 02/12/2026 — écran uniforme : la ligne « Chiffre d’affaires » porte son CA, arrondi à l’euro comme toutes les lignes
+  assert.ok(/data-m="ca"[^>]*>(?:(?!<\/button>)[\s\S])*class="pa-n">234<\/span><span class="pa-u">€</.test(h), 'CA de Bruno = 234 €');
 });
 
 test('non-régression : un commercial avec un collègue ouvert garde « Mon secteur »', () => {

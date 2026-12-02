@@ -70,10 +70,11 @@ function rendre() {
 // 12/11/2026 — le grand chiffre se lit là où il est affiché (carte du haut, « pa-hbig »), plus dans « Voir tout le détail » (redite retirée).
 // Même valeur testée ; espaces insécables et fines normalisés des deux côtés.
 const sp = (t) => String(t).replace(/\s/g, ' ');
-const heros = (h) => { const m = h.match(/pa-hbig"><span class="pa-n">([^<]*)<\/span><span class="pa-u">([^<]*)</); return m ? sp(m[1] + ' ' + m[2]) : undefined; };
+// 02/12/2026 — écran uniforme (version 3) : le grand chiffre est celui de la fiche fixe (ligne « Chiffre d’affaires », ouverte par défaut).
+const heros = (h) => { const m = h.match(/pa-pbig"><span class="pa-n">([^<]*)<\/span><span class="pa-u">([^<]*)</); return m ? sp(m[1] + ' ' + m[2]) : undefined; };
 const bloc = (h, debut, fin) => { const i = h.indexOf(debut); return i < 0 ? '' : h.slice(i, fin ? h.indexOf(fin, i + debut.length) : undefined); };
 const mk = (m) => 2026 * 12 + (m - 1);
-const carte = (h) => bloc(h, 'Pharmacies en baisse', 'data-reveal');
+const carte = (h) => bloc(h, '<b>Pharmacies en baisse</b>', '</div>');   // la ligne « Pharmacies en baisse » (ou sa ligne d'information)
 const SANS_COMPARAISON = 'Pas de comparaison possible : il faut au moins 6 mois de ventes';
 let carteDernierMois = '';
 
@@ -94,13 +95,10 @@ test('« Choisir » avril → mai : chiffres, mois par mois et graphe suivent ; 
   const r3 = rendre(); r3.sel('au').value = String(mk(5)); r3.sel('au').onchange();
   const h = rendre().html;
   assert.equal(heros(h), sp(V2.fmtEur(2000 + 4000 + 200 + 400 + 600 + 5)), 'CA avril + mai');
-  assert.ok(h.includes('Avr. → mai 2026'), 'libellé de période');
-  // Mois par mois : seulement avril et mai
-  const mpm = bloc(h, 'Mois par mois', 'pilo-disc');
-  assert.ok(mpm.includes('>avr.<') && mpm.includes('>mai<'), 'avril et mai présents');
-  assert.ok(!mpm.includes('>juin<') && !mpm.includes('>mars<'), 'mars et juin absents : ' + mpm.slice(0, 120));
-  // Graphe : avril et mai en couleur, pas juin
-  assert.equal((h.match(/pilo-cbar-in"/g) || []).length, 2, 'deux barres dans la période');
+  assert.ok(/Avril → mai 2026/.test(h), 'libellé de période (en toutes lettres dans l’écran uniforme) : ' + (h.match(/pa-pper">[^<]*/) || [''])[0]);
+  // 02/12/2026 — écran uniforme : l'ancien tableau « Mois par mois » et le graphe 13 mois ne sont plus dans la page ; le mois par mois
+  // est la partie 1 de la fiche, dessinée par le navigateur (vérifiée sous WebKit). Ici : la fiche dit bien la période choisie.
+  assert.ok(/pa-pper">Avril → mai 2026 · /.test(h), 'la fiche porte la période choisie');
   // Avant le 27/10, la carte comparait les deux moitiés de la période et
   // listait p3 (600 → 5). Règle unique : 4 mois de ventes ne suffisent pas,
   // et la carte est la même qu'en « Dernier mois ».

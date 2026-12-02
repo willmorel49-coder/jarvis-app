@@ -56,6 +56,7 @@ function rendre() {
   const sels = ['du', 'au'].map((b) => ({ dataset: { b }, value: '' }));
   const root = { innerHTML: '', querySelector: () => null,
     querySelectorAll: (s) => (s === '.pilo-segbtn' ? segs : s === '.pilo-persel' ? sels : []) };
+  V2.piloChoisir('decl');   // 02/12/2026 : écran uniforme (version 3) — la carte est devenue la ligne « Pharmacies en baisse » et sa fiche
   V2.pages.pilotage.render(root);
   return { html: root.innerHTML, seg: (p) => segs.find((b) => b.dataset.p === p), sel: (b) => sels.find((x) => x.dataset.b === b) };
 }
@@ -67,9 +68,12 @@ const bloc = (h, debut, fin) => { const i = h.indexOf(debut); return i < 0 ? '' 
 const mk = (m) => 2026 * 12 + (m - 1);
 
 
-const carte = (h) => bloc(h, 'Pharmacies en baisse', 'data-reveal');
-const noms = (h) => (carte(h).match(/v2-row-name">([^<]*)</g) || []).map((x) => x.replace(/.*">/, '').replace('<', ''));
-const montants = (h) => carte(h).match(/▼ [^<]*/g) || [];
+// 02/12/2026 — écran uniforme (version 3) : la fiche fixe à droite de la ligne « Pharmacies en baisse » (partie 3 = les officines,
+// de la plus forte baisse à la plus faible) ; sans comparaison possible, la ligne d'information qui le dit.
+const fiche = (h) => bloc(h, 'id="pa-panneau"', '<div class="pa-sheet"');
+const carte = (h) => { const f = fiche(h); return f.includes('id="pa-sh-t">Pharmacies en baisse') ? f : bloc(h, '<b>Pharmacies en baisse</b>', '</div>'); };
+const noms = (h) => (carte(h).match(/uni-dn">([^<]*)</g) || []).map((x) => x.replace(/.*">/, '').replace('<', ''));
+const montants = (h) => (carte(h).match(/uni-dv">([^<]*)</g) || []).map((x) => sp(x.replace(/.*">/, '').replace('<', '')));
 
 test('Pilotage : la carte « Pharmacies en baisse » suit la règle unique du moteur, commercial par commercial', () => {
   V2.commFilter = '';
@@ -78,8 +82,9 @@ test('Pilotage : la carte « Pharmacies en baisse » suit la règle unique du mo
   // (2 400 → 1 200, −400 €/mois). p2 est stable chez B : on garde l'écart de A.
   // p4 (fichier de C, trop court) n'apparaît pas.
   assert.deepEqual(noms(h), ['Deux', 'Trois']);
-  assert.deepEqual(montants(h), ['▼ ' + V2.fmtEur(500) + '/mois', '▼ ' + V2.fmtEur(400) + '/mois']);
-  assert.ok(carte(h).includes('3 derniers mois vs les 3 précédents'), 'libellé de la règle');
+  assert.deepEqual(montants(h), ['-500 €', '-400 €'], 'baisse par mois (arrondie à l’euro, comme à l’écran)');
+  assert.ok(/uni-dn">Deux<small>[^<]*1[  ]?000 € → 500 € par mois</.test(sp(carte(h))), 'avant → maintenant, par mois : ' + (carte(h).match(/uni-dn">Deux<small>[^<]*/) || [''])[0]);
+  assert.ok(carte(h).includes('3 derniers mois face aux 3 d’avant'), 'libellé de la règle');
   V2.commFilter = 'B'; h = rendre().html; assert.deepEqual(noms(h), ['Trois']);
   V2.commFilter = 'C'; h = rendre().html;
   assert.ok(carte(h).includes('Pas de comparaison possible : il faut au moins 6 mois de ventes'), 'C : fichier trop court');
@@ -89,13 +94,15 @@ test('Pilotage : la carte « Pharmacies en baisse » suit la règle unique du mo
 
 test('Pilotage : changer la période ne change pas la carte des baisses', () => {
   V2.commFilter = '';
-  const avant = carte(rendre().html);
+  const liste = (h) => bloc(carte(h), '<span>3</span>');   // la liste des officines (l'en-tête de la fiche redit la période, normal)
+  const avant = liste(rendre().html);
   rendre().seg('custom').onclick();
   const r = rendre(); r.sel('du').value = String(mk(2)); r.sel('du').onchange();
   const r2 = rendre(); r2.sel('au').value = String(mk(3)); r2.sel('au').onchange();
   const h = rendre().html;
   assert.ok(h.includes('pilo-persel'), 'la période libre est bien active');
-  assert.equal(carte(h), avant, 'février → mars : même carte qu\'en « Dernier mois »');
+  assert.ok(avant.length > 200, 'marqueur positif : la liste existe');
+  assert.equal(liste(h), avant, 'février → mars : même carte qu\'en « Dernier mois »');
   assert.deepEqual(noms(h), ['Deux', 'Trois']);
 });
 

@@ -116,22 +116,25 @@ test('(b) Pilotage : décembre 2026 + janvier 2027 → dernier mois = janvier 20
     V2.pages.pilotage.render(root);
     return { html: root.innerHTML, seg: (p) => segs.find((b) => b.dataset.p === p) };
   };
-  const texte = (h) => h.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
+  // 02/12/2026 — écran uniforme : chiffre et unité sont deux balises (« 2 600 » | « € ») ; on les recolle pour lire « 2 600 € »
+  const texte = (h) => h.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, '|').replace(/\|+/g, '|').replace(/\|€/g, ' €');
 
   // Dernier mois : janvier 2027 seul (2 500 + 100), libellé « 2027 », comparaison à décembre 2026 (1 400 → +85,7 %).
   const h = rendre().html;
   const t = texte(h);
   // 12/11/2026 — Façon 1 (lot A) : le grand chiffre se lit dans la carte du haut (« Chiffre d’affaires · Janvier 2027 »), plus dans « Voir tout le détail » (redite retirée).
-  assert.ok(t.includes('Chiffre d’affaires · Janvier 2027'), 'le libellé doit dire « Janvier 2027 »');
+  // 02/12/2026 — écran uniforme (version 3) : la fiche fixe de la ligne « Chiffre d’affaires » porte la période, la ligne son écart au mois d'avant.
+  assert.ok(t.includes('|Janvier 2027 · hors taxes|') && t.includes('|Mesure · janvier 2027|'), 'le libellé doit dire « Janvier 2027 »');
   assert.ok(t.includes(V2.fmtEur(2600)), 'le CA du dernier mois = janvier 2027 seul (2 600 €)');
-  assert.ok(!t.includes('Chiffre d’affaires · Janvier 2026'), 'janvier 2027 ne doit pas être pris pour janvier 2026');
+  assert.ok(!/janvier 2026/i.test(t), 'janvier 2027 ne doit pas être pris pour janvier 2026');
   // même écart (1 400 € → 2 600 € = +85,7 %), lu là où il est affiché : la carte du haut l'arrondit à l'entier (+86 %) et dit « qu’en décembre »
-  assert.ok(/\+86\s%/.test(t) && /qu’en\sdécembre/.test(t), 'janvier 2027 se compare à décembre 2026 (1 400 €) : +85,7 %, affiché +86 %');
+  assert.ok(/\|Chiffre d’affaires\|hors taxes\|2\s600 €\|▲\|\+86\s%\|mois d’avant\|/.test(t), 'janvier 2027 se compare à décembre 2026 (1 400 €) : +85,7 %, affiché +86 % « vs mois d’avant »');
 
   // Mode « Année » : l'année du dernier mois = 2027, et seulement janvier dedans.
   const r = rendre(); r.seg('year').onclick();
   const t2 = texte(rendre().html);
-  assert.ok(/Année 2027/.test(t2), 'le mode Année doit dire « Année 2027 »');
+  // 02/12/2026 — écran uniforme : la fiche nomme les mois réellement couverts (l'année 2027 ne contient que janvier)
+  assert.ok(t2.includes('|Janvier 2027 · hors taxes|') && !/2026 · hors taxes/.test(t2), 'le mode Année doit rester en 2027 (seul janvier y est)');
   assert.ok(t2.includes(V2.fmtEur(2600)), 'l\'année 2027 ne contient que janvier (2 600 €), pas décembre 2026');
 });
 

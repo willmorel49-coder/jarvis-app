@@ -1527,6 +1527,7 @@
   // ════════════════════════════════════════════════════════════════
   var PFM = 'liste';
   var PA_SEL = 'ca';          // mesure choisie (version « Une mesure à la fois »)
+  V2.piloChoisir = function (id) { PA_SEL = id; };   // 02/12/2026 : ouvre une ligne sans clic (tests, lien direct)
   var PA_REG = {};            // mesures de l’écran en cours, par identifiant
   var PA_MEMO = null;
   var PA_MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -2161,7 +2162,10 @@
       '<div class="pa-pper">' + esc(c.pf.label) + ' · ' + esc(m.sub) + '</div>' +
       '<section class="uni-part"><h3 class="uni-h"><span>1</span>Mois par mois</h3>' + p1 + '</section>' +
       '<section class="uni-part"><h3 class="uni-h"><span>2</span>Face à la moyenne</h3>' + uniMoyHtml(m, c) + '</section>' +
-      '<section class="uni-part"><h3 class="uni-h"><span>3</span>Le détail derrière le chiffre</h3>' + uniDetailHtml(m, c) + '</section>';
+      '<section class="uni-part"><h3 class="uni-h"><span>3</span>Le détail derrière le chiffre</h3>' + uniDetailHtml(m, c) +
+        // 02/12/2026 (Will, choix cliqué) : la carte « Notre marge » revient ici, par tranche de prix puis par commercial.
+        // Sans data-reveal : injectée au clic, elle ne passerait jamais par l'observateur et resterait transparente.
+        (id === 'mg' && c.margeCard ? '<div class="uni-mc">' + c.margeCard.replace(/ data-reveal/g, '') + '</div>' : '') + '</section>';
   }
 
   // ── Une ligne, la même pour toutes les mesures : nom + ce qu'il compte, 12 mois, le chiffre, vs mois d'avant, vs moyenne
@@ -2189,7 +2193,9 @@
     c.mes.L.concat(c.plus).forEach(function (m) { (g[m.grp] || (g[m.grp] = [])).push(m); });
     var tete = '<div class="uni-head" aria-hidden="true"><span>Mesure · ' + esc(cl1Lib(c.pf)) + '</span><span class="uni-s">' + (c.ks.length) + ' derniers mois</span><span class="uni-v">Chiffre</span><span class="uni-e">vs mois d’avant</span><span class="uni-e">vs moyenne</span><span></span></div>';
     return UNI_GRP.map(function (x, gi) {
-      var rows = g[x[0]].map(function (m) { return uniLigne(m, c, m.id === selId); }).join('') + (x[0] === 'produits' ? uniLigneMol(c, selId === 'mol') : '');
+      var rows = g[x[0]].map(function (m) { return uniLigne(m, c, m.id === selId); }).join('') + (x[0] === 'produits' ? uniLigneMol(c, selId === 'mol') : '') +
+        // 02/12/2026 : fichier trop court pour comparer → on le dit, comme l'ancienne carte (la ligne ne disparaît pas en silence)
+        (x[0] === 'pharmacies' && !c.declOk ? '<div class="uni-row" role="status"><span class="uni-t"><b>Pharmacies en baisse</b><small>Pas de comparaison possible : il faut au moins ' + c.declMin + ' mois de ventes dans le fichier.</small></span></div>' : '');
       if (!rows) return '';
       return '<div class="uni-grp"><h3 class="pa-gh">' + x[1] + (x[0] === 'client' ? (c.mes.S ? moyTxt(' · face à la Moyenne Intégral') : moyTxt(' · c’est la Moyenne Intégral du réseau')) : '') + '</h3><div class="uni-list">' + (PA_VAR !== 'v3' || gi === 0 ? tete : tete) + rows + '</div></div>';
     }).join('');
@@ -2219,7 +2225,7 @@
       '.uni-db{display:block;height:4px;margin-top:5px;border-radius:4px;background:#EEF1F6}.uni-db i{display:block;height:100%;border-radius:4px;background:' + PA_ACC + '}' +
       '.uni-dv{text-align:right;font-size:15px;white-space:nowrap}.uni-ds{text-align:right;font-size:13px;color:var(--pa-mut);font-weight:600;white-space:nowrap}.uni-ds.up{color:var(--pa-up)}.uni-ds.dn{color:var(--pa-dn)}' +
       '.pa-uni .pa-chart{margin-top:4px}.pa-uni .pa-read{min-height:22px;margin:6px 0 0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;font-size:14px;color:var(--pa-mut)}.pa-uni .pa-read:empty::before{content:"Touchez une barre pour lire son mois"}' +
-      '.uni-plus{margin-top:30px}' +
+      '.uni-plus{margin-top:30px}.uni-mc{margin-top:22px}.uni-mc .v2-card{margin:0;padding:0;border:0;background:none;box-shadow:none}' +
       // v2 « Le tableau » : lignes serrées, une seule carte, panneau latéral
       '.pa-uni-v2 .uni-grp{margin-top:0}.pa-uni-v2 .uni-grp .pa-gh{margin:0;padding:14px 18px 6px;background:#fff;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--pa-mut)}' +
       '.pa-uni-v2 .uni-tab{margin-top:22px;border-radius:22px;background:#fff;border:1px solid var(--pa-line);box-shadow:0 1px 2px rgba(16,19,28,.05),0 10px 26px rgba(0,50,160,.06);overflow:hidden}' +
@@ -3430,7 +3436,7 @@
           AP = paBuild({ cur: cur, reseauCur: reseauCur, pf: pf, sales: sales, idx: idx, anc: anc, opso: opso, comms: comms, myComm: myComm, voitTous: voitTous, voitAussi: voitAussi, perPick: perPick,
             caCur: caCur, mdlCur: mdlCur, mdlPct: mdlPct, nbActive: nbActive, activeRatio: activeRatio, panier: panier,
             totalCarte: (typeof totalCarte === 'number' ? totalCarte : null), margePct: (typeof margePct === 'number' ? margePct : 0), commsPerim: (typeof commsPerim !== 'undefined' ? commsPerim : null),
-            decl: decl, declOk: declOk, declN: (typeof declTout !== 'undefined' && declTout ? declTout.length : 0), declTout: (typeof declTout !== 'undefined' ? declTout : null) });
+            margeCard: margeCard, decl: decl, declOk: declOk, declMin: DCR ? DCR.REGLAGES.moisMin : 6, declN: (typeof declTout !== 'undefined' && declTout ? declTout.length : 0), declTout: (typeof declTout !== 'undefined' ? declTout : null) });
         } catch (e) { AP = null; if (window.console) console.warn('pilotage-apple', e); }
       }
       if (AP && PA_VAR) {

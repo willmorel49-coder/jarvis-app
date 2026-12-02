@@ -98,6 +98,7 @@ const texte = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 const carte = (h) => { const i = h.indexOf('pilo-marge"'); const j = h.indexOf('pilo-marge-body', i); const k = h.indexOf('<details', j); return h.slice(i, k); };   // jusqu'au premier bloc dépliable (le graphe 13 mois est entre les deux, sans effet)
 function rendre(commercial, user) {
   V2.commFilter = commercial || ''; V2.user = user || null; V2._piloScopedInit = false;
+  V2.piloChoisir('mg');   // 02/12/2026 : la carte vit dans la partie 3 de la ligne « Notre marge » (écran uniforme, choix de Will)
   const root = { innerHTML: '', querySelectorAll: () => [], querySelector: () => null };
   V2.pages.pilotage.render(root);
   return root.innerHTML;
