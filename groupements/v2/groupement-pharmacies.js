@@ -460,7 +460,8 @@
         (courbe ? '<section class="v2-card opx-curve">' +
             '<div class="opx-ro"><span class="opx-ro-m">' + MOIS_PLEIN[dernier.m - 1] + ' ' + dernier.y + '</span><b class="opx-ro-v mono">' + euros(serie[serie.length - 1]) + '</b><span class="opx-ro-d">' + deltaMois(serie, serie.length - 1) + '</span><span class="opx-ch-moy"><i aria-hidden="true"></i>moy. <b class="mono">' + euros(courbe.moy) + '</b>/mois</span></div>' +
             courbe.html + '</section>' :
-          '<div class="v2-card" style="padding:18px 20px 8px"><div class="v2-empty"><div class="v2-empty-t">Aucun achat enregistré</div><div class="v2-empty-d">Cette officine n\'a pas encore commandé chez Intégral Pharma.</div></div></div>') +
+          '<div class="v2-card" style="padding:18px 20px 8px"><div class="v2-empty"><div class="v2-empty-t">Aucun achat enregistré</div><div class="v2-empty-d">Cette officine n\'a pas encore commandé chez Intégral Pharma.</div></div></div>' +
+          (cliente ? '' : saitHtml())) +
         (top5.length ? '<section class="v2-card opx-pp"><div class="opx-sec-h in"><h2>Produits phares</h2></div>' +
           top5.map(function (x, i) {
             var b = Math.round(x.boites);
@@ -474,6 +475,94 @@
         '</section>' : '') +
       '</div>';
     ensureAmeli();
+    if (!cliente) remplirSait(root, p);
+  }
+
+  // ═══ Ce que JARVIS sait d'une officine NON cliente (02/12/2026, choix cliqué de Will) ═══
+  // La tournée qui la livrerait et le détour (même calcul que l'écran des tournées : V2.groupementTournees._calcul.calculer),
+  // l'adresse et le téléphone (fiche publique FINESS, OFFICINES_INFOS), le résumé de son étude de zone (étude enrichie, même
+  // lecture que la carte : index protégé, étude retenue ou officine fermée = rien affiché). AUCUN chiffre de vente.
+  // Chaque ligne a son état : « chargement », la donnée, ou « non disponible » ; jamais une ligne vide ni un chiffre deviné.
+  var CB_SAIT = (function () { try { var m = /\?v=[^&#]*/.exec(document.currentScript.src); return m ? m[0] : ''; } catch (e) { return ''; } })();
+  function saitLigne(k, lbl) {
+    return '<div class="opx-sait-r" data-sait-' + k + '><span class="opx-lbl">' + lbl + '</span><div class="opx-sait-v"><span class="opx-sait-att">Chargement…</span></div></div>';
+  }
+  function saitHtml() {
+    return '<section class="v2-card opx-sait" data-sait><div class="opx-sec-h in"><h2>Ce que JARVIS sait de cette officine</h2></div>' +
+      saitLigne('tournee', 'Livraison') + saitLigne('adresse', 'Adresse') + saitLigne('tel', 'Téléphone') + saitLigne('etude', 'Étude de zone') + '</section>';
+  }
+  function saitPose(root, k, html) {
+    var el = root.querySelector('[data-sait-' + k + '] .opx-sait-v'); if (el) el.innerHTML = html;
+  }
+  function saitNd(txt) { return '<span class="opx-sait-nd">' + esc(txt) + '</span>'; }
+  // Chaque réponse n'est posée que si la même fiche est encore à l'écran (l'utilisateur a pu en ouvrir une autre entre-temps).
+  var _saitJeton = 0;
+  function remplirSait(root, p) {
+    var jeton = ++_saitJeton, cip = normCip(p.code || p.id);
+    var vivant = function () { return jeton === _saitJeton && document.contains(root) && root.querySelector('[data-sait]'); };
+    var pose = function (k, html) { if (vivant()) saitPose(root, k, html); };
+    var lf = function (cles) { try { return Promise.resolve(V2.loadFiles ? V2.loadFiles(cles) : null); } catch (e) { return Promise.resolve(null); } };
+    var garde = function (fn) { return function () { try { fn.apply(null, arguments); } catch (e) { console.warn('[fiche] ligne non remplie', e); } }; };
+
+    // 1. Livraison
+    var GT = V2.groupementTournees, C = GT && GT._calcul;
+    if (!C || !C.calculer) pose('tournee', saitNd('Non disponible dans cette application'));
+    else {
+      var wml = function () { try { return window.WML_OFFICINES || WML_OFFICINES; } catch (e) { return null; } };   // const global : visible sans `window.`
+      var t = window.TOURNEES_ECRAN ? Promise.resolve() : lf(['tournees']);
+      var pf = new Promise(function (ok) { if (window.PHARMA_FR || !V2.ensurePharmaFr) ok(); else V2.ensurePharmaFr(ok); });
+      var w = wml() ? Promise.resolve() : lf(['wml']);
+      Promise.all([t, pf, w]).then(garde(function () {
+        var D = C.calculer(window.TOURNEES_ECRAN, window.PHARMA_FR, V2.pharmacies || [], wml());
+        var e = D && D.adh.filter(function (x) { return x.cip === cip; })[0];
+        pose('tournee', e ? '<span>' + C.prevision(e, D) + '</span>' : saitNd(D ? 'Pas de prévision pour cette officine' : 'Tournées non disponibles pour ce compte'));
+      }), function () { pose('tournee', saitNd('Tournées non disponibles pour ce compte')); });
+    }
+
+    // 2. Adresse et téléphone (fiche publique FINESS ; le téléphone du périmètre en repli)
+    var infos = function () { var O = window.OFFICINES_INFOS; return O && (O[cip] || O[String(p.code)]) || null; };
+    (window.OFFICINES_INFOS ? Promise.resolve() : lf(['officinesinfos'])).then(garde(function () {
+      var oi = infos(), adr = oi && oi[0], tel = (oi && oi[1]) || p.tel || '';
+      var lieu = [p.cp || '', beau(p.ville || '')].join(' ').trim();
+      pose('adresse', adr ? esc(adr) + (lieu ? ', ' + esc(lieu) : '') : saitNd('Adresse non trouvée dans la fiche publique'));
+      pose('tel', tel ? '<a href="tel:' + esc(String(tel).replace(/[^\d+]/g, '')) + '">' + esc(tel) + '</a>' : saitNd('Téléphone non trouvé'));
+    }), function () { pose('adresse', saitNd('Fiche publique non disponible')); pose('tel', p.tel ? esc(p.tel) : saitNd('Fiche publique non disponible')); });
+
+    // 3. Étude de zone : les phrases du résumé, réécrites par le module de l'étude comme à l'écran de l'étude
+    etudeResume(cip, function (r) {
+      if (!vivant()) return;
+      if (r && r.phrases && r.phrases.length) pose('etude', r.phrases.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join(''));
+      else pose('etude', saitNd(r && r.msg ? r.msg : 'Étude de zone non disponible pour cette officine'));
+    });
+  }
+  function scriptUneFois(src, test, cb) {
+    if (test()) { cb(true); return; }
+    var s = document.createElement('script'); s.src = src; s.onload = function () { cb(test()); }; s.onerror = function () { cb(false); }; document.head.appendChild(s);
+  }
+  function etudeResume(cip, cb) {
+    var fin = function (r) { try { cb(r); } catch (e) { /* fiche fermée */ } };
+    if (!V2.chargerScriptProtege || !V2.binaireProtege) { fin(null); return; }
+    var idx = function () { return window.ETUDES_ZONE_IDX || null; };
+    var suite = function () {
+      var finess = idx() && idx()[cip];
+      if (!/^[0-9][0-9AB][0-9]{7}$/.test(String(finess || ''))) { fin({ msg: 'Étude pas encore calculée pour cette officine' }); return; }
+      scriptUneFois('../../phirst/v2/phirst-etude-m1.js' + CB_SAIT, function () { return !!window.ETUDE_M1; }, function (ok) {
+        var M = window.ETUDE_M1;
+        if (!ok || !M) { fin(null); return; }
+        if (M.retenue && M.retenue(finess)) { fin({ msg: 'Étude en cours de vérification' }); return; }
+        if (M.fermee && M.fermee(finess)) { fin({ msg: 'Officine signalée fermée : pas d\'étude' }); return; }
+        V2.binaireProtege('etudes-enrichies/' + M.VERSION_DONNEES + '/' + finess + '.json.gz', function (buf) {
+          if (!buf) { fin(null); return; }
+          M.degonfler(buf).then(function (E) {
+            var tx = M.reecrire || function (s) { return s; };
+            var ph = (E && Array.isArray(E.resume) ? E.resume : []).map(function (s) { return String(tx(String(s == null ? '' : s)) || '').trim(); }).filter(Boolean);
+            fin({ phrases: ph });
+          }, function () { fin(null); });
+        });
+      });
+    };
+    if (idx()) { suite(); return; }
+    try { V2.chargerScriptProtege('etudes-zone-index.js', suite); } catch (e) { fin(null); }
   }
 
   V2.opsoPhSearch = function (val) {
