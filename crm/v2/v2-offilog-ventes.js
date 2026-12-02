@@ -318,7 +318,7 @@
 
   var O = {
     texteFiche: texteFiche, moisFiche: moisFiche, portee: portee, classement: classement, prime: prime, aRelancer: aRelancer,
-    bloc: bloc, lier: lier, eur: eur, periode: periode, moisCourt: moisCourt, estHors: estHors, borneEscale: borneEscale,
+    bloc: bloc, lier: lier, donnees: donnees, eur: eur, periode: periode, moisCourt: moisCourt, estHors: estHors, borneEscale: borneEscale,
     choisirMois: function (ym) { ETAT.mois = ym; },
     _reset: function () { ETAT.mois = null; _idx = null; _bor = null; }
   };

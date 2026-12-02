@@ -2064,12 +2064,53 @@
     var sgr = parMois(nbGrp), vgr = nbGrp(c.cur);
     if (vgr >= 2) L.push({ id: 'grp', grp: 'pharmacies', nom: 'Groupements servis', kind: 'int', unit: 'groupements', val: vgr, ser: sgr, delta: dAvant(sgr, vgr), sub: 'au moins une officine active', def: 'Groupements dont au moins une officine a acheté sur la période.' });
     // Pharmacies en baisse (même moteur que l'ancien bloc « à relancer » : 3 derniers mois face aux 3 d'avant)
+    // 02/12/2026 soir (Will : « pas 2 mises en forme différentes sur un onglet ») — l'ancien encart « Le gisement » devient une ligne
+    if (c.gis) L.push({ id: 'gis', grp: 'produits', nom: 'Couverture du marché', kind: 'pct', val: c.gis.cov, ser: [], sansMois: true,
+      sub: 'produits remboursables du marché commandés', def: c.gis.couvert + ' produits sur ' + c.gis.connus + ' du marché remboursable commandés au moins une fois sur la période.' });
     if (c.decl && c.declOk) L.push({ id: 'decl', grp: 'pharmacies', nom: 'Pharmacies en baisse', kind: 'int', unit: 'à relancer', val: c.declN, ser: [], sub: '3 derniers mois face aux 3 d’avant', def: 'Officines dont les achats des trois derniers mois sont nettement sous ceux des trois mois d’avant.', sansMois: true });
+    uniOffilog(c, parMois, dAvant).forEach(function (m) { L.push(m); });
+    return L;
+  }
+  // ── Offilog (ancien encart du bas) : ventes, prime, clients sans commande — trois lignes au même modèle, détail précalculé (m.det)
+  function uniOffilog(c, parMois, dAvant) {
+    var O = V2.offVentes, off = O && O.donnees ? O.donnees() : null, L = [];
+    if (c.opso || !off || !off.vm || !off.vm.length || !off.v) return L;
+    var of = window.WML_OFFICINES || [], ctx = c.offCtx || {};
+    var ym = function (k) { var y = Math.floor(k / 12), m = k % 12 + 1; return y + '-' + (m < 10 ? '0' : '') + m; };
+    var tot = function (y) { var t = 0; O.classement(off, of, ctx, y).forEach(function (g) { t += g.ca; }); return t; };
+    var ser = c.ks.map(function (k) { return off.vm.indexOf(ym(k)) >= 0 ? tot(ym(k)) : null; });
+    var mois = []; for (var k = c.pf.du; k <= c.pf.au; k++) if (off.vm.indexOf(ym(k)) >= 0) mois.push(ym(k));
+    var horsPer = !mois.length; if (horsPer) mois = [off.vm[off.vm.length - 1]];
+    var par = {}, t = 0;
+    mois.forEach(function (y) { O.classement(off, of, ctx, y).forEach(function (g) { g.lignes.forEach(function (l) {
+      var x = par[l.id] || (par[l.id] = { nom: l.nom, v: 0, s: l.va ? (O.estHors(l.va) ? 'hors JARVIS' : l.va) : 'sans commercial' }); x.v += l.ca; t += l.ca; }); }); });
+    var det = Object.keys(par).map(function (k) { return par[k]; }).filter(function (x) { return x.v > 0; }).sort(function (a, b) { return b.v - a.v; });
+    var lab = O.periode(mois);
+    L.push({ id: 'off', grp: 'offilog', nom: 'Ventes Offilog', kind: 'eur', val: t, ser: ser, delta: horsPer ? null : dAvant(ser, t),
+      sub: 'HT, avoirs déduits' + (horsPer ? ' · ' + lab + ' (dernier mois du fichier)' : ''), def: 'Chiffre d’affaires Offilog des officines du périmètre.',
+      det: { titre: 'Les officines, par chiffre d’affaires Offilog · ' + lab, col: 'Chiffre d’affaires', k: { kind: 'eur' }, L: det, part: 'commercial' } });
+    var dern = mois[mois.length - 1], pr = O.prime(off, of, ctx, dern);
+    if (pr.actif) {
+      L.push({ id: 'offpr', grp: 'offilog', nom: 'Prime Offilog', kind: 'eur', val: pr.total, ser: [], sansMois: true,
+        sub: O.periode([dern]) + ' · ' + pr.nbPaye + ' client' + (pr.nbPaye > 1 ? 's' : '') + ' à ' + O.eur(pr.seuil) + ' et plus', def: 'Prime du mois : ' + O.eur(pr.montant) + ' par officine à ' + O.eur(pr.seuil) + ' HT et plus.',
+        det: { titre: 'Les commerciaux, par prime · ' + O.periode([dern]), col: 'Prime', k: { kind: 'eur' }, part: 'clients', L: pr.groupes.filter(function (g) { return g.genre === 'jarvis'; }).map(function (g) { return { nom: g.va, v: g.prime, s: g.nb + ' client' + (g.nb > 1 ? 's' : '') }; }) } });
+    }
+    var R = O.aRelancer(off, of, ctx), rl = [];
+    R.groupes.forEach(function (g) { g.lignes.forEach(function (f) { rl.push({ nom: f.nom, sub: f.ville || '', v: 1, vt: g.comm || 'sans commercial', s: '' }); }); });
+    L.push({ id: 'offrel', grp: 'offilog', nom: 'Clientes Offilog sans achat', kind: 'int', unit: 'à relancer', val: R.total, ser: [], sansMois: true,
+      sub: 'notées clientes, aucune vente dans le fichier', def: 'Officines notées clientes Offilog sans aucune ligne de vente sur les mois du fichier.',
+      det: { titre: 'Les officines à relancer, par commercial', col: 'Officine', k: { kind: 'int' }, L: rl, part: 'commercial', sansBarre: true } });
     return L;
   }
 
   // ── Le détail derrière le chiffre : { col: intitulé de la colonne, L: [{ nom, v, txt, s }] } du plus gros au plus petit
   function uniDetail(m, c) {
+    if (m.det) return m.det;
+    if (m.id === 'gis' && c.gis) {
+      var GN = c.gis.noms || {};
+      return { titre: 'Ce qui manque à vos officines, en stock Intégral (ordre de grandeur par an, pas une prévision)', col: 'Potentiel par an', k: { kind: 'eur' }, part: 'déjà pris par',
+        L: c.gis.L.map(function (g) { return { nom: (GN[g.c] && GN[g.c].nom) || g.c, v: g.potentiel, sub: g.manquantes + ' officine' + (g.manquantes > 1 ? 's' : '') + ' sur ' + c.gis.nOff + ' ne le prennent pas', s: g.dejaPris ? g.dejaPris + ' officine' + (g.dejaPris > 1 ? 's' : '') : 'aucune' }; }) };
+    }
     var id = m.id, ph = uniPhById(), par = {}, tot = 0, L = [];
     var parOff = function (val) { c.cur.forEach(function (s) { var v = val(s); if (!v) return; par[s.pharmacyId] = (par[s.pharmacyId] || 0) + v; }); };
     var liste = function (unite) {
@@ -2117,8 +2158,8 @@
     var max = Math.abs(D.L[0].v) || 1, ouvert = !!UNI.tout[m.id], vis = ouvert ? D.L : D.L.slice(0, 10);
     var lignes = vis.map(function (x, i) {
       var w = Math.max(1.5, Math.abs(x.v) / max * 100).toFixed(1);
-      return '<li class="uni-dl"><span class="uni-dr">' + (i + 1) + '</span><span class="uni-dn">' + esc(x.nom) + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '<i class="uni-db"><i style="width:' + w + '%"></i></i></span>' +
-        '<b class="uni-dv">' + paTxt(D.k, x.v) + '</b><span class="uni-ds' + (x.cls ? ' ' + x.cls : '') + '">' + esc(x.s || '') + '</span></li>';
+      return '<li class="uni-dl"><span class="uni-dr">' + (i + 1) + '</span><span class="uni-dn">' + esc(x.nom) + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + (D.sansBarre ? '' : '<i class="uni-db"><i style="width:' + w + '%"></i></i>') + '</span>' +
+        '<b class="uni-dv">' + (x.vt != null ? esc(x.vt) : paTxt(D.k, x.v)) + '</b><span class="uni-ds' + (x.cls ? ' ' + x.cls : '') + '">' + esc(x.s || '') + '</span></li>';
     }).join('');
     return '<p class="uni-dt">' + esc(D.titre) + ' <span class="plm-cnt">' + PA_NF.format(D.L.length) + '</span></p>' +
       '<div class="uni-dh"><span>' + esc(D.col) + '</span><span>' + esc(D.part) + '</span></div><ol class="uni-dlist">' + lignes + '</ol>' +
@@ -2155,7 +2196,7 @@
       (m.serRef ? '<span><i class="pt"></i>' + esc(m.moyLab || moyTxt('Moyenne Intégral')) + '</span>' : '') + '</div>';
     var p1 = m.sansMois ? '<p class="uni-phr uni-mut">' + esc(m.def) + ' Pas de lecture mois par mois pour cette mesure.</p>' :
       '<div class="pa-chart" data-m="' + m.id + '"><div class="pa-svg"></div><div class="pa-read" data-def="Touchez une barre pour lire son mois"></div></div>' + lg;
-    return '<p class="uni-k">' + esc(m.grp === 'client' ? 'Par client' : m.grp === 'produits' ? 'Produits' : m.grp === 'pharmacies' ? 'Pharmacies' : 'Les ventes') + '</p>' +
+    return '<p class="uni-k">' + esc(m.grp === 'client' ? 'Par client' : m.grp === 'produits' ? 'Produits' : m.grp === 'pharmacies' ? 'Pharmacies' : m.grp === 'offilog' ? 'Offilog' : 'Les ventes') + '</p>' +
       '<h2 class="pa-pn" id="pa-sh-t">' + esc(m.nom) + '</h2>' +
       '<div class="uni-tete"><div class="pa-pbig"><span class="pa-n">' + f.n + '</span><span class="pa-u">' + esc(f.u) + '</span></div>' +
       '<div class="uni-rep"><div><small>vs mois d’avant</small>' + uniPill(d) + '</div><div><small>vs moyenne</small>' + uniPill(m.ecart) + '</div></div></div>' +
@@ -2169,7 +2210,7 @@
   }
 
   // ── Une ligne, la même pour toutes les mesures : nom + ce qu'il compte, 12 mois, le chiffre, vs mois d'avant, vs moyenne
-  var UNI_GRP = [['ventes', 'Les ventes'], ['client', 'Par client'], ['produits', 'Produits'], ['pharmacies', 'Pharmacies']];
+  var UNI_GRP = [['ventes', 'Les ventes'], ['client', 'Par client'], ['produits', 'Produits'], ['pharmacies', 'Pharmacies'], ['offilog', 'Offilog']];
   function uniLigne(m, c, sel) {
     var f = paFmt(m, m.val), tag = 'button';
     var sp = m.ser && m.ser.filter(function (v) { return v != null; }).length > 1 ? paSpark(m, 92, 28) : '';
@@ -3071,7 +3112,7 @@
       // tous les chiffres suivent le filtre). Sur « Année », c'est l'ancienne
       // lecture ; sur un seul mois, un produit acheté tous les trimestres peut
       // apparaître — l'écran écrit la période pour qu'on le lise ainsi.
-      var ameliCard = '';
+      var ameliCard = '', gisData = null;
       var AV = window.AMELI_AVG, PP = window.PPHT, SK = window.STOCK_IP;
       if (AV && AV.data && PP) {
         var B = window.BENCHMARK || [];
@@ -3126,6 +3167,7 @@
           vues.forEach(function (g) { potVues += g.potentiel; });
           var maxPot = vues.length ? vues[0].potentiel : 1;
           var covBar = Math.round(connus ? couvert / connus * 100 : 0);
+          gisData = { cov: covBar, couvert: couvert, connus: connus, nOff: nOffTotal, noms: noms2, L: gis.slice().sort(function (a, b) { return b.potentiel - a.potentiel; }) };
 
           var chips = '<div class="pilo-gis-chips">' +
             '<button type="button" class="pilo-gis-chip' + (GIS_TIER == null ? ' on' : '') + '" data-gt="">Toutes catégories</button>' +
@@ -3436,16 +3478,14 @@
           AP = paBuild({ cur: cur, reseauCur: reseauCur, pf: pf, sales: sales, idx: idx, anc: anc, opso: opso, comms: comms, myComm: myComm, voitTous: voitTous, voitAussi: voitAussi, perPick: perPick,
             caCur: caCur, mdlCur: mdlCur, mdlPct: mdlPct, nbActive: nbActive, activeRatio: activeRatio, panier: panier,
             totalCarte: (typeof totalCarte === 'number' ? totalCarte : null), margePct: (typeof margePct === 'number' ? margePct : 0), commsPerim: (typeof commsPerim !== 'undefined' ? commsPerim : null),
+            gis: gisData, offCtx: { commFilter: V2.commFilter || '', restreint: !!(myComm && !voitTous), mes: mesComms },
             margeCard: margeCard, decl: decl, declOk: declOk, declMin: DCR ? DCR.REGLAGES.moisMin : 6, declN: (typeof declTout !== 'undefined' && declTout ? declTout.length : 0), declTout: (typeof declTout !== 'undefined' ? declTout : null) });
         } catch (e) { AP = null; if (window.console) console.warn('pilotage-apple', e); }
       }
       if (AP && PA_VAR) {
-        // 02/12/2026 — Pilotage uniforme : Répartition, Mes produits et Mes pharmacies sont devenus des lignes ; restent ici les trois outils à part
-        var autres = marcheLink +
-          (!opso && V2.offVentes ? disc('Offilog', 'chiffre d’affaires du mois, prime, pharmacies à relancer', V2.offVentes.bloc({ commFilter: V2.commFilter || '', restreint: !!(myComm && !voitTous), mes: mesComms }), false) : '') +
-          (marcheFr ? disc('Le marché France', 'ce que le pays achète de plus, et de moins', '<div data-reveal>' + marcheFr + '</div>', false) : '') +
-          (ameliCard ? disc('Le gisement', 'ce que la France achète et pas mes officines', '<div data-reveal>' + ameliCard + '</div>', false) : '');
-        root.innerHTML = top + '<div class="v2-wrap pa-wrap">' + AP.html + '<h2 class="pa-gh uni-plus">Autres outils</h2>' + autres + '</div>';
+        // 02/12/2026 soir (Will : « pas 2 mises en forme différentes sur un onglet […] valable pour toute l'app ») : plus de section « Autres outils ».
+        // Offilog et le gisement sont devenus des lignes ; retirés de l'écran : le lien « Marché & opportunités » et l'encart « Le marché France » (aucun chiffre à nous).
+        root.innerHTML = top + '<div class="v2-wrap pa-wrap">' + AP.html + '</div>';
         AP.lier(root);
       } else if (AP) {
         root.innerHTML = top + '<div class="v2-wrap pa-wrap">' + AP.html +
