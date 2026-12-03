@@ -23,18 +23,21 @@ const feuille = (() => {
   return css.slice(css.indexOf('*/', i) + 2, j);
 })();
 
-test('fiche : chapitres dans l ordre du rendez-vous, l interne en dernier', () => {
+// 03/12/2026 (Will, maquette v5) : le chapitre 5 devient « Comparaison à nos clients », sans ligne de notre marge, et n'est plus caché (une seule vue).
+test('fiche : chapitres dans l ordre du rendez-vous, la comparaison à nos clients en dernier', () => {
   const m = js.match(/var FDR_CH = (\[\[.*?\]\]);/);
   assert.ok(m, 'FDR_CH introuvable');
   const titres = JSON.parse(m[1].replace(/'/g, '"')).map((c) => c[1]);
   assert.deepEqual(titres, ['Chiffres', 'Produits qui ne sont plus commandés',
-    'Par catégorie, mois par mois', 'Génériqueurs et biosimilaires', 'Côté Intégral']);
+    'Par catégorie, mois par mois', 'Génériqueurs et biosimilaires', 'Comparaison à nos clients']);
   const page = corps('fdrPage');
   const ordre = [1, 2, 3, 4, 5].map((n) => page.indexOf('fdrChapitre(' + n + ','));
   ordre.forEach((p, k) => assert.ok(p > 0 && (k === 0 || p > ordre[k - 1]), 'chapitre ' + (k + 1) + ' hors ordre'));
   assert.ok(!/fdrChapitre\(6,/.test(page), 'un 6e chapitre est revenu');
-  assert.match(page.slice(ordre[4]), /'vi-int fdr-int'/, 'le chapitre 5 doit être interne (vi-int)');
-  assert.match(page, /fdr-pil' \+ \(i === FDR_SOM\.length - 1 \? ' vi-int'/, 'la dernière pastille du sommaire doit être interne');
+  assert.doesNotMatch(page.slice(ordre[4]), /vi-int/, 'le chapitre 5 est montrable (plus de vi-int)');
+  assert.match(page.slice(ordre[4]), /fdrComparaison\(c\.pid, c\.A, c\.S, c\.marge, 'page'\)/, 'la comparaison sans ligne de notre marge');
+  assert.match(page, /class="fdr-pil" data-ch="/, 'les cinq pastilles du sommaire sont montrables (plus de vi-int)');
+  assert.match(js, /var FDR_SOM = \[[^\]]*'Nos clients'\]/, 'la dernière pastille : « Nos clients »');
   assert.ok(!/Produits à proposer|c\.proposer/.test(page), '« Produits à proposer » ne revient pas sur la fiche');
 });
 
@@ -57,10 +60,12 @@ test('fiche : la feuille fdr- ne met jamais d opacity (arrivée = glissement seu
   assert.match(feuille, /\.fdr-on \.fdr-rv\.fdr-arme\{transform:translateY\(16px\)\}/);
 });
 
-test('fiche : au téléphone les ronds internes sont hors du flux (la bascule ne décale pas la page)', () => {
+// 03/12/2026 (v5) : les ronds restants (E-mail, Rendez-vous, Produits) sont montrables : plus de vi-int ; la règle du téléphone reste.
+test('fiche : au téléphone les ronds sont hors du flux ; ils ne sont plus internes', () => {
   const tel = feuille.split('@media (max-width:640px){')[1] || '';
   const r = tel.match(/\.fdr-on \.fdr-ronds\{([^}]*)\}/);
   assert.ok(r, 'règle .fdr-ronds du téléphone introuvable');
   assert.match(r[1], /position:fixed/);
-  assert.match(corps('fdrActions'), /class="fdr-ronds vi-int"/, 'les ronds doivent rester internes');
+  assert.match(corps('fdrActions'), /class="fdr-ronds"/);
+  assert.doesNotMatch(corps('fdrActions'), /'Note'|'Comparer'/, 'Note et Comparer sont dans le tiroir');
 });

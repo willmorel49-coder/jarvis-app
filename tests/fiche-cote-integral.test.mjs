@@ -97,30 +97,29 @@ test('chapitre interne : alerte de baisse, puis notre marge, puis la comparaison
   assert.ok(!/c\.listing|[Rr]otations/.test(corps('fdrPage')), 'les rotations reviennent dans la page');
 });
 
-test('6 boutons visibles dans les deux vues ; Informations et Notes dans des <dialog>, « Infos du jour » sans fenêtre intermédiaire', () => {
-  const { ctx } = monde();
-  const h = ctx.fdrOutils({ pid: 'F1', voitVentes: true, kvHtml: '<div>CIP</div>', fe: { panneau: '' }, infos: '', notes: '<div class="v2-notes-box"></div>', briefOff: '<p>brief</p>' });
+// 03/12/2026 (Will, maquette v5) : une seule vue. Outils : Informations, « Actualités du jour » (ex-« Infos du jour »), Documents, Tâche, Catalogue.
+// Les notes ne sont plus dans la page (tiroir) ; la fenêtre Informations montre les coordonnées (kvPh), jamais la version interne ni « Modifier »
+// (décision du directeur, 03/12 : interne et « Modifier » dans le tiroir, fdrInfosInternes).
+test('v5 : outils de la fiche, Informations en version pharmacien, aucune note ni « Modifier » dans la page', () => {
+  const { ctx } = monde(); ctx.V2.pages = { documents: {} };
+  const h = ctx.fdrOutils({ pid: 'F1', voitVentes: true, kvHtml: '<i>INTERNE</i>', kvPh: '<i>COORD</i>', fe: { panneau: '' }, infos: '', notes: '<div class="v2-notes-box"></div>', briefOff: '<p>brief</p>' });
   const groupe = h.slice(0, h.indexOf('<dialog'));
   const noms = [...groupe.matchAll(/<button[^>]*>(?:<span[^>]*>)?([^<]+)/g)].map((m) => m[1]);
-  assert.deepEqual(noms, ['Informations', 'Notes et rendez-vous', 'Infos du jour', 'Choisir quoi lui transmettre', 'Ajouter une tâche', 'Catalogue pour son logiciel']);
-  // 26/11/2026 (audit « chaque clic ») : « Infos du jour » (annonces légales) est interne, caché en vue pharmacien ; les autres restent dans les deux vues
-  assert.deepEqual([...groupe.matchAll(/class="[^"]*\bvi-(int|ph)\b[^"]*"[^>]*>(?:<span[^>]*>)?([^<]+)/g)].map((m) => m[2]), ['Infos du jour']);
-  // vue pharmacien : la fenêtre Informations montre kvPh, jamais kvHtml (interne) ni le formulaire « Modifier »
-  const hp = ctx.fdrOutils({ pid: 'F1', voitVentes: true, kvHtml: '<i>INTERNE</i>', kvPh: '<i>COORD</i>', fe: { panneau: '' }, infos: '', notes: '', briefOff: '' });
-  assert.match(hp, /<div class="pha-kv fdr-kv vi-int"><i>INTERNE<\/i><\/div><div class="pha-kv fdr-kv vi-ph"><i>COORD<\/i><\/div>/);
-  assert.match(hp, /class="fdr-btn vi-int" id="fdr-modif"/); assert.match(hp, /class="fdr-edit vi-int" id="fdr-edit" hidden/);
-  // la bande du téléphone (au-dessus de la barre du pouce) ne double plus Noter, Envoyer, À faire
-  ctx.V2.notes = {};   // la barre a « Noter » dès que le module des notes est chargé
-  const tel = ctx.fdrOutilsBoutons({ pid: 'F1', voitVentes: true, notes: '<div></div>', briefOff: '<p>b</p>' }, true);
-  assert.deepEqual([...tel.matchAll(/<button[^>]*>(?:<span[^>]*>)?([^<]+)/g)].map((m) => m[1]), ['Informations', 'Infos du jour', 'Catalogue pour son logiciel']);
-  assert.deepEqual([...h.matchAll(/<dialog class="fdr-dlg" id="(fdr-d-[a-z]+)" aria-labelledby="\1-t">/g)].map((m) => m[1]), ['fdr-d-infos', 'fdr-d-notes']);
+  assert.deepEqual(noms, ['Informations', 'Actualités du jour', 'Documents', 'Tâche', 'Catalogue pour son logiciel']);
+  assert.deepEqual([...h.matchAll(/<dialog class="fdr-dlg" id="(fdr-d-[a-z]+)" aria-labelledby="\1-t">/g)].map((m) => m[1]), ['fdr-d-infos']);
+  assert.match(h, /<div class="pha-kv fdr-kv"><i>COORD<\/i><\/div>/, 'les coordonnées');
+  assert.ok(!/INTERNE|fdr-modif|fdr-edit|v2-notes-box|Notes et rendez-vous/.test(h), 'ni interne, ni « Modifier », ni notes');
   // 24/11/2026 (Will) : « un seul [clic] qui emmène direct aux infos » — le contenu du brief reste dans la page, caché, pour hydrate()
   assert.match(h, /<div class="fdr-bj" hidden><p>brief<\/p><\/div>/);
   assert.ok(!/fdr-d-brief|Brief du jour/.test(h), 'la fenêtre intermédiaire « Brief du jour » doit disparaître');
-  assert.match(h, /id="fdr-modif"[^>]*aria-controls="fdr-edit"/); assert.match(h, /id="fdr-edit" hidden/);
-  // sans notes ni brief (droits, prospect), leurs boutons ET leurs fenêtres disparaissent ensemble
+  // sans coordonnées : une phrase, pas un trou ; sans brief : ni bouton ni contenu
   const h2 = ctx.fdrOutils({ pid: 'F1', voitVentes: true, kvHtml: '', fe: { panneau: '' }, infos: '', notes: '', briefOff: '' });
-  assert.ok(!/Notes et rendez-vous|Infos du jour|fdr-d-notes|fdr-bj/.test(h2));
+  assert.match(h2, /Coordonnées non renseignées/);
+  assert.ok(!/Actualités du jour|fdr-bj/.test(h2));
+  // l'interne et « Modifier » sont dans le tiroir
+  const t = corps('fdrInfosInternes');
+  assert.match(t, /id="fdr-modif"[^>]*aria-controls="fdr-edit"/); assert.match(t, /id="fdr-edit" hidden/); assert.match(t, /c\.kvHtml/);
+  assert.match(corps('fdrTiroirPoser'), /fdrInfosInternes\(c\)/);
   assert.match(corps('fdrPage'), /fdrActions\([^)]*\) \+ fdrOutils\(c\)/, 'les boutons suivent les actions rondes, dans la carte d\'identité');
 });
 

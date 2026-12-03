@@ -257,10 +257,10 @@ test('clientes comptées : seulement celles que l\'utilisateur peut voir (agrég
   assert.equal(nu(K.ventesProduit(VENTES, ELI, [1, 2, 3], (id) => id === '0', false, null)).clientes, 2);
 });
 
-test('vue pharmacien : bascule mémorisable, sans stockage elle ne casse rien', () => {
-  assert.equal(C.vuePharma(), false);
-  C.vuePharma(true); assert.equal(C.vuePharma(), true);
-  C.vuePharma(false); assert.equal(C.vuePharma(), false);
+// 03/12/2026 (Will, maquette v5) : une seule vue, toujours montrable au pharmacien ; l'interne passe par le tiroir « Côté Intégral ».
+test('vue pharmacien : toujours active, un ancien appel avec false ne la coupe pas', () => {
+  assert.equal(C.vuePharma(), true);
+  C.vuePharma(false); assert.equal(C.vuePharma(), true);
 });
 
 test('le rendu provisoire ne contient jamais le sigle de la marge grossiste ni « remise »', () => {

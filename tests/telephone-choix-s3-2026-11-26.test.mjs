@@ -42,7 +42,7 @@ function page(lignes = [1, 2, 3, 4, 5], repliables = true) {
 // La fiche (fdrChapitre, fdrPage, fdrProspect, fdrPliCles, état et gestes), les fonctions voisines remplacées par des repères.
 function fiche({ tel = false, doc = page().doc, np = { n: 48, total: 1824, top: [] }, decro = null } = {}) {
   const b = (nom) => (...a) => '[' + nom + ':' + a.map((x) => (x && typeof x === 'object' ? 'obj' : String(x))).join(',') + ']';
-  const noms = ['fdrFleches', 'viBouton', 'fdrActions', 'fdrOutils', 'phaNavHtml', 'fdoCoord', 'fdrListings', 'rv2Bandes', 'fdrOutilsBoutons', 'rv2Barre', 'fdrOffilog', 'fdrCourbe', 'm5Replie', 'analyseParts', 'fdrCategories', 'fc3Sous', 'fdrInterne', 'fdrRond', 'fbIc'];
+  const noms = ['fdrFleches', 'viBouton', 'fdrActions', 'fdrOutils', 'phaNavHtml', 'fdoCoord', 'fdrListings', 'rv2Bandes', 'fdrOutilsBoutons', 'rv2Barre', 'fdrOffilog', 'fdrCourbe', 'm5Replie', 'analyseParts', 'fdrCategories', 'fc3Sous', 'fdrInterne', 'fdrRond', 'fbIc', 'fdrTiroirPoser', 'fdrComparaison'];
   const defile = [];
   const V2 = { fmtEur: (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' €', fmtNum: (n) => String(n), notes: {}, decrochageUI: decro };
   const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -59,22 +59,23 @@ const C = (x = {}) => ({ pid: 'F1', pidSafe: 'F1', pharma: { code: 1234567 }, no
 const sections = (h) => [...h.matchAll(/<section class="([^"]*)" id="fdr-c(\d)"[^>]*>([\s\S]*?)<\/section>/g)].map((m) => ({ cls: m[1], n: +m[2], h: m[3] }));
 const contenu = (s) => s.h.slice(s.h.indexOf('<div class="fdr-ch-c"')).replace(/^<div class="fdr-ch-c"[^>]*>/, '');
 
+// 03/12/2026 (Will, maquette v5) : le titre du chapitre 5 devient « Comparaison à nos clients » (notre marge est dans le tiroir)
 test('ordinateur : un chapitre s\'écrit comme avant, au caractère près', () => {
   const m = fiche({ tel: false });
   assert.equal(m.fdrChapitre(5, '<p>X</p>', 'Phrase', 'vi-int fdr-int'),
     '<section class="fdr-ch fdr-rv vi-int fdr-int" id="fdr-c5" aria-labelledby="fdr-h5"><header class="fdr-ch-h"><span class="fdr-num" aria-hidden="true">5</span>' +
-    '<div class="fdr-ch-t"><h2 id="fdr-h5">Côté Intégral</h2><p class="fdr-ch-s">Phrase</p></div></header><div class="fdr-ch-c"><p>X</p></div></section>');
+    '<div class="fdr-ch-t"><h2 id="fdr-h5">Comparaison à nos clients</h2><p class="fdr-ch-s">Phrase</p></div></header><div class="fdr-ch-c"><p>X</p></div></section>');
   const h = m.fdrPage(C());
   assert.ok(!/fdr-pli|fdr-plis|fdr-ouvert|V2\.fdrPli/.test(h), 'aucune ligne repliable à l\'ordinateur');
   assert.match(h, /^<div class="fdr fdr-d fdo-g"><aside class="fdo-side">/);
-  assert.deepEqual(sections(h).map((s) => s.cls), ['fdr-ch fdr-rv', 'fdr-ch fdr-rv', 'fdr-ch fdr-rv', 'fdr-ch fdr-rv', 'fdr-ch fdr-rv vi-int fdr-int']);
+  assert.deepEqual(sections(h).map((s) => s.cls), ['fdr-ch fdr-rv', 'fdr-ch fdr-rv', 'fdr-ch fdr-rv', 'fdr-ch fdr-rv', 'fdr-ch fdr-rv fdr-int']);
 });
 
 test('téléphone : cinq lignes repliées, dans l\'ordre, et le contenu de chaque chapitre inchangé derrière', () => {
   const ordi = sections(fiche({ tel: false }).fdrPage(C())), tel = sections(fiche({ tel: true }).fdrPage(C()));
   assert.deepEqual(tel.map((s) => s.n), [1, 2, 3, 4, 5]);
-  assert.deepEqual(tel.map((s) => s.cls), ['fdr-ch fdr-rv fdr-pli', 'fdr-ch fdr-rv fdr-pli', 'fdr-ch fdr-rv fdr-pli', 'fdr-ch fdr-rv fdr-pli', 'fdr-ch fdr-rv fdr-pli vi-int fdr-int'],
-    'repliées à l\'arrivée (pas de fdr-ouvert) ; le chapitre interne reste réservé à la vue Intégral');
+  assert.deepEqual(tel.map((s) => s.cls), ['fdr-ch fdr-rv fdr-pli', 'fdr-ch fdr-rv fdr-pli', 'fdr-ch fdr-rv fdr-pli', 'fdr-ch fdr-rv fdr-pli', 'fdr-ch fdr-rv fdr-pli fdr-int'],
+    'repliées à l\'arrivée (pas de fdr-ouvert) ; v5 (03/12/2026) : le chapitre 5, « Comparaison à nos clients », est montrable (plus de vi-int)');
   tel.forEach((s, i) => {
     assert.equal(contenu(s), contenu(ordi[i]), 'contenu du chapitre ' + s.n + ' identique à celui de l\'ordinateur');
     assert.match(s.h, new RegExp('<button type="button" class="fdr-pli-b" aria-expanded="false" aria-controls="fdr-cc' + s.n + '" aria-labelledby="fdr-h' + s.n + '[^"]*" onclick="V2\\.fdrPli\\(' + s.n + '\\)"></button></header><div class="fdr-ch-c" id="fdr-cc' + s.n + '">'));
@@ -86,8 +87,10 @@ test('téléphone : cinq lignes repliées, dans l\'ordre, et le contenu de chaqu
 test('téléphone : les titres sont ceux de la planche, la phrase du chapitre interne reste (lue une fois la ligne ouverte)', () => {
   const tel = sections(fiche({ tel: true }).fdrPage(C()));
   assert.deepEqual(tel.map((s) => (s.h.match(/<h2 id="fdr-h\d">([^<]*)<\/h2>/) || [])[1]),
-    ['Chiffres', 'Produits qui ne sont plus commandés', 'Par catégorie, mois par mois', 'Génériqueurs et biosimilaires', 'Côté Intégral']);
-  assert.match(tel[4].h, /<p class="fdr-ch-s">Ce que le pharmacien ne voit pas/);
+    ['Chiffres', 'Produits qui ne sont plus commandés', 'Par catégorie, mois par mois', 'Génériqueurs et biosimilaires', 'Comparaison à nos clients']);
+  // 03/12/2026 (Will, maquette v5) : chapitre 5 montrable, sa phrase le dit ; la comparaison s'écrit sans ligne de notre marge (mode 'page')
+  assert.match(tel[4].h, /<p class="fdr-ch-s">Cette officine face à la moyenne de nos clients\.<\/p>/);
+  assert.match(tel[4].h, /\[fdrComparaison:F1,[^\]]*,page\]/);
 });
 
 test('chiffres clés : 1 = le chiffre d\'affaires du dernier mois reçu, 2 = le total « Ne commande plus » ; 3, 4 et 5 sans chiffre', () => {

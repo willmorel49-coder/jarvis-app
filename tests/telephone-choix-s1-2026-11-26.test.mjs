@@ -39,11 +39,13 @@ function ecran(e = {}) {
   };
   const commSelect = new Function('V2', 'ofl', 'esc', CODE_MENU + '; return commSelect;')(V2, ofl, (s) => String(s));
   const phs = [{ p: { id: 'a' } }, { p: { id: 'b' } }, { p: { id: 'c' } }];
-  const f = new Function('V2', 'window', 'ofl', 'secteurTab', 'secteurBar', 'commBar', 'oflTel', 'oflNb', 'oflMot', 'phs', '_rap', 'ofDansSecteur', 'nomsOf', 'ICO', 'fbIc',
+  const f = new Function('V2', 'window', 'ofl', 'secteurTab', 'secteurBar', 'commBar', 'oflTel', 'oflNb', 'oflMot', 'phs', '_rap', 'ofDansSecteur', 'nomsOf', 'ICO', 'fbIc', 'oflVuePh',
     CODE_RANGEE + '; return { oflFiltres: oflFiltres, oflfHtml: oflfHtml, oflTournSelect: oflTournSelect, oflTriSelect: oflTriSelect };');
   const commBar = commSelect(true);
   const r = f(V2, { TOURNEES_ECRAN: TOURNEES }, ofl, e.onglet || 'clients', BASCULE, commBar, !!e.tel, 'nb' in e ? e.nb : 2446, e.mot || 'officine',
-    phs, { a: 1, b: 1 }, () => true, [], (n, s) => '<i data-ico="' + n + '-' + s + '"></i>', (n, s) => '<i data-fb="' + n + '-' + s + '"></i>');
+    phs, { a: 1, b: 1 }, () => true, [], (n, s) => '<i data-ico="' + n + '-' + s + '"></i>', (n, s) => '<i data-fb="' + n + '-' + s + '"></i>',
+    // 03/12/2026 (v5) : oflVuePh vrai = JARVIS (une seule vue, « À rappeler » dans le tiroir) ; faux = OPSO, qui garde la rangée d'avant (testée ci-dessous)
+    () => !!e.v5);
   return { ...r, commBar, ofl, V2 };
 }
 const BASC = BASCULE.replace('<span class="v2-past-l">Afficher :</span>', '').replace(/<span class="of-cnt">[^<]*<\/span>/g, '').replace(/v2-segs/g, 'ofl-segs').replace(/v2-seg\b/g, 'ofl-seg');
@@ -223,4 +225,15 @@ test('style : tout ce qui touche la feuille « Filtres » vit sous 640 px, sans 
   assert.match(regle('.oflf .ofl-btn'), /height:48px/);
   assert.match(regle('.oflf-voir'), /min-height:48px/);
   assert.match(regle('.oflf #v2-pharma-comm'), /background-image:none/, 'une seule flèche sur le menu Commercial');
+});
+
+// 03/12/2026 (Will, maquette v5) : chez JARVIS, « À rappeler » quitte la rangée et la feuille (tiroir « Côté Intégral ») ; le reste est inchangé.
+test('v5 : ni la rangée d\'ordinateur ni la feuille du téléphone ne portent « À rappeler »', () => {
+  const avant = ecran({ tel: false }), apres = ecran({ tel: false, v5: true });
+  const hA = avant.oflFiltres(), hB = apres.oflFiltres();
+  assert.match(hA, /À rappeler/, 'témoin : la rangée d\'OPSO le porte');
+  assert.doesNotMatch(hB, /À rappeler|ofl-rap0/);
+  assert.match(hB, /Créer un prospect/, 'marqueur positif : c\'est bien la rangée');
+  const t = ecran({ tel: true, v5: true });
+  assert.doesNotMatch(t.oflFiltres() + t.oflfHtml(), /À rappeler|ofl-rap0/);
 });

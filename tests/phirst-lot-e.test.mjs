@@ -118,13 +118,16 @@ describe('2. To do : Phirst sans les mails ni l’ouverture de compte d’Intég
     assert.doesNotMatch(pose, /Intégral/)
     assert.doesNotMatch(pose, /Les mails tout prêts/, 'le choix « Partir d’un mail existant » ne propose aucun mail d’Intégral')
   })
-  test('JARVIS (sans réglage) : les trois mails tout prêts, les quatre sortes, la signature Intégral Pharma — comme avant', async () => {
+  // 03/12/2026 (Will, v5) : chez JARVIS, « Demande de rendez-vous » passe par le bouton Rendez-vous de la fiche → trois sortes au lieu de quatre.
+  test('JARVIS (sans réglage) : les trois mails tout prêts, trois sortes (sans « Demande de rendez-vous »), la signature Intégral Pharma', async () => {
     const { html } = await ouvrir(null)
     assert.match(html, /Les mails tout prêts/)
     assert.match(html, /Ouverture de compte/)
     assert.match(html, /Intégral Pharma/)
-    assert.match(html, /aria-label="Type de tâche">/, 'aucun data-n chez JARVIS')
-    assert.match(html, /data-k="compte"/)
+    const kinds = (html.match(/aria-label="Type de tâche"[^>]*>([\s\S]*?)<\/div>/) || [])[0] || ''
+    assert.match(kinds, /aria-label="Type de tâche" data-n="3">/, 'marqueur positif : la rangée des sortes est lue')
+    for (const k of ['merci', 'compte', 'libre']) assert.match(kinds, new RegExp('data-k="' + k + '"'))
+    assert.doesNotMatch(kinds, /data-k="rdv"/)
     assert.doesNotMatch(html, /tb-bas--seul/)
   })
 })

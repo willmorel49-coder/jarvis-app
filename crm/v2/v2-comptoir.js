@@ -43,7 +43,7 @@
   var MOIS_C = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   var GRIS = '#6B7385';    // l'année précédente, en retrait (4,7:1 sur blanc)
 
-  var C = { q: '', fam: 'all', opp: true, stock: false, top: 200, tri: 'potentiel',
+  var C = { q: '', fam: 'all', opp: false, stock: false, top: 200, tri: 'rang',
             page: 1, cip: null, offTout: false, unite: 'q', panier: false,
             mol: false, dcTout: false, pend: null,
             porte: null, chg: 'jo' };   // 09/11/2026 : porte = null (l'accueil : le champ de recherche) | 'change' | 'tout' ('trouver' et 'proposer' ramènent à l'accueil) ; chg = onglet de « Ce qui change » ; 21/10/2026 : « Déjà commandé » (toute la molécule ? tout voir ?) et molécule à résoudre au prochain rendu
@@ -1152,11 +1152,10 @@
     return m ? MOIS_C[+m[2] - 1] + ' ' + m[1] + ' → ' + MOIS_C[+m[4] - 1] + ' ' + m[3] : null;
   }
 
-  // ── Vue pharmacien : le même calcul, un rendu qui masque ce qui est interne (mémorisé, avec repli sans stockage) ──
-  var CLE_VUE_PHARMA = 'jarvis.comptoir.vuePharma';
-  function lireVuePharma() { try { return !!(window.localStorage && window.localStorage.getItem(CLE_VUE_PHARMA) === '1'); } catch (x) { return false; } }
-  function ecrireVuePharma(b) { try { if (window.localStorage) window.localStorage.setItem(CLE_VUE_PHARMA, b ? '1' : '0'); } catch (x) { /* sans stockage : valable pour cette séance */ } }
-  C.vuePharma = lireVuePharma();
+  // ── Vue pharmacien : le même calcul, un rendu qui masque ce qui est interne ──
+  // 03/12/2026 — maquette v5 (« Go, on code », Will) : plus d'interrupteur. L'écran est TOUJOURS montrable (rendu « vue pharmacien ») ;
+  // notre marge, nos ventes, le potentiel, « À qui » et les opportunités sont dans le tiroir « Côté Intégral » (v2-tiroir.js, comptoirTiroir).
+  C.vuePharma = true; C.opp = false; if (C.tri === 'potentiel' || C.tri === 'ventes' || C.tri === 'hausse' || C.tri === 'baisse') C.tri = 'rang';
 
   // ═══════════════════════════════════════════════════════════════════
   // 06/11/2026 — MOLÉCULE : additionner tous les produits d'une molécule (princeps, génériques, dosages)
@@ -1648,11 +1647,11 @@
       if (on) { var a = on.getBoundingClientRect(), b = t.getBoundingClientRect(); if (a.right > b.right) t.scrollLeft += a.right - b.right; else if (a.left < b.left) t.scrollLeft -= b.left - a.left; }
     },
     fam: function (k) { C.fam = k; C.page = 1; rerender(); },
-    opp: function () { C.opp = !C.opp; C.page = 1; rerender(); },
+    opp: function () { C.opp = false; C.page = 1; rerender(); },   // 03/12/2026 — v5 : les opportunités sont dans le tiroir
     stock: function () { C.stock = !C.stock; C.page = 1; rerender(); },
     top: function (v) { C.top = parseInt(v, 10) || 200; C.page = 1; rerender(); },
     tri: function (v) {
-      C.tri = v || 'potentiel'; C.page = 1;
+      C.tri = v || 'rang'; C.page = 1;
       if (C.tri === 'hausse' || C.tri === 'baisse') chargerFrance();
       rerender();
     },
@@ -1944,7 +1943,7 @@
     return fr((AQ[l.cip] || []).length);
   }
   function badges(l) {
-    return (l.opp ? '<span class="cp-badge" title="Opportunité : dans le top ' + fr(C.top) + ' des ventes en France, et nos ventes sont sous notre part moyenne">Opportunité</span>' : '') +
+    return (l.opp && !C.vuePharma ? '<span class="cp-badge" title="Opportunité : dans le top ' + fr(C.top) + ' des ventes en France, et nos ventes sont sous notre part moyenne">Opportunité</span>' : '') +
       (l.rupt ? '<span class="cp-badge cp-badge-r">Rupture ANSM</span>' : '');
   }
   function ligneTable(l, d, AQ, TD) {
@@ -1955,12 +1954,8 @@
         '<span class="cp-meta">' + esc([l.labo, 'CIP ' + l.cip].filter(Boolean).join(' · ')) + '</span></span>' +
       '<span class="cp-num"><b>' + (l.prix > 0 ? eur2(l.prix) : '—') + '</b>' +
         (l.ab != null ? '<i title="Abandon de marge accordé par boîte">abandon de marge −' + eur2(l.ab) + '</i>' : '') + '</span>' +
-      '<span class="cp-num"><b>' + numK(l.an) + '</b><i>boîtes par an</i></span>' +
       '<span class="cp-num cp-rang">' + (l.rang ? 'n°' + fr(l.rang) : '—') + '</span>' +
-      partHtml(l, d.partMoy, TD) +
-      '<span class="cp-num">' + (l.opp ? '<b>' + eurPlein(l.pot) + '</b><i>par an</i>' : '<span class="cp-na">—</span>') + '</span>' +
       etabsCellules(l) +
-      '<span class="cp-aqui">' + aQuiNb(l, AQ) + '</span>' +
       pmListe(l, d) +
       '</div>';
   }
@@ -1971,11 +1966,8 @@
         '<span class="cp-meta">' + esc([l.labo, 'CIP ' + l.cip].filter(Boolean).join(' · ')) + '</span></span>' +
         '<span class="cp-num"><b>' + (l.prix > 0 ? eur2(l.prix) : '—') + '</b>' +
         (l.ab != null ? '<i>Abandon ' + eur2(l.ab) + '</i>' : '') + '</span></span>' +
-      '<span class="cp-card-v"><b>' + fr(l.an) + '</b> boîtes par an · rang en France <b>' + (l.rang ? 'n°' + fr(l.rang) : '—') + '</b></span>' +
-      '<span class="cp-card-p">' + partHtml(l, d.partMoy, TD) + '</span>' +
-      (l.opp ? '<span class="cp-pill">Potentiel <b>' + eurPlein(l.pot) + '</b> par an</span>' : '') +
-      '<span class="cp-card-b"><span class="cp-strip">' + etabsCellules(l) + '</span>' +
-        '<span class="cp-aqui">à qui : ' + aQuiNb(l, AQ) + '</span>' + boutonAdd(l.cip) + '</span>' +
+      '<span class="cp-card-v">rang en France <b>' + (l.rang ? 'n°' + fr(l.rang) : '—') + '</b></span>' +
+      '<span class="cp-card-b"><span class="cp-strip">' + etabsCellules(l) + '</span>' + boutonAdd(l.cip) + '</span>' +
       pmListe(l, d) +
       '</div>';
   }
@@ -1987,10 +1979,11 @@
     var TD = (C.tri === 'hausse' || C.tri === 'baisse') ? tendances() : null;
     var vis = L.slice(0, C.page * PAR_PAGE), rows = '', cards = '', i;
     for (i = 0; i < vis.length; i++) { rows += ligneTable(vis[i], d, AQ, TD); cards += carte(vis[i], d, AQ, TD); }
-    var head = '<div class="cp-head"><span class="c">Panier</span><span>Produit</span><span class="n" title="Prix net payé par la pharmacie (tarif pour les non remboursables)">Prix net</span><span class="n" title="Nos ventes, en boîtes par an">Ventes</span>' +
-      '<span class="n" title="Rang parmi les boîtes remboursées vendues en France">France</span><span title="Notre part des ventes en France, face à notre part moyenne">Part</span><span class="n" title="Ce que nous vendrions de plus par an en rejoignant notre part moyenne">Potentiel</span>';
+    // 03/12/2026 — v5 : Ventes, Part, Potentiel et « À qui » sont dans le tiroir « Côté Intégral »
+    var head = '<div class="cp-head"><span class="c">Panier</span><span>Produit</span><span class="n" title="Prix net payé par la pharmacie (tarif pour les non remboursables)">Prix net</span>' +
+      '<span class="n" title="Rang parmi les boîtes remboursées vendues en France">France</span>';
     for (i = 0; i < ETABS.length; i++) head += '<span class="c" title="Stock du site ' + ETABS[i] + '">' + ETABS[i] + '</span>';
-    head += '<span class="c">À qui</span></div>';
+    head += '</div>';
     var reste = L.length - vis.length;
     return '<div class="cp-count" id="cp-count-src" data-n="' + L.length + '"></div>' +
       (L.length
@@ -2664,11 +2657,10 @@
       '<aside class="cp-pan' + (vp ? ' vp' : '') + '" role="dialog" aria-label="Fiche produit">' +
       '<div class="cp-pan-h"><div class="cp-pan-id"><p class="cp-pan-t">' + esc(l.d) + '</p>' +
         '<p class="cp-meta">' + esc([l.labo, 'CIP ' + l.cip, FAM[l.f] ? FAM[l.f].l : ''].filter(Boolean).join(' · ')) + '</p></div>' +
-        '<button class="cp-vp' + (vp ? ' on' : '') + '" aria-pressed="' + vp + '" onclick="V2.comptoir.vuePharma(' + (!vp) + ')">' +
-          '<span class="cp-sw" aria-hidden="true"><i></i></span>Vue pharmacien</button>' +
+        (V2.tiroir ? '<button class="cp-vp cp-tirb" data-tir-porte aria-expanded="false" aria-controls="tir" onclick="V2.tiroir.ouvrir(this)">' + (ICO('lock', 18, 2) || '') + 'Côté Intégral</button>' : '') +
         '<button class="cp-x" aria-label="Fermer" onclick="V2.comptoir.fermer()">' + (ICO('close', 18, 2) || '✕') + '</button></div>' +
       '<div class="cp-pan-c">' +
-        (vp ? '<p class="cp-vpn">Vue pharmacien active : notre marge, nos ventes et les noms des autres officines sont masqués.</p>' : '') +
+
         (s ? panneauHaut(l, s, vp) : '') +
         pmFiche(l, d, vp) +
         (l.f === 'nr' && l.net > 0 && Math.abs(l.net - l.prix) >= 0.01 * l.prix
@@ -2725,10 +2717,7 @@
     return { v: v != null && v > 0.004 ? v : null, attente: false };
   };
   V2.comptoir.repose = function () { var d = donnees(); if (C.cip && d && document.getElementById('cp-pan-hote')) poserPanneau(d); };
-  V2.comptoir.vuePharma = function (b) {
-    if (arguments.length) { C.vuePharma = !!b; ecrireVuePharma(C.vuePharma); rerender(); }
-    return C.vuePharma;
-  };
+  V2.comptoir.vuePharma = function () { return true; };   // 03/12/2026 — v5 : une seule vue
   V2.comptoir._calc = {
     pfhtDepuisPpht: pfhtDepuisPpht, margeGrossiste: margeGrossiste, margeOfficine: margeOfficine, abandon2027: abandon2027,
     margePharmacien: margePharmacien, margeAuPrix: margeAuPrix, donnees: function () { return donnees(); }, prixJO: prixJO, alertesPrix: alertesPrix, statutGenerique: statutGenerique, emaPourMolecule: emaPourMolecule,
@@ -2940,7 +2929,60 @@
   function retourHtml(titre) {
     return '<div class="cpd-vh"><button type="button" class="cpd-back" onclick="V2.comptoir.portes()">' + (ICO('back', 18, 2) || '←') + ' Recherche</button><h2 class="cpd-vt">' + esc(titre) + '</h2></div>';
   }
-  function barrePanier() { return '<div id="cp-bar-hote">' + barreHtml() + '</div>'; }
+  function barrePanier() { comptoirTiroir(); return '<div id="cp-bar-hote">' + barreHtml() + '</div><i class="tir-hote" data-tir="produits" hidden></i>'; }
+  // 03/12/2026 — v5 : le tiroir « Côté Intégral » de l'écran Produits, fabriqué à l'ouverture seulement.
+  //  · panneau d'un produit ouvert : « Ce produit, chez nous » (notre marge, opportunité), « À qui le proposer » (noms d'autres officines),
+  //    « Chez nous » (nos ventes, par secteur, potentiel, ventes par établissement) — les blocs que l'interrupteur cachait ;
+  //  · sinon : notre marge, nos ventes, notre part et le potentiel des produits affichés.
+  function comptoirTiroir() {
+    if (!V2.tiroir) return;
+    V2.tiroir.poser('produits', function () {
+      var d = donnees(); if (!d) return '';
+      var l = C.cip ? (d.lignes || []).filter(function (x) { return x.cip === C.cip; })[0] : null;
+      if (l) return panneauTiroir(l, d);
+      var L = (C.porte === 'tout' || ((C.porte === 'trouver' || C.porte === null) && String(C.q || '').trim())) ? filtrees(d.lignes) : [];   // ce que l'écran montre : Parcourir, ou les résultats d'une recherche
+      var AQ = aQui(), vis = L.slice(0, 60);
+      if (!vis.length) return '<div class="tir-carte"><h3>Produits</h3><p class="tir-vide">Ouvrez un produit ou cherchez-en un : sa marge et nos ventes s’affichent ici.</p></div>';
+      return '<section class="tir-carte"><h3>Les produits affichés, chez nous</h3><p class="tir-leg">Notre marge par boîte (estimation), nos ventes, notre part face à notre part moyenne, le potentiel.</p>' +
+        '<ol class="tir-l">' + vis.map(function (x) {
+          var nm = notreMargeDe(x), m = nm && !nm.attente && nm.boite26 != null ? eur2(nm.boite26) : '—';
+          return '<li><button type="button" class="tir-li tir-li-p" onclick="V2.comptoir.ouvrir(\'' + escAttr(x.cip) + '\')"><span>' + esc(x.d) +
+            (x.opp ? ' <i class="cp-badge">Opportunité</i>' : '') + '<small>' + fr(x.an) + ' boîtes par an' + (x.opp ? ' · potentiel ' + eurPlein(x.pot) + ' par an' : '') + ' · à qui : ' + aQuiNb(x, AQ) + '</small></span><b>' + m + '</b></button></li>';
+        }).join('') + '</ol></section>';
+    });
+  }
+  function panneauTiroir(l, d) {
+    var s = stats(l, d), AQ = aQui(), liste = AQ ? (AQ[l.cip] || []) : null, aLaMoy = l.france > 0 ? l.france * d.partMoy : 0, i;
+    var ventes = !(l.france > 0)
+      ? '<p class="cp-phrase">Nous vendons <b>' + fr(l.an) + '</b> boîtes par an. Ce produit n\'est pas dans les ventes France (Open Medic) : pas de comparaison possible.</p>'
+      : '<div class="cp-vgrid"><div><em>Nos ventes</em><b>' + fr(l.an) + ' <small>boîtes par an</small></b></div><div><em>À notre part moyenne</em><b>' + fr(aLaMoy) + ' <small>boîtes par an</small></b></div>' +
+        '<div><em>France</em><b>n°' + fr(l.rang) + '</b></div></div>' +
+        (l.ecart > 0 ? '<p class="cp-ecart">Écart : ' + fr(l.ecart) + ' boîtes par an' + (l.opp ? ' · potentiel ' + fr(l.pot) + ' € par an si on rejoint notre part moyenne.' : ' · hors du top ' + C.top + ' France, donc pas compté comme opportunité.') + '</p>'
+          : '<p class="cp-ecart plat">Nous sommes déjà à notre part moyenne, ou au-dessus.</p>');
+    var off;
+    if (!liste) off = '<p class="cp-note">Calcul en cours…</p>';
+    else if (!liste.length) off = '<p class="cp-note">Aucune officine : ses confrères ne le prennent pas assez souvent pour le proposer.</p>';
+    else {
+      off = '';
+      var vis = liste.slice(0, 30);
+      for (i = 0; i < vis.length; i++) {
+        var o = vis[i], p = officine(o.id) || {};
+        off += '<div class="cp-off"><div class="cp-off-m"><b>' + esc(p.name || ('Officine ' + o.id)) + '</b><span>' + esc([p.ville].filter(Boolean).join(' · ')) + '</span>' +
+          '<span>' + fr(o.peers) + ' des ' + fr(o.n) + (o.grp ? ' confrères du groupement' : ' officines comparables') + ' le prennent · potentiel ' + eurK(o.pot) + '</span></div>' +
+          '<button class="cp-off-b" onclick="V2.tiroir.fermer(true);V2.comptoir.pourOfficine(\'' + escAttr(o.id) + '\',\'' + escAttr(l.cip) + '\')">Sa liste</button></div>';
+      }
+    }
+    var h = '<section class="tir-carte cp-tir"><h3>Ce produit, chez nous</h3><p class="tir-leg">' + esc(l.d) + '</p>' +
+      (l.opp ? '<p><span class="cp-tag">Opportunité</span></p>' : '') +
+      (s ? '<div class="cp-grid">' + tuileNotreMarge(s) + '</div>' : '') + '</section>';
+    // la bande « Interne · masqué en vue pharmacien » n'a plus de sens dans le tiroir (tout y est interne) : retirée
+    var SEP = /<div class="cq-sep" role="note">[\s\S]*?<\/div>/;
+    if (s) h += '<div class="tir-carte cp-tir">' + blocAqui(liste, off).replace(SEP, '') + '</div><div class="tir-carte cp-tir">' + blocNous(s, l, d, ventes).replace(SEP, '') + '</div>';
+    if (PM_V.fiche) h += '<div class="tir-carte cp-tir">' + pmFiche(l, d, false) + '</div>';
+    h += '<div class="tir-carte cp-tir"><h3>Ventes par établissement</h3>' + stockHtml(l, false) + '</div>';
+    if (V2.etude && V2.etude.interne) { var ei = V2.etude.interne(l.cip); if (ei) h += '<div class="tir-carte cp-tir">' + ei + '</div>'; }
+    return h;
+  }
 
   // Tout ce qui n'est pas « Parcourir » : les portes au repos, ou l'un des trois volets.
   // ── v1 « La recherche d'abord » : l'écran s'ouvre sur un grand champ ; vide, il laisse voir « Ce qui change » ; tapé, il rend des lignes denses. ──
@@ -3225,7 +3267,7 @@
     }
     var tops = [50, 100, 200, 500], selTop = '';
     for (i = 0; i < tops.length; i++) selTop += '<option value="' + tops[i] + '"' + (C.top === tops[i] ? ' selected' : '') + '>Meilleures ventes France : top ' + tops[i] + '</option>';
-    var tris = [['potentiel', 'potentiel'], ['rang', 'rang France'], ['ventes', 'nos ventes'], ['hausse', 'notre part en hausse'], ['baisse', 'notre part en baisse'], ['az', 'A → Z']], selTri = '';
+    var tris = [['rang', 'rang France'], ['az', 'A → Z']], selTri = '';   // 03/12/2026 — v5 : les tris sur nos ventes et le potentiel trahiraient le tiroir
     for (i = 0; i < tris.length; i++) selTri += '<option value="' + tris[i][0] + '"' + (C.tri === tris[i][0] ? ' selected' : '') + '>Trier : ' + tris[i][1] + '</option>';
 
     var n = filtrees(d.lignes).length;
@@ -3245,7 +3287,7 @@
         '</div>' +
         '<div class="cp-chips">' + fams + '</div>' +
         '<div class="cp-chips cp-chips-w">' +
-          '<button class="cp-chip' + (C.opp ? ' on' : '') + '" onclick="V2.comptoir.opp()">Opportunités seulement</button>' +
+          // 03/12/2026 — v5 : « Opportunités seulement » retiré de l'écran (les opportunités se lisent dans le tiroir « Côté Intégral »)
           '<button class="cp-chip' + (C.stock ? ' on' : '') + '" onclick="V2.comptoir.stock()">En stock</button>' +
           '<select class="cp-sel" aria-label="Meilleures ventes France" onchange="V2.comptoir.top(this.value)">' + selTop + '</select>' +
           '<select class="cp-sel" aria-label="Tri" onchange="V2.comptoir.tri(this.value)">' + selTri + '</select>' +
@@ -3324,7 +3366,7 @@
       '.cp-dot-c{display:flex;align-items:center;justify-content:center}',
       // Ordinateur : le tableau. Téléphone : des cartes.
       '.cp-table{display:none}',
-      '.cp-head,.cp-row{display:grid;grid-template-columns:44px minmax(190px,1.4fr) 128px 88px 58px 110px 84px repeat(7,30px) 54px;align-items:center;gap:8px;padding:0 12px}',
+      '.cp-head,.cp-row{display:grid;grid-template-columns:44px minmax(190px,1.4fr) 128px 58px repeat(7,30px);align-items:center;gap:8px;padding:0 12px}',
       '.cp-head{height:34px;font:700 13px/1 var(--font);color:var(--cp-ink3);text-transform:uppercase;white-space:nowrap}',
       '.cp-head .n{text-align:right}.cp-head .c{text-align:center}',
       '.cp-body{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--cp-shadow);overflow:hidden}',

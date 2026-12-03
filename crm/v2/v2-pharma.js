@@ -31,7 +31,8 @@
   // ── 20/11/2026 — « Le répertoire » : l'écran Officines devient un tableau (une ligne par officine) ──
   // État du tableau : tournée choisie (code, « » = toutes), seulement les officines à rappeler, colonne de tri et son sens (1 croissant, -1 décroissant).
   var ofl = { tourn: '', rap: false, tri: 'ca', sens: -1, trnDemande: false, moi: true };   // moi : « Mon secteur » au menu (ofNoms)
-  var OFL_TRIS = { ca: ['Chiffre d’affaires', -1], nom: ['Nom', 1], nm: ['Notre marge Intégral', -1], marge: ['Marge du pharmacien', -1], rap: ['À rappeler d’abord', -1], tourn: ['Tournée', 1] };
+  // 03/12/2026 — v5 : plus de tri sur notre marge ni sur « À rappeler » (l'ordre de la liste les trahirait) : les deux sont dans le tiroir « Côté Intégral »
+  var OFL_TRIS = { ca: ['Chiffre d’affaires', -1], nom: ['Nom', 1], marge: ['Marge du pharmacien', -1], tourn: ['Tournée', 1] };
   // 26/11/2026 — planche « JARVIS au téléphone : 11 choix » (choix de Will) : l'écran est-il dessiné pour le téléphone (640 px et moins) ?
   // Même condition que viArrivee et rv2Glisse. Sans écran (tests) ou à l'ordinateur : false, et le HTML produit ne change pas d'un caractère.
   function telEcran() { try { return !!(window.matchMedia && window.matchMedia('(max-width:640px)').matches); } catch (e) { return false; } }
@@ -1054,7 +1055,36 @@
   // 26/11/2026 (Will, planche ordinateur B5) : la liste partage la bascule « Vue pharmacien / Vue Intégral » de la fiche (même préférence, viLire) ;
   // en vue pharmacien, « Notre marge Intégral » n'est PAS écrite dans la page (comme la fiche : rien d'interne à l'écran). À l'ordinateur seulement :
   // au téléphone la fiche s'ouvre toujours en vue Intégral (22/11/2026), la liste du téléphone ne change pas.
-  function oflVuePh() { return !isOpso() && !telEcran() && viLire() === 'pharmacien'; }
+  // 03/12/2026 — v5 : une seule vue ; la liste n'écrit plus jamais notre marge ni « À rappeler » (ils sont dans le tiroir, oflTiroir)
+  function oflVuePh() { return !isOpso(); }
+  // 03/12/2026 — v5 : le tiroir « Côté Intégral » de Mes clients (fabriqué à l'ouverture seulement) :
+  // « Notre marge par pharmacie » (les officines de la liste affichée, classées, avec le total) et « À rappeler » (achats en baisse sur 3 mois).
+  var oflVus = [];
+  function oflTiroir() {
+    if (!V2.tiroir) return;
+    V2.tiroir.poser('clients', function () {
+      var l = (oflVus || []).filter(function (x) { return !x.p._prospect; }), h = '';
+      var nmOk = V2.notreMarge && V2.notreMarge.dispo(), perM = oflPerMarge();
+      if (nmOk) {
+        var r = l.map(function (x) { var nm = notreMargeDe(x.p.id); return { x: x, v: nm ? nm.tot : null }; }).filter(function (o) { return o.v != null; })
+          .sort(function (a, b) { return b.v - a.v; });
+        var tot = r.reduce(function (t, o) { return t + o.v; }, 0);
+        h += '<section class="tir-carte" aria-labelledby="tir-nm-t"><h3 id="tir-nm-t">Notre marge par pharmacie</h3>' +
+          '<p class="tir-leg">Estimation · ' + perM + ' · ' + V2.fmtNum(r.length) + ' officine' + (r.length > 1 ? 's' : '') + ' de la liste affichée</p>' +
+          (r.length ? '<ol class="tir-l">' + r.slice(0, 200).map(function (o) {
+            return '<li><button type="button" class="tir-li" onclick="V2.pharmaNav.va(\'' + V2.esc(String(o.x.p.id).replace(/[^0-9A-Za-z_-]/g, '')) + '\',1)"><span>' + V2.esc(String(o.x.p.name || '')) + '</span><b>' + V2.fmtEur(o.v) + '</b></button></li>';
+          }).join('') + '</ol><p class="tir-tot"><span>Total</span><b>' + V2.fmtEur(tot) + '</b></p>' : '<p class="tir-vide">Aucune marge estimée pour ces officines.</p>') + '</section>';
+      }
+      var rp = l.filter(function (x) { return _rap[String(x.p.id)] && !x.p._sansVente; });
+      var calc = V2.decrochageUI && V2.decrochageUI.compte() == null;
+      h += '<section class="tir-carte" aria-labelledby="tir-rap-t"><h3 id="tir-rap-t">À rappeler</h3><p class="tir-leg">Achats en baisse sur 3 mois</p>' +
+        (rp.length ? '<ol class="tir-l">' + rp.map(function (x) {
+          var ev = _rap[String(x.p.id)], pc = ev && ev.pct != null ? Math.round(ev.pct * 100) : null;
+          return '<li><button type="button" class="tir-li" onclick="V2.pharmaNav.va(\'' + V2.esc(String(x.p.id).replace(/[^0-9A-Za-z_-]/g, '')) + '\',1)"><span>' + V2.esc(String(x.p.name || '')) + '</span><b>' + (pc ? '−' + pc + '&nbsp;%' : '') + '</b></button></li>';
+        }).join('') + '</ol>' : '<p class="tir-vide">' + (calc ? 'Choisissez un commercial pour voir ses officines à rappeler.' : 'Aucune officine à rappeler en ce moment.') + '</p>') + '</section>';
+      return h;
+    });
+  }
   function ligneOfl(x) {
     var p = x.p, pid = String(p.id), voit = V2.voitVentesDe(p.id), ev = _rap[pid], pros = !!p._prospect;
     var nom = V2.esc(String(p.name || '').toLocaleUpperCase('fr-FR'));
@@ -1082,8 +1112,15 @@
     var rap = ev && !sv ? '<span class="ofl-pill ofl-pill-w" title="Achats en baisse sur trois mois">À rappeler</span>' + (pct ? '<small>−' + pct + ' % en 3 mois</small>' : '')
       : sv ? '<span class="ofl-pill ofl-pill-p">Aucune vente</span>' : '';
     var vuePh = oflVuePh();
-    // 26/11/2026 (Will, planche ordinateur B5) : la fiche cache en vue pharmacien le bandeau « achats en baisse » (decrochageUI, vi-int) : la liste cache donc aussi « À rappeler ».
-    if (vuePh) rap = '<b class="ofl-masque">masquée</b>';
+    // 03/12/2026 — v5 : « À rappeler » et notre marge quittent la ligne (tiroir « Côté Intégral ») ; « Aucune vente » reste, sous le nom
+    if (vuePh) {
+      return '<a class="ofl-r" role="row" tabindex="0" ' + onclick + '>' +
+        '<span class="ofl-c-nom"><b class="ofl-nom">' + nom + '</b><span class="ofl-sous">' + ville + t +
+          (sv ? '<span class="ofl-m-rap ofl-m-sv"><span class="ofl-pill ofl-pill-p">Aucune vente</span></span>' : '') + '</span></span>' +
+        '<span class="ofl-c-t">' + t + '</span>' +
+        cell(voit ? V2.fmtEur(x.ca) : '—', pOff, perV, 'ofl-c-ca') +
+        cell(voit ? V2.fmtEur(x.marge) : '—', pOff, perV, 'ofl-c-mg') + '</a>';
+    }
     var caTxt = voit ? V2.fmtEur(x.ca) : '—', nmTxt = nm ? V2.fmtEur(nm.tot) : '—', mgTxt = voit ? V2.fmtEur(x.marge) : '—';
     return '<a class="ofl-r" role="row" tabindex="0" ' + onclick + '>' +
       '<span class="ofl-c-nom"><b class="ofl-nom">' + nom + '</b><span class="ofl-sous">' + ville + t +
@@ -1360,20 +1397,16 @@
       var pros = secteurTab === 'prospects', k = ofl.tri;
       var tri = pros ? ((k === 'nom' || k === 'tourn') ? 'trié par ' + OFL_TXT[k] : '') : 'trié par ' + (OFL_TXT[k] || OFL_TXT.ca);
       oflNb = n; oflMot = mot;
-      // 26/11/2026 (Will, planche ordinateur B5) : la bascule « Vue pharmacien » est posée dans cette ligne (la rangée de menus est pleine), onglet Mes clients, ordinateur seulement.
-      var vue = '';
-      if (!pros && !oflTel) {
-        var vp = viLire() === 'pharmacien', bv = function (v, t, on) { return '<button type="button" class="ofl-seg' + (on ? ' on' : '') + '" aria-pressed="' + on + '" onclick="V2.oflVue(\'' + v + '\')">' + t + '</button>'; };
-        vue = '<span class="ofl-segs ofl-vue" role="group" aria-label="Vue de la liste">' + bv('pharmacien', 'Vue pharmacien', vp) + bv('integral', 'Vue Intégral', !vp) + '</span>';
-      }
+      // 03/12/2026 — v5 : la bascule « Vue pharmacien » (planche B5, 26/11) n'existe plus dans cette ligne.
       // 26/11/2026 (planche ordinateur B14) : sans le menu « Tri » à l'ordinateur, l'ordre du secteur des prospects n'a pas de titre de colonne : on y revient d'ici.
       if (pros && tri && !oflTel) tri += ' · <button type="button" class="ofl-raz" onclick="V2.oflTri(\'\')">Revenir à l’ordre du secteur</button>';
-      return vue + '<b>' + V2.fmtNum(n) + '</b> ' + mot + (n > 1 ? 's' : '') + (tri ? ' · ' + tri : '') +
+      return '<b>' + V2.fmtNum(n) + '</b> ' + mot + (n > 1 ? 's' : '') + (tri ? ' · ' + tri : '') +
         (ofl.tourn || ofl.rap || searchQuery.trim() ? ' · <button type="button" class="ofl-raz" onclick="V2.oflRaz()">Effacer les filtres</button>' : '');
     }
     function cardHtml(filtered) {
       nAff = m1 ? oflCompte(filtered.length, 'officine') : pl(filtered.length, 'officine');   // le nombre s'écrit UNE fois, au-dessus du tableau
-      V2._ordreMesOff = filtered.map(function (x) { return String(x.p.id); });   // 26/10/2026 — v2 : l'ordre de la liste d'où l'on vient (« Précédente / Suivante » de la fiche)
+      V2._ordreMesOff = filtered.map(function (x) { return String(x.p.id); });
+      oflVus = filtered;   // 03/12/2026 — v5 : le tiroir « Côté Intégral » de la liste lit les mêmes officines   // 26/10/2026 — v2 : l'ordre de la liste d'où l'on vient (« Précédente / Suivante » de la fiche)
       // 19/10/2026 — téléphone, vue Tous : 50 lignes à la fois (voir ofActif)
       ofRaz();   // la clé change même quand la règle ne s'applique pas (recherche à 0 résultat) : effacer la recherche repart bien de 50
       if (ofActif(filtered.length)) { var o = ofCarte(filtered); if (!m1) nAff = nAff + ' · ' + V2.fmtNum(Math.min(ofVues, filtered.length)) + ' affichées'; return o.html; }
@@ -1506,8 +1539,9 @@
     }
     var OFL_OPT = { ca: 'chiffre d’affaires', nom: 'nom', nm: 'notre marge Intégral', marge: 'marge du pharmacien', rap: 'à rappeler d’abord', tourn: 'tournée' };
     function oflTriSelect() {
-      var pros = secteurTab === 'prospects', nmOk = V2.notreMarge && V2.notreMarge.dispo();
-      var ks = pros ? ['nom', 'tourn'] : ['ca', 'nom', 'nm', 'marge', 'rap', 'tourn'].filter(function (k) { return k !== 'nm' || nmOk; });
+      var pros = secteurTab === 'prospects';
+      // 03/12/2026 — v5 : plus de tri sur notre marge ni sur « À rappeler » (retirés d'OFL_TRIS) : le menu ne les propose plus
+      var ks = pros ? ['nom', 'tourn'] : ['ca', 'nom', 'marge', 'tourn'];
       var cur = ks.indexOf(ofl.tri) >= 0 ? ofl.tri : (pros ? '' : 'ca');
       return '<label class="ofl-sel"><select aria-label="Trier les officines" onchange="V2.oflTri(this.value)">' +
         (pros ? '<option value=""' + (cur === '' ? ' selected' : '') + '>Tri : ordre du secteur</option>' : '') +
@@ -1525,8 +1559,8 @@
         bascule: secteurBar.replace('<span class="v2-past-l">Afficher :</span>', '').replace(/<span class="of-cnt">[^<]*<\/span>/g, '').replace(/v2-segs/g, 'ofl-segs').replace(/v2-seg\b/g, 'ofl-seg'),
         // 26/11/2026 — planche « 22 changements », sujet 7 (mesuré sur le banc : « (0) » pour 4 choix de commercial sur 9) : à 0, le bouton est grisé
         // et la raison s'écrit dessous dans la feuille, au lieu d'inviter à un filtre qui vide la liste. S'il est déjà allumé, il reste touchable (pour l'éteindre).
-        rap: secteurTab === 'clients' ? '<button type="button" class="ofl-chip' + (ofl.rap ? ' ofl-on' : '') + (nbRap === 0 && !ofl.rap ? ' ofl-chip-0" disabled title="Aucune officine à rappeler en ce moment' : '') + '" aria-pressed="' + ofl.rap + '" onclick="V2.oflRap()">À rappeler' + (nbRap != null ? ' (' + V2.fmtNum(nbRap) + ')' : '') + '</button>' : '',
-        rap0: secteurTab === 'clients' && nbRap === 0 && !ofl.rap ? '<p class="ofl-rap0">Aucune officine à rappeler en ce moment.</p>' : '',
+        rap: (secteurTab === 'clients' && !oflVuePh()) ? '<button type="button" class="ofl-chip' + (ofl.rap ? ' ofl-on' : '') + (nbRap === 0 && !ofl.rap ? ' ofl-chip-0" disabled title="Aucune officine à rappeler en ce moment' : '') + '" aria-pressed="' + ofl.rap + '" onclick="V2.oflRap()">À rappeler' + (nbRap != null ? ' (' + V2.fmtNum(nbRap) + ')' : '') + '</button>' : '',
+        rap0: secteurTab === 'clients' && !oflVuePh() && nbRap === 0 && !ofl.rap ? '<p class="ofl-rap0">Aucune officine à rappeler en ce moment.</p>' : '',
         excel: secteurTab === 'clients' ? '<button type="button" class="ofl-btn ofl-btn-x" title="Exporter mes clients en Excel" aria-label="Exporter mes clients en Excel" onclick="V2.pharmaClientsXlsx()">' + ICO('download', 16) + '<span>Excel</span></button>' : '',
         creer: '<button type="button" class="ofl-btn" id="of-creer" title="Créer un prospect" aria-label="Créer un prospect" onclick="V2.pharmaCreerProspect()">' + ICO('plus', 16) + '<span>Créer un prospect</span></button>'
       };
@@ -1564,6 +1598,8 @@
       };
       if (pros) return th('nom', 'Nom', 'titulaire · ville, code postal', 'ofl-th-nom') + th('tourn', 'Tournée', '', 'ofl-th-t') + '<span class="ofl-th ofl-th-rap" role="columnheader"><span class="ofl-th-l">Statut</span></span>';
       var nmOk = V2.notreMarge && V2.notreMarge.dispo();
+      if (oflVuePh()) return th('nom', 'Nom', 'titulaire · ville, code postal', 'ofl-th-nom') + th('tourn', 'Tournée', '', 'ofl-th-t') +
+        th('ca', 'Chiffre d’affaires', perV, 'ofl-th-ca') + th('marge', 'Marge du pharmacien', perV, 'ofl-th-mg');   // 03/12/2026 — v5
       // 26/11/2026 (Will, planche ordinateur B5) : en vue pharmacien, la colonne « Notre marge Intégral » n'est plus un bouton (on ne trie pas sur une colonne masquée).
       return th('nom', 'Nom', 'titulaire · ville, code postal', 'ofl-th-nom') + th('tourn', 'Tournée', '', 'ofl-th-t') +
         th('ca', 'Chiffre d’affaires', perV, 'ofl-th-ca') +
@@ -1574,7 +1610,7 @@
     // Rappel unique pour le téléphone, où il n'y a pas d'en-tête de colonnes.
     function oflLegende() {
       if (secteurTab !== 'clients') return '';
-      var nmOk = V2.notreMarge && V2.notreMarge.dispo();
+      var nmOk = V2.notreMarge && V2.notreMarge.dispo() && !oflVuePh();
       return '<p class="ofl-leg">Chiffre d’affaires ' + cl1PerV() + (nmOk ? ' · marge : notre marge Intégral, estimation ' + oflPerMarge() : '') + '</p>';
     }
     if (m1) {
@@ -1582,12 +1618,13 @@
         '<div class="v2-wrap v2-u ofl" id="ofl">' +
           '<h1 class="ofl-h1">Mes officines</h1>' + rech.replace('of-recherche', 'ofl-rech') +
           '<div class="ofl-filtres" id="ofl-filtres">' + oflFiltres() + '</div>' +
-          '<div class="ofl-tab' + (secteurTab === 'prospects' ? ' ofl-pros' : '') + (V2.notreMarge && V2.notreMarge.dispo() ? '' : ' ofl-sansnm') + '" id="ofl-tab">' +
+          '<div class="ofl-tab' + (secteurTab === 'prospects' ? ' ofl-pros' : (oflVuePh() ? ' ofl-v5' : '')) + (V2.notreMarge && V2.notreMarge.dispo() ? '' : ' ofl-sansnm') + '" id="ofl-tab">' +
             '<p class="ofl-n" id="v2-pharma-n" aria-live="polite">' + nAff + '</p>' + oflLegende() +
             '<div class="ofl-grille" role="table" aria-label="Officines"><div class="ofl-ent" id="ofl-ent" role="row">' + oflEntete() + '</div>' +
               '<div class="ofl-body" id="v2-pharma-card" role="rowgroup">' + corps + '</div></div>' +
-          '</div>' +
+          '</div>' + (secteurTab === 'clients' && !isOpso() ? '<i class="tir-hote" data-tir="clients" hidden></i>' : '') +
         '</div>';
+      if (secteurTab === 'clients' && !isOpso()) oflTiroir();
     } else {
       root.innerHTML = V2.topbar({ back: true, backTo: 'home', backLabel: 'Accueil' }) +
         '<div class="v2-wrap v2-u">' +
@@ -1825,12 +1862,11 @@
     var notesC = (V2.rdvPrepa ? V2.rdvPrepa.section(pid) : '') + (V2.notes ? V2.notes.section('client', pid) : '');
     root.innerHTML = V2.topbar({ back: true, backTo: 'pharma', backLabel: 'Officines' }) +
       '<div class="v2-wrap v2-prospect pha-wrap fdr-on">' + fdrProspect({
-        eye: 'Prospect créé à la main', nom: nomA || 'Nouvelle fiche prospect', tel: sv('tel'), mail: sv('email'),
+        eye: 'Prospect créé à la main', nom: nomA || 'Nouvelle fiche prospect', tel: sv('tel'), mail: sv('email'), notes: notesC, notesA: 1,
         sous: [titLisible(sv('titulaire')), V2.officineSous('', sv('ville'), cpA), sv('groupement')],   // 26/11/2026 — titulaire, puis ville et code postal
         ch: [
           ['Coordonnées et informations', 'Coordonnées', fdrProInfos(kvC, fe.panneau + (V2.profil ? V2.profil.newProspectSection(pid, seed) + V2.profil.section('client', pid) : ''), !nomA),
             'Chaque champ est enregistré dès que vous le quittez et partagé avec l’équipe ; la fiche se retrouve dans Officines, onglet Prospects.'],
-          ['Notes et préparation du rendez-vous', 'Notes', notesC ? '<div class="fdr-bloc fdr-nt"><div class="pha-notes">' + notesC + '</div></div>' : ''],
           ['Actions', 'Actions', '<div class="fdr-bloc fdr-act"><div class="fdr-pro-acts">' + txProspectBtn(pid) +
             '<button type="button" class="v2-btn v2-btn-ghost" id="of-archiver" onclick="V2.pharmaArchiverProspect(\'' + esc(String(pid).replace(/[^0-9A-Za-z_-]/g, '')) + '\')" title="La fiche sort des listes, rien n\'est effacé">Archiver cette fiche</button></div></div>']
         ] }) +
@@ -2258,11 +2294,10 @@
     root.innerHTML = V2.topbar({ back: true, backTo: 'pharma', backLabel: 'Officines' }) +
       '<div class="v2-wrap v2-prospect pha-wrap fdr-on">' + fdrProspect({
         eye: String(caSV ? 'Client' : seg).toUpperCase() + (uga ? ' · UGA ' + uga : ''), nom: nameOf(pid, p[6] || p[10]) || 'Pharmacie', tel: telA, mail: mailA,
-        outils: etudeFiche(pid, 'fdr-outil', nameOf(pid, p[6] || p[10])),
+        outils: etudeFiche(pid, 'fdr-outil', nameOf(pid, p[6] || p[10])), notes: notesP, notesA: 1,
         sous: [titLisible(titA), V2.officineSous('', villeA, cpA), grpA],   // 26/11/2026 — titulaire, puis ville et code postal
         ch: [
           ['Ce que l’on sait de cette officine', 'Ce qu’on sait', saitP],
-          ['Notes et préparation du rendez-vous', 'Notes', notesP ? '<div class="fdr-bloc fdr-nt"><div class="pha-notes">' + notesP + '</div></div>' : ''],
           ['Coordonnées et informations', 'Coordonnées', fdrProInfos(kvP, formsP, false), 'Tout est enregistré dès que vous quittez un champ, et partagé avec l’équipe.'],
           ['Actions', 'Actions', actsP]
         ] }) +
@@ -2604,11 +2639,11 @@
   var VI_FORME = 'bandeau';   // 'selecteur' (v1) | 'bandeau' (v2) | 'ecran' (v3)
   var VI_CLE = 'jarvis.fiche.vue';
   var viCourante = null;
+  // 03/12/2026 — maquette v5 (« Go, on code », Will) : il n'y a plus qu'UNE vue. La page est montrable au pharmacien ; notre marge,
+  // les notes, « À rappeler » et « Comparer » sont dans le tiroir « Côté Intégral » (v2-tiroir.js). La page se dessine donc toujours
+  // avec data-vue="integral" (les blocs vi-ph, versions « vos… » d'avant, ne se montrent plus), et la bascule n'existe plus.
   function viLire() {
-    if (viCourante) return viCourante;
-    var v = null; try { v = window.localStorage.getItem(VI_CLE); } catch (e) {}
-    viCourante = (v === 'integral') ? 'integral' : 'pharmacien';
-    return viCourante;
+    return 'integral';
   }
   // 22/11/2026 — au TÉLÉPHONE, chaque fiche s'ouvre en vue Intégral (Will, sur son iPhone : « on doit arriver sur vue Intégral, c'est le plus important »).
   // Seule l'arrivée sur une AUTRE officine remet la vue Intégral : un nouveau dessin de la même fiche (note enregistrée, retour, rechargement de Safari)
@@ -2663,7 +2698,7 @@
     return '<div class="vv-retour vv-ui vi-ph"><button type="button" class="vv-b" data-v="integral" onclick="V2.pharmaVue(\'integral\')">Revenir à la vue Intégral</button></div>';
   }
   V2.pharmaVue = function (v) {
-    v = (v === 'integral') ? 'integral' : 'pharmacien';
+    v = 'integral';   // 03/12/2026 : une seule vue (voir viLire)
     viCourante = v;
     try { window.localStorage.setItem(VI_CLE, v); } catch (e) {}
     // la page ne doit pas bouger : on coupe l'ancrage de défilement du navigateur le temps du changement (sinon Safari recale la page quand la hauteur change au-dessus)
@@ -2774,6 +2809,7 @@
     grille: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
     d2p: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
     // 26/11/2026 — bouton et feuille « Filtres » de Mes officines au téléphone (curseurs de réglage, Feather, licence MIT)
+    cle: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     pousser: '<path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/>',   // 27/11/2026 — tuile « À pousser » (Lucide trending-up, licence ISC)
     filtres: '<path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/>'
   };
@@ -2861,31 +2897,9 @@
   // VUE INTÉGRAL SEULEMENT : jamais en vue pharmacien, jamais au PDF ni à l'Excel (ils ne passent pas par ici). La feuille est posée sur <body>,
   // hors de .pha-wrap : la règle .vi-int n'y joue pas, d'où le contrôle de la vue AU DESSIN (la feuille est modale, la bascule est dessous).
   // Chiffre = tuile « Notre marge » du panneau produit (V2.comptoir.notreMargeBoite). Rien de calculable (générique…) = rien d'écrit.
-  function lpGardeTxt(r) {
-    if (fc3Vue() !== 'int' || !r || !(V2.comptoir && V2.comptoir.notreMargeBoite)) return '';
-    // le prix NET de la ligne, sinon celui du catalogue ; jamais le tarif (PPHT) : la règle se lit sur le net, le tarif la gonflerait (~4 %)
-    var ci = V2.produits && V2.produits.catalogueIndex ? V2.produits.catalogueIndex() : null, cr = ci && ci[String(r.cip)];
-    var net = +r.prix_ip > 0 ? +r.prix_ip : (cr && cr.net > 0 ? +cr.net : 0); if (!(net > 0)) return '';
-    var g = V2.comptoir.notreMargeBoite(r.cip, net, 0), at = ' data-gd="' + esc(lpCip(r.cip)) + '" data-n="' + net + '"';
-    if (g.attente) { lpGardeAttente(); return '<span class="fbs-gd is-att"' + at + '></span>'; }
-    return g.v != null ? lpGardeSpan(g.v, net) : '';
-  }
-  function lpGardeSpan(v, net) { return ' · <span class="fbs-gd" data-n="' + net + '">nous gardons <b>' + esc(V2.fmtEur(v)) + '</b> par boîte</span>'; }
-  // estimation de la direction en cours de chargement : la ligne se complète SUR PLACE à son arrivée (10 s au plus)
-  var lpGdT = null;
-  function lpGardeAttente(n) {
-    if (lpGdT) return;
-    lpGdT = setTimeout(function () {
-      lpGdT = null;
-      var l = [].slice.call(document.querySelectorAll('#fbs .fbs-gd.is-att')), reste = 0;
-      l.forEach(function (e) {
-        var g = V2.comptoir.notreMargeBoite(e.getAttribute('data-gd'), +e.getAttribute('data-n'), 0);
-        if (g.attente) { reste++; return; }
-        if (g.v != null) e.outerHTML = lpGardeSpan(g.v, +e.getAttribute('data-n')); else e.remove();
-      });
-      if (reste && (n || 0) < 20) lpGardeAttente((n || 0) + 1);
-    }, 500);
-  }
+  // 03/12/2026 — maquette v5 (« Go, on code », Will) : une seule vue, la page et ses feuilles sont montrables au pharmacien.
+  // « Nous gardons X par boîte » n'est plus écrit dans les listings ; notre marge d'un produit se lit dans le tiroir « Côté Intégral » (panneau produit).
+  function lpGardeTxt() { return ''; }
   function lpBandeau(pid, k) {
     var x = lpDe(pid, k); if (!x.out.length && !x.add.length) return '';
     var t = [];
@@ -4401,20 +4415,19 @@
   // la bascule ne fait que montrer / cacher les blocs `vi-int` (mécanisme existant : data-vue + CSS). Préfixe CSS : fdr-.
   // ══════════════════════════════════════════════════════════════════════════
   // 21/11/2026 (Will) : « Produits à proposer » retiré de la fiche — ces produits sont déjà dans les listes.
-  var FDR_CH = [[1, 'Chiffres'], [2, 'Produits qui ne sont plus commandés'], [3, 'Par catégorie, mois par mois'], [4, 'Génériqueurs et biosimilaires'], [5, 'Côté Intégral']];
-  var FDR_SOM = ['Chiffres', 'Ne commande plus', 'Catégories', 'Génériqueurs', 'Intégral'];   // 26/11/2026 — « Plus commandés » se lisait comme « Les plus commandés » (le contraire)
+  var FDR_CH = [[1, 'Chiffres'], [2, 'Produits qui ne sont plus commandés'], [3, 'Par catégorie, mois par mois'], [4, 'Génériqueurs et biosimilaires'], [5, 'Comparaison à nos clients']];
+  var FDR_SOM = ['Chiffres', 'Ne commande plus', 'Catégories', 'Génériqueurs', 'Nos clients'];   // 26/11/2026 — « Plus commandés » se lisait comme « Les plus commandés » (le contraire)
   function fdrRond(tag, attrs, ic, nom, pri) {
     return '<' + tag + ' class="fdr-rond' + (pri ? ' pri' : '') + '" ' + attrs + '><span class="fdr-rond-i">' + fbIc(ic, 22) + '</span><span class="fdr-rond-l">' + nom + '</span></' + tag + '>';
   }
   function fdrActions(pid, pidSafe, tel, mail, voitVentes) {
+    // 03/12/2026 — v5 : un seul geste par chose. Appeler = le numéro des Coordonnées (et la barre du pouce au téléphone) ;
+    // Note et Comparer sont dans le tiroir « Côté Intégral ». Rendez-vous : « Maintenant » ou « Me le rappeler le… » (V2.fdrRdv).
     var r = [];
-    if (tel) r.push(fdrRond('a', 'href="tel:' + esc(tel.replace(/[^+0-9]/g, '')) + '"', 'tel', 'Appeler', true));
     if (mail) r.push(fdrRond('a', 'href="mailto:' + esc(mail) + '"', 'mel', 'E-mail'));
-    if (mail && V2.rdv) r.push(fdrRond('button', 'type="button" onclick="V2.rdv.proposer(\'' + pidSafe + '\')" title="Le pharmacien choisit son créneau, calé sur la géographie de votre journée"', 'rdv', 'Rendez-vous'));
-    if (V2.notes) r.push(fdrRond('button', 'type="button" onclick="V2.fdrOuvrir(\'notes\')" title="Ouvrir les notes"', 'pdf', 'Note'));
+    if (mail && V2.rdv) r.push(fdrRond('button', 'type="button" aria-haspopup="dialog" onclick="V2.fdrRdv(\'' + pidSafe + '\',this)" title="Lui envoyer le lien pour choisir son créneau, maintenant ou à une date choisie"', 'rdv', 'Rendez-vous'));
     if (V2.pages.produits) r.push(fdrRond('button', 'type="button" onclick="V2.go(\'produits\', \'' + pidSafe + '\')" title="Le Catalogue pour cette officine"', 'prod', 'Produits'));
-    if (voitVentes && !isOpso() && !isEscale() && V2.d2pRender) r.push(fdrRond('button', 'type="button" onclick="V2.go(\'concurrents\', \'d2p/' + pidSafe + '\')" title="Ses prix face à D2P, OCP, Alliance, CERP, Sagitta, Pharmafit ou Pharmazon (écran interne)"', 'd2p', 'Comparer'));
-    return r.length ? '<div class="fdr-ronds vi-int">' + r.join('') + '</div>' : '';
+    return r.length ? '<div class="fdr-ronds">' + r.join('') + '</div>' : '';
   }
   // les trois grands boutons d'action (la feuille s'ouvre par V2.fbOuvre, état posé par fbBloc)
   function fdrGrandsBoutons(pid, voitVentes, seulLogiciel) {
@@ -4423,8 +4436,9 @@
     var lgoB = lgo !== null ? '<button type="button" class="fdr-gb fi-gb" data-k="logiciel" aria-haspopup="dialog" onclick="V2.fbOuvre(\'logiciel\',this)" title="Les produits les plus commandés du réseau, hors génériques, au format de son logiciel">' + fbIc('logiciel', 20) + '<span class="fi-gb-t">' + esc(fiLgoTitre(lgo)) + '</span></button>' : '';
     if (seulLogiciel) return lgoB ? '<div class="fdr-gbs">' + lgoB + '</div>' : '';   // bande du téléphone : Transmettre et la tâche sont dans la barre du pouce
     return '<div class="fdr-gbs">' +
-      '<button type="button" class="fdr-gb pri" onclick="V2.fbOuvre(\'tx\',this)" title="catalogues, documents de l\'équipe — en pièces jointes">' + fbIc('tx', 20) + '<span>Choisir quoi lui transmettre</span></button>' +
-      (V2.todo && V2.todo.menu ? '<button type="button" class="fdr-gb" onclick="V2.fbOuvre(\'todo\',this)" title="demande de rendez-vous, suite de rendez-vous, ouverture de compte…">' + fbIc('todo', 20) + '<span>Ajouter une tâche</span></button>' : '') +
+      // 03/12/2026 — v5 : « Choisir quoi lui transmettre » disparaît ; « Documents » ouvre les Documents commerciaux (PDF), comme l'onglet du même nom
+      (V2.pages.documents ? '<button type="button" class="fdr-gb pri" onclick="V2.go(\'documents\')" title="Les Documents commerciaux (PDF)">' + fbIc('tx', 20) + '<span>Documents</span></button>' : '') +
+      (V2.todo && V2.todo.menu ? '<button type="button" class="fdr-gb" onclick="V2.fbOuvre(\'todo\',this)" title="Après le rendez-vous, ouverture de compte, autre chose à faire">' + fbIc('todo', 20) + '<span>Tâche</span></button>' : '') +
       lgoB + '</div>';
   }
   function fdrEcart(v, moy, o) {
@@ -4435,13 +4449,17 @@
     return '<span class="fdr-ec ' + cls + '" title="' + (k > 0 ? 'Plus haut' : 'Plus bas') + ' que la moyenne de nos clients">' + (k > 0 ? '▲ +' : '▼ −') + Math.abs(pc) + ' %</span>';
   }
   // UNE comparaison à la moyenne de nos clients (remplace trois blocs de barres) : un tableau, une légende, l'écart dit par un signe et une couleur
-  function fdrComparaison(pid, A, S, marge) {
+  function fdrComparaison(pid, A, S, marge, mode) {
+    var pg = mode === 'page', mg = mode === 'marge';
     var rang = A.rank ? '<p class="fdr-rang"><b>' + V2.fmtNum(A.rank) + (A.rank === 1 ? 're' : 'e') + '</b> sur ' + V2.fmtNum(A.nOff) + ' officines actives ' + esc(cl1PerVDe()) +
       ' (au moins une commande), classées par chiffre d’affaires' + (A.grpRank ? ' · ' + V2.fmtNum(A.grpRank) + (A.grpRank === 1 ? 're' : 'e') + ' sur ' + V2.fmtNum(A.nGrp) + ' chez ' + esc(A.grpName) : '') + '</p>' : '';
+    if (!S && mg) return '';
     if (!S) return '<div class="fdr-bloc fdr-comp"><h3>Comparaison à nos clients</h3>' + rang + '<p class="fdr-leg">La moyenne de nos clients n’est pas encore chargée pour cette officine.</p></div>';
     var M = S.moy, R = rentabiliteDe(pid), NM = V2.notreMarge;
     var ligne = function (n, v, moy, fmt, o) {
       if (v == null || !isFinite(v)) return '';
+      var estMarge = /^Notre marge/.test(n) || !!(o && o.marge);
+      if ((pg && estMarge) || (mg && !estMarge)) return '';
       return '<tr><th scope="row">' + n + '</th><td class="num"><b>' + fmt(v) + '</b></td><td class="num fdr-moy">' + (moy != null && isFinite(moy) ? fmt(moy) : '—') + '</td><td class="num">' + fdrEcart(v, moy, o) + '</td></tr>';
     };
     var tete = '<thead><tr><th scope="col"><span class="fdr-sr">Mesure</span></th><th scope="col" class="num">Cette officine</th><th scope="col" class="num">Moyenne de nos ' + (M.n ? V2.fmtNum(M.n) + ' ' : '') + 'clients</th><th scope="col" class="num">Écart</th></tr></thead>';
@@ -4459,9 +4477,15 @@
     var nmR = notreMargeDe(pid), tranchesLa = !!(nmR && nmR.n && nmR.caFam);
     if (!tranchesLa) NM.FAMILLES.forEach(function (f) {
       if (Math.round((S.fam[f] || 0) * 100) === 0 && Math.round((F[f] || 0) * 100) === 0) return;
-      fam += ligne(esc(CL1_FAM[f] || NM.LIBELLES[f]), S.fam[f] || 0, F[f] || 0, V2.fmtEur);
+      fam += ligne(esc(CL1_FAM[f] || NM.LIBELLES[f]), S.fam[f] || 0, F[f] || 0, V2.fmtEur, { marge: true });
     });
     var surMois = S.nm > 1 ? 'sur les ' + S.nm + ' mois livrés' : 'sur le seul mois livré';
+    if (mg) return (corps || fam) ? '<div class="fdr-bloc fdr-comp"><h3>Notre marge face à nos clients</h3>' +
+      '<p class="fdr-leg">' + esc(cl1PerOff(pid, true)) + ' · montants par mois ' + surMois + '. Notre marge : ' + esc(NM.libelleDate()) + ', génériques comptés à zéro.</p>' +
+      '<div class="fdr-tw"><table class="fdr-tbl">' + tete + '<tbody>' + corps + fam + '</tbody></table></div></div>' : '';
+    if (pg) return '<div class="fdr-bloc fdr-comp"><h3>Comparaison à nos clients</h3>' + rang +
+      '<p class="fdr-leg">' + esc(cl1PerOff(pid, true)) + ' · montants par mois ' + surMois + '. Écart : ▲ plus haut que la moyenne de nos clients, ▼ plus bas, ≈ à 10 % près.</p>' +
+      '<div class="fdr-tw"><table class="fdr-tbl">' + tete + '<tbody>' + corps + fam + '</tbody></table></div></div>';
     return '<div class="fdr-bloc fdr-comp"><h3>Comparaison à nos clients</h3>' + rang +
       '<p class="fdr-leg fdr-quoi"><b>De quoi il s’agit :</b> cette officine face à une officine moyenne ' + (moyEscale() ? 'cliente d’Escale' : 'de nos clientes') + ' : ce qu’elle achète chaque mois, ce qu’elle nous rapporte, et si elle est au-dessus ou en dessous.</p>' +
       '<p class="fdr-leg">' + esc(cl1PerOff(pid, true)) + ' · montants par mois ' + surMois + '. Écart : ▲ plus haut que la moyenne de nos clients, ▼ plus bas, ≈ à 10 % près. Notre marge : ' + esc(NM.libelleDate()) + ', génériques comptés à zéro.</p>' +
@@ -4514,9 +4538,20 @@
     var r = [];
     if (o.tel) r.push(fdrRond('a', 'href="tel:' + esc(o.tel.replace(/[^+0-9]/g, '')) + '"', 'tel', 'Appeler', true));
     if (o.mail) r.push(fdrRond('a', 'href="mailto:' + esc(o.mail) + '"', 'mel', 'E-mail'));
-    if (V2.notes) r.push(fdrRond('button', 'type="button" onclick="V2.fdrOuvrir(\'notes\')" title="Ouvrir les notes"', 'pdf', 'Note'));
+    // 03/12/2026 — v5 (consigne du directeur : même règle que la fiche client) : les notes et la préparation du rendez-vous ne sont
+    // QUE dans le tiroir « Côté Intégral », fabriqué à l'ouverture. Sans tiroir (module absent), elles restent un chapitre, comme avant.
+    var tir = !!(o.notes && V2.tiroir);
+    if (V2.notes && !tir) r.push(fdrRond('button', 'type="button" onclick="V2.fdrOuvrir(\'notes\')" title="Ouvrir les notes"', 'pdf', 'Note'));
+    if (tir) V2.tiroir.poser('fiche', function () {
+      return {
+        html: '<div class="pha-wrap fdr-on" data-vue="integral"><div class="fdr fdr-tir"><div class="fdr-bloc fdr-nt" id="tir-notes"><h3>Notes et préparation du rendez-vous</h3><div class="pha-notes">' + o.notes + '</div></div></div></div>',
+        apres: function () { if (V2.notes && V2.notes.hydrate) V2.notes.hydrate(); if (V2.rdvPrepa && V2.rdvPrepa.hydrate) V2.rdvPrepa.hydrate(); }
+      };
+    });
     var sous = o.sous.filter(function (x) { return x; }).map(esc).join('<span class="fdr-pt" aria-hidden="true"> · </span>');
-    var ch = o.ch.filter(function (c) { return c[2]; });
+    var ch = o.ch.slice();
+    if (o.notes && !tir) ch.splice(o.notesA || 0, 0, ['Notes et préparation du rendez-vous', 'Notes', '<div class="fdr-bloc fdr-nt"><div class="pha-notes">' + o.notes + '</div></div>']);
+    ch = ch.filter(function (c) { return c[2]; });
     // 28/11/2026 (Will, choix cliqué) : « Étude de zone » monte en tête de fiche, rangée d'outils comme sur la fiche cliente ; visible aussi au téléphone (v2-fiche-tel.css)
     return '<div class="fdr fdr-pro">' +
       '<header class="fdr-head" id="fdr-haut"><i class="fdr-astre" aria-hidden="true"></i>' +
@@ -4527,7 +4562,8 @@
       '<nav class="fdr-som" id="fdr-som" aria-label="Aller à un chapitre">' + ch.map(function (c, i) {
         return '<button type="button" class="fdr-pil" data-ch="' + (i + 1) + '" onclick="V2.fdrAller(' + (i + 1) + ')"><b>' + (i + 1) + '</b><span>' + esc(c[1]) + '</span></button>';
       }).join('') + '</nav>' +
-      ch.map(function (c, i) { return fdrChapitre(i + 1, c[2], c[3] || '', '', c[0]); }).join('') + '</div>';
+      ch.map(function (c, i) { return fdrChapitre(i + 1, c[2], c[3] || '', '', c[0]); }).join('') + '</div>' +
+      (tir ? '<i class="tir-hote" data-tir="fiche" hidden></i>' : '');
   }
   // Bloc « Coordonnées » : ce qui est connu, en lecture ; tous les formulaires d'avant derrière « Modifier les informations » (ouverts d'office sur une fiche vide)
   function fdrProInfos(kv, forms, ouvert) {
@@ -4618,7 +4654,37 @@
   }
   // Le chapitre interne : l'alerte de baisse, notre marge par tranche, la comparaison à nos clients
   function fdrInterne(c) {
-    return c.decrochage + '<div class="fdr-int2">' + fdrMargeTranches(c.pid) + fdrComparaison(c.pid, c.A, c.S, c.marge) + '</div>';
+    return c.decrochage + '<div class="fdr-int2">' + fdrMargeTranches(c.pid) + fdrComparaison(c.pid, c.A, c.S, c.marge, 'marge') + '</div>';
+  }
+  // 03/12/2026 — v5 : le contenu du tiroir « Côté Intégral » de la fiche. Fabriqué À L'OUVERTURE seulement (v2-tiroir.js) : tiroir fermé,
+  // ni notre marge, ni les notes, ni « À rappeler », ni « Comparer » ne sont dans la page. Enveloppé dans .pha-wrap.fdr-on : mêmes styles que la fiche.
+  function fdrTiroirPoser(c) {
+    if (!V2.tiroir) return;
+    V2.tiroir.poser('fiche', function () {
+      var cmp = (c.voitVentes && !isOpso() && !isEscale() && V2.d2pRender)
+        ? '<button type="button" class="tir-b" onclick="V2.tiroir.fermer(true);V2.go(\'concurrents\', \'d2p/' + c.pidSafe + '\')" title="Ses prix face aux autres grossistes (écran interne)">Comparer</button>' : '';
+      var corps = fdrStatut(c) + fdrInfosInternes(c) + (c.voitVentes ? fdrInterne(c) : '') +
+        (c.notes ? '<div class="fdr-bloc fdr-nt" id="tir-notes"><h3>Notes</h3>' + c.notes + '</div>' : '');
+      return {
+        html: '<div class="pha-wrap fdr-on" data-vue="integral"><div class="fdr fdr-tir">' + (corps || '<p class="fdr-leg">Rien d’interne pour cette officine.</p>') + '</div></div>',
+        actions: cmp,
+        apres: function () { if (V2.profil && V2.profil.hydrate) V2.profil.hydrate(); if (V2.notes && V2.notes.hydrate) V2.notes.hydrate(); if (V2.rdvPrepa && V2.rdvPrepa.hydrate) V2.rdvPrepa.hydrate(); }
+      };
+    });
+  }
+  // 03/12/2026 — v5 (décision du directeur, ligne de Will « tout l'interne dans le tiroir ») : ce qui était dans le titre de la page en vue Intégral,
+  // « CLIENTE INTÉGRAL · <commercial> » et les badges (Reprise récente, OPSO), passe en tête du tiroir.
+  function fdrStatut(c) {
+    return '<div class="fdr-bloc fdr-statut" id="tir-statut"><div class="fdr-eye mono">' + (isEscale() ? 'CLIENTE ESCALE' : 'CLIENTE INTÉGRAL') +
+      (c.comms ? '<span class="fdr-eye-c"><span class="fdr-eye-pt"> · </span>' + esc(c.comms.toUpperCase()) + '</span>' : '') + '</div>' + (c.badges ? '<div class="fdr-statut-b">' + c.badges + '</div>' : '') + '</div>';
+  }
+  // 03/12/2026 — v5 : l'ancienne fenêtre « Informations » en vue Intégral (retraite, procédure collective, annonce légale, offres…) et ses formulaires.
+  // Les identifiants (fdr-modif, fdr-edit, pha-fe) sont ceux d'avant : V2.fdrModifier et V2.pharmaFiche les trouvent dans le tiroir ouvert.
+  function fdrInfosInternes(c) {
+    return '<div class="fdr-bloc fdr-infos" id="tir-infos"><div class="fdr-bl-h"><h3>Informations</h3>' +
+      '<button type="button" class="fdr-btn" id="fdr-modif" aria-expanded="false" aria-controls="fdr-edit" onclick="V2.fdrModifier()">Modifier les informations</button></div>' +
+      '<div class="pha-kv fdr-kv">' + c.kvHtml + '</div>' +
+      '<div class="fdr-edit" id="fdr-edit" hidden>' + c.fe.panneau + c.infos + '</div></div>';
   }
   // Les boutons (visibles dans les deux vues) et leurs fenêtres
   function fdrDialogue(id, titre, corps) {
@@ -4633,26 +4699,74 @@
   // tel = la bande du téléphone (rv2-outils), posée au-dessus de la barre du pouce : Will a accordé le retrait de « Notes et rendez-vous »,
   // « Choisir quoi lui transmettre » et « Ouvrir la liste de tâches », que la barre a déjà (Noter, Envoyer, À faire). Sans barre, rien n'est retiré.
   function fdrOutilsBoutons(c, tel) {
-    var barre = !!(tel && c.voitVentes && fbC);
+    var barre = false;   // 03/12/2026 — v5 : la barre du pouce n'a plus qu'Appeler et Côté Intégral ; la bande du téléphone garde tous les boutons
     var b = function (id, nom, cls) { return '<button type="button" class="fdr-outil' + (cls ? ' ' + cls : '') + '" aria-haspopup="dialog" onclick="V2.fdrOuvrir(\'' + id + '\')">' + esc(nom) + '</button>'; };
-    return '<div class="fdr-outils" role="group" aria-label="Outils du rendez-vous">' + b('infos', 'Informations') + (c.notes && !(barre && V2.notes) ? b('notes', 'Notes et rendez-vous') : '') +
-      (c.briefOff ? b('brief', 'Infos du jour', 'vi-int') : '') + etudeFiche(c.pid, 'fdr-outil vi-int', c.nom) + fdrGrandsBoutons(c.pid, c.voitVentes, barre) + '</div>';
+    return '<div class="fdr-outils" role="group" aria-label="Outils du rendez-vous">' + b('infos', 'Informations') +
+      (c.briefOff ? b('brief', 'Actualités du jour') : '') + etudeFiche(c.pid, 'fdr-outil vi-int', c.nom) + fdrGrandsBoutons(c.pid, c.voitVentes, barre) + '</div>';
   }
   function fdrOutils(c) {
     // 26/11/2026 — vue pharmacien : la fenêtre « Informations » montre ses coordonnées (kvPh : ville, adresse, titulaire, groupement), jamais la version
     // interne (retraite, procédure collective, annonce légale, offres Sanofi / UPSA) ni le formulaire « Modifier » (grossistes, relance, clé PharmaML).
-    var infos = '<div class="fdr-bloc fdr-infos"><div class="fdr-bl-h"><h3>Coordonnées et informations</h3>' +
-        '<button type="button" class="fdr-btn vi-int" id="fdr-modif" aria-expanded="false" aria-controls="fdr-edit" onclick="V2.fdrModifier()">Modifier les informations</button></div>' +
-        '<div class="pha-kv fdr-kv vi-int">' + c.kvHtml + '</div>' + (c.kvPh ? '<div class="pha-kv fdr-kv vi-ph">' + c.kvPh + '</div>' : '') +
-        '<div class="fdr-edit vi-int" id="fdr-edit" hidden>' + c.fe.panneau + c.infos + '</div></div>';
+    // 03/12/2026 — v5 (décision du directeur, dans la ligne de Will : une seule vue) : la fenêtre montre TOUJOURS la version pharmacien ;
+    // la version interne et « Modifier les informations » sont dans le tiroir « Côté Intégral » (fdrInfosInternes).
+    var infos = '<div class="fdr-bloc fdr-infos"><div class="fdr-bl-h"><h3>Coordonnées</h3></div>' +
+        (c.kvPh ? '<div class="pha-kv fdr-kv">' + c.kvPh + '</div>' : '<p class="fdr-leg">Coordonnées non renseignées.</p>') + '</div>';
     var h = fdrOutilsBoutons(c);
-    return h + fdrDialogue('infos', 'Informations', infos) + (c.notes ? fdrDialogue('notes', 'Notes et préparation du rendez-vous', '<div class="fdr-nt">' + c.notes + '</div>') : '') +
+    return h + fdrDialogue('infos', 'Informations', infos) +   // 03/12/2026 — v5 : plus de fenêtre Notes dans la page, les notes sont dans le tiroir
       (c.briefOff ? '<div class="fdr-bj" hidden>' + c.briefOff + '</div>' : '');   // 24/11/2026 : #brief-off reste dans la page (hydrate le lit), caché ; le bouton ouvre le panneau
   }
+  // 03/12/2026 — décision de Will (après la mesure du 03/12) : UN bouton « Rendez-vous », deux choix.
+  //  · « Maintenant » : le geste d'avant (V2.rdv.proposer) — mail préparé avec le lien de prise de rendez-vous propre à la pharmacie (suivi, rdv_lien).
+  //  · « Me le rappeler le… » : une ligne datée dans la to do list (V2.todo.rappelRdv) ; le jour venu, son mail repasse par le même lien suivi.
+  // Il remplace la tâche « Demande de rendez-vous », qui ne se crée plus (v2-todo.js). Fenêtre posée sur <body>, refaite à chaque ouverture.
+  function fdrRdvDemain() { var d = new Date(); d.setDate(d.getDate() + 7); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  V2.fdrRdv = function (pid, btn) {
+    pid = String(pid).replace(/[^0-9A-Za-z_-]/g, '');
+    var vieux = document.getElementById('fdr-d-rdv'); if (vieux) { try { vieux.close(); } catch (e) {} vieux.remove(); }
+    var rappel = !!(V2.todo && V2.todo.rappelRdv);
+    var opt = function (k, titre, desc, on) {
+      return '<label class="fdr-rdv-o"><input type="radio" name="fdr-rdv-q" value="' + k + '"' + (on ? ' checked' : '') + ' onchange="V2.fdrRdvChoix(this.value)"><span><b>' + titre + '</b><small>' + desc + '</small></span></label>';
+    };
+    var corps = '<p class="fdr-leg">Choisissez quand le mail de prise de rendez-vous doit partir.</p>' +
+      '<div class="fdr-rdv-q" role="radiogroup" aria-label="Quand">' +
+        opt('now', 'Maintenant', 'Le mail se prépare tout de suite, avec le lien de prise de rendez-vous propre à la pharmacie.', true) +
+        (rappel ? opt('plus', 'Me le rappeler le…', 'Vous choisissez une date ; JARVIS vous le rappelle ce jour-là, avec le même lien suivi.', false) : '') +
+      '</div>' +
+      '<div class="fdr-rdv-z" id="fdr-rdv-now"><button type="button" class="fdr-btn fdr-btn-pri" onclick="V2.fdrRdvMaintenant(\'' + pid + '\')">Préparer le mail maintenant</button></div>' +
+      (rappel ? '<div class="fdr-rdv-z" id="fdr-rdv-plus" hidden><label class="fdr-rdv-d"><span>Me le rappeler le</span><input type="date" id="fdr-rdv-date" value="' + fdrRdvDemain() + '"></label>' +
+        '<button type="button" class="fdr-btn fdr-btn-pri" onclick="V2.fdrRdvPlusTard(\'' + pid + '\')">Programmer le rappel</button></div>' : '');
+    var w = document.createElement('div');
+    w.innerHTML = fdrDialogue('rdv', 'Rendez-vous', corps);
+    var d = w.firstChild; document.body.appendChild(d);
+    d._ret = btn || null;
+    d.addEventListener('close', function () { var r = d._ret; setTimeout(function () { if (d.parentNode) d.remove(); }, 0); if (r && r.isConnected && r.focus && !d._parti) { try { r.focus({ preventScroll: true }); } catch (e) {} } });
+    try { d.showModal(); } catch (e) { d.setAttribute('open', ''); }
+    rv2Glisse(d, '.fdr-dlg-h', function () { d.close(); });
+    var r0 = d.querySelector('input[name="fdr-rdv-q"]'); if (r0) { try { r0.focus({ preventScroll: true }); } catch (e) {} }
+  };
+  V2.fdrRdvChoix = function (k) {
+    var a = document.getElementById('fdr-rdv-now'), b = document.getElementById('fdr-rdv-plus');
+    if (a) a.hidden = k !== 'now'; if (b) b.hidden = k !== 'plus';
+  };
+  V2.fdrRdvMaintenant = function (pid) {
+    var d = document.getElementById('fdr-d-rdv'); if (d) { d._parti = true; d.close(); }
+    if (V2.rdv && V2.rdv.proposer) V2.rdv.proposer(pid);
+  };
+  V2.fdrRdvPlusTard = function (pid) {
+    var i = document.getElementById('fdr-rdv-date'), v = i ? String(i.value || '') : '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) { if (V2.toast) V2.toast('Choisissez une date', 'warn'); if (i) i.focus(); return; }
+    var d = document.getElementById('fdr-d-rdv'); if (d) d.close();
+    V2.todo.rappelRdv(pid, v);
+  };
   V2.fdrOuvrir = function (id) {
     if (id === 'brief') { if (V2.briefOfficine) V2.briefOfficine.ouvrir(); return; }   // 24/11/2026 (Will) : « un seul [clic] qui emmène direct aux infos »
     var d = document.getElementById('fdr-d-' + id);
-    if (!d) { if (id === 'notes' && V2.pharmaNav && V2.pharmaNav.noter) V2.pharmaNav.noter(); return; }   // fiche de prospect : les notes restent dans la page
+    if (!d && id === 'notes' && V2.tiroir && V2.tiroir.etat().cle === 'fiche' && V2.tiroir.etat().hote) {   // 03/12/2026 : les notes sont dans le tiroir
+      V2.tiroir.ouvrir();
+      setTimeout(function () { var n = document.getElementById('tir-notes'); if (n && n.scrollIntoView) n.scrollIntoView({ block: 'start' }); }, 120);
+      return;
+    }
+    if (!d) { if (id === 'notes' && V2.pharmaNav && V2.pharmaNav.noter) V2.pharmaNav.noter(); return; }   // sans tiroir (module absent) : l'ancien chemin
     if (!d.open) { try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } }
     d.scrollTop = 0;   // la feuille s'ouvre toujours par son haut (titre + premier champ), jamais au milieu
     rv2Glisse(d, '.fdr-dlg-h', function () { d.close(); });
@@ -4730,11 +4844,9 @@
     if (!c.voitVentes || !fbC) return '';
     var bt = function (cls, ic, nom, attrs) { return '<button type="button" class="rv2-bb ' + cls + '" ' + attrs + '>' + fbIc(ic, 24) + '<span>' + nom + '</span></button>'; };
     return '<nav class="rv2-barre" aria-label="Actions du rendez-vous">' +
-      (c.tel ? '<a class="rv2-bb rv2-tel vi-int" href="tel:' + esc(c.tel.replace(/[^+0-9]/g, '')) + '">' + fbIc('tel', 24) + '<span>Appeler</span></a>' : '') +
-      (V2.notes ? bt('rv2-note', 'note', 'Noter', 'onclick="V2.fdrOuvrir(\'notes\')" aria-haspopup="dialog"') : '') +
-      bt('rv2-prix', 'prix', 'Prix', 'onclick="V2.rv2Feuille(\'prix\',this)" aria-haspopup="dialog"') +
-      (V2.todo && V2.todo.menu ? bt('rv2-todo', 'todo', 'À faire', 'onclick="V2.fbOuvre(\'todo\',this)" aria-haspopup="dialog"') : '') +
-      bt('rv2-envoi', 'envoi', 'Envoyer', 'onclick="V2.rv2Feuille(\'envoi\',this)" aria-haspopup="dialog"') + '</nav>';
+      // 03/12/2026 — v5 (choix de Will) : deux boutons seulement, Appeler et Côté Intégral ; le reste est en boutons visibles sur la page
+      (c.tel ? '<a class="rv2-bb rv2-tel" href="tel:' + esc(c.tel.replace(/[^+0-9]/g, '')) + '">' + fbIc('tel', 24) + '<span>Appeler</span></a>' : '') +
+      (V2.tiroir ? '<button type="button" class="rv2-bb rv2-tir" data-tir-porte aria-expanded="false" aria-controls="tir" onclick="V2.tiroir.ouvrir(this)">' + fbIc('cle', 24) + '<span>Côté Intégral</span></button>' : '') + '</nav>';
   }
   function rv2Vue() { var w = document.querySelector('.pha-wrap.fdr-on'); return w ? w.getAttribute('data-vue') : 'pharmacien'; }
   // 22/11/2026 soir — au téléphone, chaque feuille du bas se ferme aussi en la GLISSANT vers le bas, comme sur iPhone.
@@ -4814,8 +4926,8 @@
         '<span class="flg-ic">' + fbIc(ic, 24) + '</span><span class="flg-t"><b>' + titre + '</b><small>' + sous + '</small></span>' +
         '<span class="flg-n">' + fbNb(n) + '</span><span class="flg-fl" aria-hidden="true">' + fbIc('lien', 20) + '</span></button>';
     };
-    if (d.nR > 0) t += tuile('reseau', 'reseau', 'Listing produits ' + (isEscale() ? 'Escale' : 'Intégral'), 'Les plus commandés', d.nR);
-    if (d.hasGrp && d.nG > 0) t += tuile('groupement', 'groupe', 'Listing groupement', esc(f.grp), d.nG);
+    if (d.nR > 0) t += tuile('reseau', 'reseau', 'Listing ' + (isEscale() ? 'Escale' : 'Intégral'), 'Les plus commandés', d.nR);
+    if (d.hasGrp && d.nG > 0) t += tuile('groupement', 'groupe', 'Listing groupe d’achat', esc(f.grp), d.nG);
     // 27/11/2026 — Will : « l'appeler à pousser et juste derrière les 2 propo pdf avant les chiffres », puis « un popup bleu de produits à pousser,
     // genre 20 produits hyper pertinents parmi les meilleures ventes » : une tuile bleue sous les deux listings, qui ouvre sa feuille (fbFeuillePousser).
     f.ap = aPousser(c.pid, 20);
@@ -5138,19 +5250,21 @@
   };
 
   function fdrPage(c) {
-    var vues ='<div class="fdr-sw vv-sel vv-ui" role="group" aria-label="Vue de la fiche">' + viBouton('pharmacien', 'Vue pharmacien') + viBouton('integral', 'Vue Intégral') + '</div>';
+    var vues = '';   // 03/12/2026 : plus de bascule de vue (une seule vue, l'interne est dans le tiroir)
+    fdrTiroirPoser(c);
     var pt = '<span class="fdr-pt" aria-hidden="true"> · </span>';
     // 26/11/2026 — Will : sous le nom, le titulaire, puis la ville et le code postal (aussi au téléphone), puis le groupement
     var sous = [c.titLisible, c.lieu || c.loc, c.grp].filter(function (x) { return x; }).map(esc).join(pt);
     var tete = '<div class="fdr-head fdo-a" id="fdr-haut"><i class="fdr-astre" aria-hidden="true"></i>' +
       '<div class="fdr-bar">' + fdrFleches(c.pid) + vues + '</div>' +
       '<div class="fdr-id"><div class="fdr-id-t">' +
-        '<div class="fdr-eye mono' + (c.pharma.code ? ' fdr-eye-cip' : '') + '">' + (c.pharma.code ? 'CIP ' + esc(String(c.pharma.code)) + ' · ' : '') + '<span class="vi-ph">Fiche officine</span><span class="vi-int">' + (isEscale() ? 'CLIENTE ESCALE' : 'CLIENTE INTÉGRAL') +
-          // 26/11/2026 — planche « 22 changements », sujet 10, version 1 (choix de Will) : au téléphone, le nom du commercial passe sur une 2e ligne (le « … » le cachait)
-          (c.comms ? '<span class="fdr-eye-c"><span class="fdr-eye-pt"> · </span>' + esc(c.comms.toUpperCase()) + '</span>' : '') + '</span></div>' +
-        '<h1 class="pha-name">' + esc(c.nom) + '<span class="vi-int">' + c.badges + '</span></h1>' +
+        '<div class="fdr-eye mono' + (c.pharma.code ? ' fdr-eye-cip' : '') + '">' + (c.pharma.code ? 'CIP ' + esc(String(c.pharma.code)) + ' · ' : '') + 'Fiche officine</div>' +
+        // 03/12/2026 — v5 (décision du directeur) : « CLIENTE INTÉGRAL · <commercial> » et les badges (Reprise récente, OPSO) sont dans le tiroir (fdrStatut)
+        '<h1 class="pha-name">' + esc(c.nom) + '</h1>' +
         (sous ? '<p class="fdr-sub">' + sous + '</p>' : '') +
-      '</div>' + fdrActions(c.pid, c.pidSafe, c.tel, c.mail, c.voitVentes) + fdrOutils(c) + '</div></div>';
+      '</div>' + fdrActions(c.pid, c.pidSafe, c.tel, c.mail, c.voitVentes) + fdrOutils(c) + '</div></div>' +
+      // data-barre="page" seulement si la barre du pouce existe (rv2Barre : ventes visibles) ; sinon le bouton flottant « Côté Intégral » du téléphone reste
+      '<i class="tir-hote" data-tir="fiche"' + ((c.voitVentes && typeof fbC !== 'undefined' && fbC) ? ' data-barre="page"' : '') + ' hidden></i>';
     var A = c.A, h = '';
     var navig = '<div class="fdr-bloc fdo-nav vi-int fdo-b2"><div class="fdr-nav">' + phaNavHtml(c.pid) + '</div></div>';
     if (!c.voitVentes) {
@@ -5158,7 +5272,7 @@
       return '<div class="fdr fdr-d fdo-g"><aside class="fdo-side">' + tete + fdoCoord(c) + navig + '</aside><div class="fdo-main">' + h + '</div></div>';
     }
     var som = '<nav class="fdr-som" id="fdr-som" aria-label="Aller à un chapitre">' + FDR_SOM.map(function (t, i) {
-      return '<button type="button" class="fdr-pil' + (i === FDR_SOM.length - 1 ? ' vi-int' : '') + '" data-ch="' + (i + 1) + '" onclick="V2.fdrAller(' + (i + 1) + ')"><b>' + (i + 1) + '</b><span>' + esc(t) + '</span></button>';
+      return '<button type="button" class="fdr-pil" data-ch="' + (i + 1) + '" onclick="V2.fdrAller(' + (i + 1) + ')"><b>' + (i + 1) + '</b><span>' + esc(t) + '</span></button>';
     }).join('') + '</nav>';
     // 26/11/2026 — TÉLÉPHONE, planche « 11 choix », sujet 3, version 1 « Cinq chapitres, cinq lignes » (choix de Will) : pli = le chiffre clé de chaque ligne
     // (fdrPliCles) ; à l'ordinateur pli est nul et les chapitres sont ceux d'avant. Arriver sur une autre officine replie tout ; un nouveau dessin de la même garde l'état.
@@ -5169,9 +5283,8 @@
     // 03/12/2026 — chapitre 3 en lignes (maquette v1 « Pilotage à la lettre ») : le cumul par tranche de prix et le Top 10 n'y sont plus (décision de Will).
     h += fdrChapitre(3, fdrCategories(c), c.voitVentes && c.A ? fc3Sous(c.A) : '', '', '', pli && pli[3]);
     h += fdrChapitre(4, c.generiqueurs || '<p class="fdr-leg">Aucun génériqueur ni biosimilaire enregistré.</p>', '', '', '', pli && pli[4]);
-    // ── 5. Côté Intégral : tout l'interne, dans un seul chapitre (jamais d'élément interne au-dessus)
-    var int = fdrInterne(c);
-    h += fdrChapitre(5, int, 'Ce que le pharmacien ne voit pas : notre marge par tranche de prix et la comparaison à nos clients.', 'vi-int fdr-int', '', pli && pli[5]);
+    // ── 5. Comparaison à nos clients (03/12/2026, v5) : visible, sans aucune ligne de notre marge ; la marge et « À rappeler » sont dans le tiroir
+    h += fdrChapitre(5, '<div class="fdr-int2">' + fdrComparaison(c.pid, c.A, c.S, c.marge, 'page') + '</div>', 'Cette officine face à la moyenne de nos clients.', 'fdr-int', '', pli && pli[5]);
     return '<div class="fdr fdr-d fdo-g' + (pli ? ' fdr-plis' : '') + '"><aside class="fdo-side">' + tete + fdoCoord(c) + navig + '</aside><div class="fdo-main">' + fdrListings(c) + rv2Bandes(c) + '<div class="rv2-outils">' + fdrOutilsBoutons(c, true) + '</div>' + som + h + '</div>' + rv2Barre(c) + '</div>';
   }
   // Le chiffre clé de chaque ligne de chapitre, au téléphone : des valeurs que la fiche calcule et écrit déjà, jamais un nouveau calcul.
@@ -6041,16 +6154,21 @@
   V2.oflTourn = function (code) { ofl.tourn = code || ''; if (oflMaj) oflMaj(); };
   V2.oflRap = function () { ofl.rap = !ofl.rap; if (oflMaj) oflMaj(); };
   // 26/11/2026 — la phrase de l'accueil (« N officines à rappeler », v2-accueil-cinq.js) ouvre Mes officines, onglet Clients, filtre « À rappeler » allumé.
-  V2.oflOuvrirRap = function () { secteurTab = 'clients'; ofl.rap = true; ofl.tourn = ''; searchQuery = ''; V2.go('pharma', 'officines'); };
+  V2.oflOuvrirRap = function () {
+    secteurTab = 'clients'; ofl.tourn = ''; searchQuery = '';
+    if (!oflVuePh()) ofl.rap = true;
+    V2.go('pharma', 'officines');
+    if (oflVuePh() && V2.tiroir) setTimeout(function () { V2.tiroir.ouvrir(); var t = document.getElementById('tir-rap-t'); if (t && t.scrollIntoView) t.scrollIntoView({ block: 'start' }); }, 450);   // 03/12/2026 — v5 : « À rappeler » est dans le tiroir
+  };
   V2.oflTri = function (k) { if (!k) { ofl.tri = 'ca'; ofl.sens = -1; } else { ofl.tri = k; ofl.sens = OFL_TRIS[k][1]; } if (oflMaj) oflMaj(); };
   // 26/11/2026 (Will, planche ordinateur B5) : une seule bascule pour la liste et la fiche (même préférence). En vue pharmacien, un tri sur « notre marge » est abandonné (l'ordre la dirait).
   V2.oflVue = function (v) {
     viCourante = (v === 'integral') ? 'integral' : 'pharmacien';
     try { window.localStorage.setItem(VI_CLE, viCourante); } catch (e) {}
-    if (viCourante === 'pharmacien' && (ofl.tri === 'nm' || ofl.tri === 'rap')) { ofl.tri = 'ca'; ofl.sens = -1; }
+    if (ofl.tri === 'nm' || ofl.tri === 'rap') { ofl.tri = 'ca'; ofl.sens = -1; }
     if (oflMaj) oflMaj();
   };
-  V2.oflTrier = function (k) { if (ofl.tri === k) ofl.sens = -ofl.sens; else { ofl.tri = k; ofl.sens = OFL_TRIS[k][1]; } if (oflMaj) oflMaj(); };
+  V2.oflTrier = function (k) { if (!OFL_TRIS[k]) return; if (ofl.tri === k) ofl.sens = -ofl.sens; else { ofl.tri = k; ofl.sens = OFL_TRIS[k][1]; } if (oflMaj) oflMaj(); };
   V2.oflRaz = function () { ofl.tourn = ''; ofl.rap = false; searchQuery = ''; var i = document.getElementById('v2-pharma-search'); if (i) i.value = ''; if (oflMaj) oflMaj(); };
   V2.pharmaOfPlus = function () { ofVues += OF_PAR; if (ofRedessine) ofRedessine(); };
   V2.pharmaVoirArchives = function (on) { voirArchives = !!on; V2.render(); };
@@ -9542,6 +9660,33 @@
       /* ══ 29/10/2026 — deux vues de la fiche : pharmacien (écran à lui montrer) | Intégral. Liste blanche par classes : vi-int / vi-ph ══ */
       '.vi-ct{display:contents}',
       '.pha-wrap[data-vue="pharmacien"] .vi-int{display:none!important}',
+      /* 03/12/2026 — v5 : Mes clients en quatre colonnes ; tiroir de la liste */
+      '.ofl-v5 .ofl-ent,.ofl-v5 .ofl-r{grid-template-columns:minmax(0,1fr) 72px 170px 170px}',
+      '.ofl-v5.ofl-sansnm .ofl-ent,.ofl-v5.ofl-sansnm .ofl-r{grid-template-columns:minmax(0,1fr) 72px 170px 170px}',
+      '.ofl-v5 .ofl-m-sv{display:inline-flex;flex:none}',
+      '@media (max-width:640px){.ofl-v5 .ofl-r,.ofl-v5.ofl-sansnm .ofl-r{grid-template-columns:minmax(0,1fr) auto}}',
+      '.tir-leg{margin:0 0 10px;font-size:14px;color:#4A5672}',
+      '.tir-l{list-style:none;margin:0;padding:0;display:grid}',
+      '.tir-li{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 4px;border:0;border-top:1px solid #EEF2FA;background:none;text-align:left;font:600 15px/1.3 Inter,system-ui,sans-serif;color:#1A2030;cursor:pointer}',
+      '.tir-l li:first-child .tir-li{border-top:0}',
+      '.tir-li span{min-width:0;overflow-wrap:anywhere}.tir-li b{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}',
+      '.tir-li:hover{color:#0050E6}',
+      '.tir-tot{display:flex;justify-content:space-between;margin:8px 0 0;padding-top:10px;border-top:1.5px solid #D5E0F6;font-size:16px}.tir-tot b{font-variant-numeric:tabular-nums;white-space:nowrap}',
+      /* 03/12/2026 — v5 : fenêtre Rendez-vous à deux choix */
+      '.fdr-rdv-q{display:grid;gap:10px;margin:12px 0}',
+      '.fdr-rdv-o{display:flex;gap:12px;align-items:flex-start;min-height:44px;padding:14px 16px;border:1px solid #D5E0F6;border-radius:16px;background:#FFFFFF;cursor:pointer}',
+      '.fdr-rdv-o:has(input:checked){border-color:#0050E6;background:#F4F8FF}',
+      '.fdr-rdv-o input{width:20px;height:20px;margin:2px 0 0;accent-color:#0050E6;flex:none}',
+      '.fdr-rdv-o b{display:block;font-size:16px;color:#1A2030}.fdr-rdv-o small{display:block;margin-top:2px;font-size:14px;color:#4A5672;line-height:1.35}',
+      '.fdr-rdv-z{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:6px}.fdr-rdv-z[hidden]{display:none}',
+      '.fdr-rdv-d{display:grid;gap:6px;font-size:14px;font-weight:600;color:#4A5672}.fdr-rdv-d input{min-height:44px;padding:0 12px;border:1px solid #D5E0F6;border-radius:12px;font-size:16px;color:#1A2030;background:#FFFFFF}',
+      '.fdr-btn.fdr-btn-pri{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid #0050E6;border-radius:999px;background:#0050E6;color:#FFFFFF;font:700 15px/1 Inter,system-ui,sans-serif;cursor:pointer}',
+      /* 03/12/2026 — v5 : le tiroir « Côté Intégral » de la fiche (contenu enveloppé dans .pha-wrap.fdr-on, voir fdrTiroirPoser) */
+      '.tir .fdr-tir{display:grid;gap:14px}.tir .fdr-tir .fdr-int2{display:grid;gap:14px}',
+      '.tir .fdr-tir .fdr-bloc{margin:0}',
+      /* la grille « Informations » (4 colonnes dans la page) n'a que 470 px dans le tiroir : une seule paire libellé / valeur par ligne */
+      '.tir .fdr-tir .fdr-kv{grid-template-columns:120px minmax(0,1fr);column-gap:14px}',
+      '@media (max-width:640px){.tir .fdr-tir .fdr-kv{grid-template-columns:1fr}}',
       '.pha-wrap[data-vue="integral"] .vi-ph{display:none!important}',
       /* 26/11/2026 — « Noter » en vue pharmacien : le champ, la date et les 4 phrases restent ; ni les notes déjà écrites ni le « Prochain rendez-vous » (points à aborder, compte rendu) */
       '.pha-wrap[data-vue="pharmacien"] #fdr-d-notes .v2-notes-list,.pha-wrap[data-vue="pharmacien"] #fdr-d-notes .v2-rp-box{display:none!important}',

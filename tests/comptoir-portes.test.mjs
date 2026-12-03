@@ -151,7 +151,8 @@ test('Trouver (l\'accueil) : champ de recherche, puces de familles dès qu\'on c
   // la règle (la recherche ne porte pas le filtre Opportunités, BETA qui n'en est pas une se trouve) vit dans les lignes de résultats cq1.
   const sb = await pret(monter());
   const K = sb.V2.comptoir;
-  assert.equal(C(sb).opp, true, 'départ : le filtre Opportunités est actif dans l\'état');
+  // 03/12/2026 (Will, maquette v5) : plus de filtre Opportunités à l'écran ; l'état part éteint
+  assert.equal(C(sb).opp, false, 'départ : le filtre Opportunités est éteint');
   K.porte('trouver');
   assert.equal(C(sb).porte, null);
   let h = K.rendre();
@@ -237,52 +238,46 @@ test('À proposer : la règle « opportunité » reste calculée (liste du plus 
   assert.doesNotMatch(h, /resultatsProposer|cq1-proposer/);
 });
 
-test('Parcourir : l\'écran d\'avant, entier, mais ouvert SANS « Opportunités seulement » ; le filtre reste disponible', async () => {
+// 03/12/2026 (Will, maquette v5) : la puce « Opportunités seulement » quitte l'écran (montrable au pharmacien) ; les opportunités se lisent dans le tiroir.
+test('Parcourir : l\'écran d\'avant, sans « Opportunités seulement » ; l\'ancien raccourci ne rallume plus le filtre', async () => {
   const sb = await pret(monter());
   const K = sb.V2.comptoir;
-  assert.equal(C(sb).opp, true);
+  assert.equal(C(sb).opp, false);
   K.porte('tout');
   assert.equal(C(sb).opp, false);
   let h = K.rendre();
   assert.match(h, /<h2 class="cpd-vt">Parcourir tout le catalogue<\/h2>/);
   assert.match(h, /class="cp-head"/); assert.match(h, /class="cp-tete"/); assert.match(h, /id="cp-bar-hote"/); assert.match(h, /class="cp-leg"/); assert.match(h, /class="cp-src"/);
-  assert.match(h, /Opportunités seulement/); assert.doesNotMatch(h, /cp-chip on" onclick="V2\.comptoir\.opp\(\)"/);
+  assert.doesNotMatch(h, /Opportunités seulement/); assert.doesNotMatch(h, /V2\.comptoir\.opp\(\)/);
+  assert.doesNotMatch(h, /class="cp-badge">Opportunité/, 'aucun badge Opportunité sur l\'écran');
   for (const sel of ['V2.comptoir.stock()', 'V2.comptoir.top(this.value)', 'V2.comptoir.tri(this.value)', 'V2.comptoir.panierTout()']) assert.ok(h.includes(sel), sel);
   assert.equal(nb(h, /class="cp-row/g), 6, 'les six produits, opportunités ou non');
   K.opp();
-  assert.equal(C(sb).opp, true);
-  h = K.rendre();
-  assert.match(h, /cp-chip on" onclick="V2\.comptoir\.opp\(\)"/);
-  assert.equal(nb(h, /class="cp-row/g), 3, 'le filtre fonctionne toujours');
+  assert.equal(C(sb).opp, false);
+  assert.equal(nb(K.rendre(), /class="cp-row/g), 6, 'un ancien appel à opp() ne filtre plus rien');
 });
 
-test('fiche : « À qui le proposer » est un bloc à part, n° 3, juste après les marges ; absent en vue pharmacien ; plus dans « Chez nous »', async () => {
+// 03/12/2026 (Will, maquette v5) : l'interrupteur « Vue pharmacien » disparaît, le panneau est toujours montrable.
+// « À qui le proposer » (bloc 3) et « Chez nous » (bloc 5) passent dans le tiroir « Côté Intégral », fabriqué à l'ouverture seulement.
+test('fiche : le panneau ne porte ni « À qui le proposer » ni « Chez nous » ; le tiroir les porte, une fois chacun', async () => {
   const sb = await pret(monter());
+  const tir = {};
+  sb.V2.tiroir = { poser: (k, f) => { tir[k] = f; }, ouvrir() {}, fermer() {} };
   const K = sb.V2.comptoir;
-  K.portes(); K.ouvrir(G);                   // 23/11/2026, v1 : l'ancien volet « À proposer » n'existe plus, on part de l'accueil
-  K.vuePharma(false);
+  K.portes(); K.ouvrir(G);
   K.rendre();
-  let p = panneau(sb);
-  const pos = (id) => p.indexOf('id="cq-b' + id + '"');
-  assert.ok(pos(1) > 0 && pos(1) < pos(2) && pos(2) < pos(3) && pos(3) < pos(4) && pos(4) < pos(5) && pos(5) < pos(6), 'blocs 1 à 6 dans l\'ordre');
-  assert.match(p, /<span>3<\/span>À qui le proposer · interne/);
-  assert.match(p, /<span>2<\/span>Les marges/); assert.match(p, /<span>4<\/span>Le marché/); assert.match(p, /<span>5<\/span>Chez nous · interne/); assert.match(p, /<span>6<\/span>Le produit/);
-  // juste après les marges : entre le bloc 2 et le bloc 3 il n'y a que la bande « Interne »
-  const entre = p.slice(pos(2), pos(3));
-  assert.ok(!/id="cq-b[0-9]"/.test(entre.slice(10)), 'aucun autre bloc numéroté entre 2 et 3');
-  assert.match(p, /class="cq-sep" role="note"><span>Interne<\/span> masqué en vue pharmacien<\/div><section class="cq-bl cq-bl-i" aria-labelledby="cq-b3"/);
-  assert.equal(nb(p, /À qui le proposer/g), 1, 'le titre du bloc, une seule fois ; rien dans « Chez nous »');
-  const chezNous = p.slice(pos(5), pos(6));
-  assert.doesNotMatch(chezNous, /À qui le proposer/);
-  assert.match(p, /Vue pharmacien/);
-  // vue pharmacien : le bloc (qui nomme d'autres officines) n'existe plus, le bouton reste
-  K.vuePharma(true);
-  K.rendre();
-  p = panneau(sb);
-  assert.doesNotMatch(p, /À qui le proposer/); assert.doesNotMatch(p, /cq-b3|cq-b5/);
-  assert.match(p, /Vue pharmacien/); assert.match(p, /class="cp-vp on"/);
+  const p = panneau(sb);
+  assert.match(p, /GAMMA 1G BT8/, 'marqueur positif : le panneau du bon produit');
   assert.match(p, /<span>4<\/span>Le marché/); assert.match(p, /<span>6<\/span>Le produit/);
-  K.vuePharma(false);
+  assert.doesNotMatch(p, /À qui le proposer/); assert.doesNotMatch(p, /cq-b3|cq-b5/);
+  assert.doesNotMatch(p, /Vue pharmacien/, 'plus d\'interrupteur');
+  assert.match(p, /data-tir-porte[^>]*onclick="V2\.tiroir\.ouvrir\(this\)">[\s\S]*?Côté Intégral<\/button>/);
+  assert.equal(typeof tir.produits, 'function', 'l\'écran déclare son tiroir');
+  const t = tir.produits();
+  assert.match(t, /Ce produit, chez nous/); assert.match(t, /GAMMA 1G BT8/);
+  assert.equal(nb(t, /À qui le proposer/g), 1);
+  assert.match(t, /Chez nous · interne/);
+  assert.doesNotMatch(t, /masqué en vue pharmacien/, 'pas de bande « masqué en vue pharmacien » dans le tiroir');
 });
 
 test('entrées venues d\'ailleurs (⌘K, lien molécule) : le volet Trouver, recherche remplie, résultat visible', async () => {

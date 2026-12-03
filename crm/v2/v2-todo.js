@@ -39,11 +39,16 @@
   // 23/11/2026 (Will) — une marque peut ne garder qu'une partie des sortes de tâches et des mails tout prêts : Phirst n'a ni l'ouverture
   // de compte ni les trois mails d'Intégral (ceux de Yann viendront avec ses textes). Sans réglage, JARVIS garde tout, comme avant.
   function reglage() { return window.V2_BRAND || {}; }
-  function sortes() { var l = reglage().sortesTaches; return Array.isArray(l) ? ORDER.filter(function (k) { return l.indexOf(k) >= 0; }) : ORDER; }
+  // 03/12/2026 — décision de Will (mesure du 03/12, choix cliqué) : « Demande de rendez-vous » ne se crée plus comme tâche. Elle passe par le bouton
+  // « Rendez-vous » de la fiche (« Maintenant » ou « Me le rappeler le… », V2.todo.rappelRdv), qui garde le lien suivi propre à la pharmacie.
+  // Les tâches « rdv » déjà écrites restent lisibles (KINDS.rdv) ; on ne peut simplement plus en ajouter.
+  // Une marque qui règle ses sortes (Phirst : pas de fiche, donc pas de bouton Rendez-vous) garde exactement sa liste.
+  var ORDER_AJOUT = ORDER.filter(function (k) { return k !== 'rdv'; });
+  function sortes() { var l = reglage().sortesTaches; return Array.isArray(l) ? ORDER.filter(function (k) { return l.indexOf(k) >= 0; }) : ORDER_AJOUT; }
   function pret(k) { var l = reglage().mailsPrets; return !Array.isArray(l) || l.indexOf(k) >= 0; }
   function modelesPrets() { return MODELES.filter(function (m) { return pret(m.k); }); }
 
-  var st = { items: null, backend: 'local', filtre: 'afaire', chargement: null, kind: 'rdv', onglet: 'taches', formOuvert: false };
+  var st = { items: null, backend: 'local', filtre: 'afaire', chargement: null, kind: 'merci', onglet: 'taches', formOuvert: false };
   // 03/11/2026 — écran « plus clair » (v2-todo-m1.css) : en-tête bleu, les tâches du jour DANS le bleu
   // L'arrivée ne joue qu'une fois par ouverture de l'écran (réarmée en quittant #todo) ; `plus` = lignes du bandeau dépliées
   var TD = { vu: false, t: 0, stop: false, obs: null, plus: {}, coche: {} };
@@ -57,9 +62,13 @@
   function newId() { return 't' + Date.now() + Math.floor(Math.random() * 1000); }
   function nettoie(a) {
     return (Array.isArray(a) ? a : []).filter(function (x) { return x && sur(x.id) && KINDS[x.k]; }).map(function (x) {
-      return { id: sur(x.id), k: x.k, pid: sur(x.pid), nom: String(x.nom || ''), mail: String(x.mail || ''),
+      var o = { id: sur(x.id), k: x.k, pid: sur(x.pid), nom: String(x.nom || ''), mail: String(x.mail || ''),
                note: String(x.note || ''), pour: String(x.pour || ''), fait: !!x.fait, faitLe: x.faitLe || '', cree: x.cree || new Date().toISOString(),
                rep: x.rep && Object.prototype.hasOwnProperty.call(REP, x.rep) ? x.rep : '', ancre: isoOk(x.ancre) ? x.ancre : '', prec: isoOk(x.prec) ? x.prec : '', dernier: String(x.dernier || '') };
+      // 03/12/2026 : rappel du bouton Rendez-vous (le mail part avec le lien suivi propre à la pharmacie). Écrit SEULEMENT quand il est vrai :
+      // les autres tâches gardent exactement leur format d'avant.
+      if (x.suivi) o.suivi = true;
+      return o;
     });
   }
 
@@ -369,6 +378,21 @@
       if (cb && !r.d) cb.checked = false;
     },
     fermer: function () { var ex = document.getElementById('v2-todo-pop'); if (ex) ex.remove(); },
+    // 03/12/2026 — « Rendez-vous » de la fiche, choix « Me le rappeler le… » : une ligne datée « Demande de rendez-vous » marquée suivi,
+    // dont le mail repasse par V2.rdv.proposer (lien propre à la pharmacie, suivi dans rdv_lien), pas par le lien général. Promesse { true | false }.
+    rappelRdv: function (pid, d) {
+      pid = sur(pid); if (!pid || !isoOk(d)) return Promise.resolve(false);
+      var p = client(pid);
+      var it = { id: newId(), k: 'rdv', pid: String(pid), nom: p ? String(p.name || '') : '', mail: p ? String(p.email || p.mail || '') : '', note: '', pour: d,
+                 fait: false, faitLe: '', cree: new Date().toISOString(), rep: '', ancre: '', suivi: true };
+      st.filtre = 'afaire';
+      return charger().then(function () { return ecrire(function (items) { return items.concat([it]); }); }).then(function (ok) {
+        if (V2.toast) V2.toast('Rappel programmé le ' + dateFr(d) + (it.nom ? ' · ' + it.nom : ''));
+        if (V2.route && V2.route.name === 'home' && V2.render) V2.render();
+        rendre();
+        return ok !== false;
+      }, function () { return false; });
+    },
     // 16/10/2026 — Bloc-notes : ajoute UNE ligne depuis une proposition du robot (sans fenêtre). Rend une promesse { true | false } :
     // true seulement si la ligne est bien dans la base (ou, hors connexion, dans l'appareil). `id` fixe = rejouer ne crée pas de doublon.
     ajouterLigne: function (o) {
@@ -474,6 +498,8 @@
     // Gestes : le mail part de SA boîte ; les fichiers passent par « Transmettre »
     mail: function (id) {
       var it = (st.items || []).find(function (x) { return x.id === id; }); if (!it) return;
+      // 03/12/2026 — rappel du bouton Rendez-vous : même geste que « Maintenant » (lien propre à la pharmacie, suivi)
+      if (it.k === 'rdv' && it.suivi && it.pid && V2.rdv && V2.rdv.proposer) { V2.rdv.proposer(it.pid); return; }
       var dest = mailDe(it);
       // 25/09, Will : « pouvoir tout modifier avant » → le mail s'ouvre d'abord dans « Préparer le mail ».
       var lienP = (V2.rdvLien && V2.rdvLien.charger) ? V2.rdvLien.charger().then(function (l) {
@@ -1206,6 +1232,7 @@
     s.textContent = [
       '.v2-todo-add{padding:16px 18px;margin-bottom:16px}',
       '.v2-todo-kinds{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}',
+      '@media (min-width:761px){.v2-todo-kinds[data-n="3"]{grid-template-columns:repeat(3,1fr)}}',
       '.v2-todo-kind{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surf-sunken,#F4F6FA);font:inherit;font-size:13px;font-weight:700;color:var(--ip-ink);cursor:pointer;transition:background .15s var(--ease),border-color .15s var(--ease)}',
       '.v2-todo-kind.is-on{background:var(--halo,#E9F0FF);border-color:var(--ip-blue);color:var(--ip-blue);box-shadow:0 0 0 1px var(--ip-blue) inset}',
       '.v2-todo-form{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,.8fr);gap:12px;align-items:end}',

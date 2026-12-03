@@ -1175,6 +1175,7 @@ html:not([data-hab]) .gr-tabs .v2-tab.on,html:not([data-hab]) .gr-tabs .v2-tab.o
 /* ── To do, « Type de tâche » : « Demande de rendez-vous » passait sur 2 lignes (163 px de texte pour 148 de place). Colonnes qui suivent leur texte, ordinateur seulement. ── */
 @media (min-width:1001px){
   html:not([data-hab]) body .td-m1 .v2-todo-kinds{grid-template-columns:repeat(4,auto)}
+  html:not([data-hab]) body .td-m1 .v2-todo-kinds[data-n="3"]{grid-template-columns:repeat(3,auto)}   /* 03/12/2026 : trois sortes (rendez-vous par le bouton de la fiche) */
   html:not([data-hab]) body .td-m1 .v2-todo-kind span{white-space:nowrap}
 }
 

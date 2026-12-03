@@ -94,9 +94,14 @@ test('concurrent inconnu dans l\'adresse : retour à D2P (jamais un écran vide)
   assert.equal(win.location.hash, '#concurrents/d2p/F1');
 });
 
-test('le rond de la fiche s\'appelle « Comparer » et l\'aiguillage connaît face/', () => {
+// 03/12/2026 (Will, maquette v5) : sur la fiche, « Comparer » quitte les ronds de la page pour le tiroir « Côté Intégral » (fdrTiroirPoser).
+// Restent le rond de l'ancienne fiche (fiRond) et la ligne de la feuille « Prix » du téléphone (rv2Feuille).
+test('« Comparer » : un rond sur l\'ancienne fiche, un bouton dans le tiroir de la nouvelle, et l\'aiguillage connaît face/', () => {
   const ph = lire('v2-pharma.js'), cc = lire('v2-concurrents.js');
-  assert.equal((ph.match(/'d2p', 'Comparer'\)/g) || []).length, 2);
+  assert.equal((ph.match(/fiRond\([^\n]*'d2p', 'Comparer'\)/g) || []).length, 1, 'le rond de l\'ancienne fiche');
+  assert.equal((ph.match(/fdrRond\([^\n]*'Comparer'\)/g) || []).length, 0, 'plus de rond « Comparer » sur la fiche');
+  const tir = ph.slice(ph.indexOf('function fdrTiroirPoser'), ph.indexOf('function fdrDialogue'));
+  assert.match(tir, /V2\.go\(\\'concurrents\\', \\'d2p\/' \+ c\.pidSafe \+ '\\'\)[^\n]*>Comparer<\/button>/, 'le bouton du tiroir');
   assert.doesNotMatch(ph, /Comparer D2P/);
   assert.match(cc, /\/\^\(d2p\(\\\/\|\$\)\|face\\\/\)\/\.test\(p\) && V2\.d2pRender/);
   assert.match(cc, /V2\.ccPrixOfficine = \{/);

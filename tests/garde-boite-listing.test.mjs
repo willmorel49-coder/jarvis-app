@@ -7,9 +7,11 @@ const ph = readFileSync(new URL('../crm/v2/v2-pharma.js', import.meta.url), 'utf
 const cp = readFileSync(new URL('../crm/v2/v2-comptoir.js', import.meta.url), 'utf8');
 const pdf = readFileSync(new URL('../crm/v2/v2-pdf-prospect.js', import.meta.url), 'utf8');
 
-test('le repère ne se dessine qu’en vue Intégral', () => {
-  const f = ph.slice(ph.indexOf('function lpGardeTxt'), ph.indexOf('function lpGardeSpan'));
-  assert.match(f, /if \(fc3Vue\(\) !== 'int'/);
+// 03/12/2026 (Will, maquette v5) : plus de vue Intégral sur la page → le repère ne se dessine plus nulle part (0 « nous gardons » à l'écran).
+test('le repère ne se dessine plus : une seule vue, montrable au pharmacien', () => {
+  const f = ph.slice(ph.indexOf('function lpGardeTxt'), ph.indexOf('function lpBandeau'));
+  assert.match(f, /function lpGardeTxt\(\) \{ return ''; \}/);
+  assert.doesNotMatch(ph, /'[^'\n]*nous gardons/, 'aucune chaîne affichée ne dit « nous gardons »');
 });
 test('la feuille du listing et la liste à adapter portent le repère', () => {
   const feuille = ph.slice(ph.indexOf('function fbFeuilleListe'), ph.indexOf('function lpCompte'));

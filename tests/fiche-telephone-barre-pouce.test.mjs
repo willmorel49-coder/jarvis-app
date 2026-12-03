@@ -90,27 +90,17 @@ function appareil(largeur, depart) {
   const api = new Function('window', viCode + '\nreturn { arrivee: viArrivee, lire: viLire, choisir: function (v) { viCourante = v; window.localStorage.setItem(VI_CLE, v); } };')(window);
   return { window, ...api };
 }
-test('téléphone : chaque fiche s ouvre en vue Intégral, même si le pharmacien était la dernière vue', () => {
+// 03/12/2026 (Will, maquette v5) : une seule vue (data-vue="integral" fixe, tout ce qui ne se montre pas est dans le tiroir).
+// Les trois tests de la bascule mémorisée (téléphone, rechargement, ordinateur) deviennent : quelle que soit la mémoire ou la largeur, une seule vue.
+test('une seule vue : téléphone ou ordinateur, quelle que soit la dernière vue retenue', () => {
   assert.ok(viCode.includes('function viArrivee(pid)'), 'viArrivee extraite du code');
   assert.match(src, /var vue = menu \? L1\.vue : viArrivee\(pid\);/, 'la fiche passe bien par viArrivee');
-  const t = appareil(390, { 'jarvis.fiche.vue': 'pharmacien' });
-  assert.equal(t.arrivee('2000251'), 'integral', 'arrivée sur une fiche : Intégral');
-  t.choisir('pharmacien');
-  assert.equal(t.arrivee('2000251'), 'pharmacien', 'même fiche redessinée : la vue montrée au pharmacien est gardée');
-  assert.equal(t.arrivee('2000299'), 'integral', 'autre officine : retour à Intégral');
-});
-test('téléphone : un rechargement de Safari sur la même fiche garde la vue pharmacien', () => {
-  const t = appareil(390, {});
-  assert.equal(t.arrivee('2000251'), 'integral');
-  t.choisir('pharmacien');
-  // rechargement : nouvelle page, même mémoire de l'onglet (sessionStorage) et de l'appareil (localStorage)
-  const ls = Object.fromEntries(t.window.localStorage.m), ss = t.window.sessionStorage.m;
-  const r = appareil(390, ls); for (const [k, v] of ss) r.window.sessionStorage.setItem(k, v);
-  assert.equal(r.arrivee('2000251'), 'pharmacien');
-});
-test('ordinateur : rien ne change, vue pharmacien par défaut et dernier choix retenu', () => {
-  assert.equal(appareil(1280, {}).arrivee('2000251'), 'pharmacien');
-  assert.equal(appareil(1280, { 'jarvis.fiche.vue': 'integral' }).arrivee('2000251'), 'integral');
+  for (const [l, mem] of [[390, { 'jarvis.fiche.vue': 'pharmacien' }], [390, {}], [1280, {}], [1280, { 'jarvis.fiche.vue': 'pharmacien' }]]) {
+    const t = appareil(l, mem);
+    assert.equal(t.arrivee('2000251'), 'integral', l + ' px');
+    t.choisir('pharmacien');
+    assert.equal(t.arrivee('2000251'), 'integral', l + ' px, après un ancien choix « pharmacien »');
+  }
 });
 
 // 22/11/2026 soir — « fais le meilleur UI UX sur tel » : les cinq gestes de la barre s'ouvrent dans la MÊME feuille du bas

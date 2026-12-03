@@ -29,19 +29,22 @@ test('B14 v2 : le menu « Tri » de la rangée n\'est caché qu\'au-dessus de 64
   assert.ok(bur.includes('ofl-tri-bureau'));
 });
 
-test('B5 v2 : en vue pharmacien (ordinateur), la ligne n\'écrit pas « Notre marge Intégral », ni sous le nom ; en vue Intégral, elle l\'écrit', () => {
+// 03/12/2026 (Will, maquette v5) : une seule vue, quatre colonnes (Nom, Tournée, CA, Marge du pharmacien) ; notre marge et « À rappeler » sont dans le tiroir.
+// La ligne « Intégral » ne reste que pour OPSO (oflVuePh faux).
+test('B5 v5 : la ligne n\'écrit ni notre marge ni « masquée », la marge du pharmacien reste ; hors v5 (OPSO), notre marge s\'écrit', () => {
   const V2 = { esc: (s) => String(s), voitVentesDe: () => true, fmtEur: (n) => n + ' €', titulaireDe: () => '', notreMarge: { dispo: () => true } };
   const mk = (vuePh) => new Function('V2', '_rap', 'trnDe', 'notreMargeDe', 'cl1PerV', 'oflPerMarge', 'cl1PerOff', 'oflVuePh', 'cpDe',
     fn('ligneOfl') + '; return ligneOfl;')(V2, {}, () => [], () => ({ tot: 4242 }), () => '', () => '', () => '', () => vuePh, () => '');
   const x = { p: { id: 7, name: 'Pharmacie Test', ville: 'Brest' }, ca: 1000, marge: 77 };
   const ph = mk(true)(x), int = mk(false)(x);
   assert.ok(!ph.includes('4242'), 'aucune trace de la marge dans la page');
-  assert.ok(ph.includes('masquée') && ph.includes('77 €'), 'la marge du pharmacien reste');
+  assert.ok(ph.includes('Pharmacie Test'.toLocaleUpperCase('fr-FR')), 'marqueur positif : la bonne ligne');
+  assert.ok(!ph.includes('masquée') && ph.includes('77 €'), 'la marge du pharmacien reste, pas de colonne masquée');
   assert.ok(int.includes('4242 €') && !int.includes('masquée'));
 });
 
-test('B5 v2 : une seule préférence pour la liste et la fiche, la liste d\'ordinateur seulement', () => {
-  assert.match(src, /function oflVuePh\(\) \{ return !isOpso\(\) && !telEcran\(\) && viLire\(\) === 'pharmacien'; \}/);
+test('B5 v5 : la liste est en vue unique partout sauf OPSO ; l\'ancienne bascule garde son effet sur le tri', () => {
+  assert.match(src, /function oflVuePh\(\) \{ return !isOpso\(\); \}/);
   const v = src.slice(src.indexOf('V2.oflVue = function'), src.indexOf('V2.oflTrier = function'));
   assert.match(v, /localStorage\.setItem\(VI_CLE, viCourante\)/);
   assert.match(v, /ofl\.tri === 'nm'/);

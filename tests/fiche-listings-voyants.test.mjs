@@ -21,8 +21,9 @@ test('listings : le bloc est le premier de la colonne principale de la fiche', (
 test('listings : deux tuiles, Intégral et groupement, qui ouvrent la feuille du listing', () => {
   const b = corps('fdrListings');
   assert.match(b, /onclick="V2\.fbOuvre\(\\'' \+ k \+ '\\',this\)"/);
-  assert.match(b, /tuile\('reseau', 'reseau', 'Listing produits ' \+ \(isEscale\(\) \? 'Escale' : 'Intégral'\)/);
-  assert.match(b, /tuile\('groupement', 'groupe', 'Listing groupement', esc\(f\.grp\)/);
+  // 03/12/2026 (Will, v5 — vocabulaire unifié, INVENTAIRE.md) : « Listing Intégral » et « Listing groupe d'achat »
+  assert.match(b, /tuile\('reseau', 'reseau', 'Listing ' \+ \(isEscale\(\) \? 'Escale' : 'Intégral'\)/);
+  assert.match(b, /tuile\('groupement', 'groupe', 'Listing groupe d’achat', esc\(f\.grp\)/);
   assert.match(corps('fbFeuilleListe'), /V2\.fbPdf\(.*V2\.pharmaListXlsx\(.*V2\.fbEnvoyer\(/s, 'la feuille a perdu PDF, Excel ou Envoyer');
 });
 
