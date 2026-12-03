@@ -103,7 +103,10 @@ jobs:
           if [ "${libre:-0}" -lt 2 ]; then echo "::error::Moins de 2 Go libres sur le Mac : contrôle refusé (faire de la place, puis relancer)"; exit 1; fi
           echo "python3 = $(command -v python3) ($(python3 -V 2>&1)) · node $(node -v)"
 
+      # Le contrôle n'envoie jamais rien : pas de jeton gardé dans le dossier de travail (Mac compris).
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Les données des robots sont publiées par les horaires
         run: |
@@ -230,7 +233,7 @@ jobs:
 
       - name: Servir l'app + smoke test (chargement + zéro erreur JS) · Chromium
         run: |
-          python3 -m http.server 8080 >/dev/null 2>&1 &
+          python3 -m http.server 8080 --bind 127.0.0.1 >/dev/null 2>&1 &
           sleep 2
           BROWSER=chromium node .github/scripts/smoke.mjs
 
@@ -238,7 +241,7 @@ jobs:
       # il accepte des choses que Safari refuse.
       - name: Smoke test · WebKit (Safari)
         run: |
-          python3 -m http.server 8081 >/dev/null 2>&1 &
+          python3 -m http.server 8081 --bind 127.0.0.1 >/dev/null 2>&1 &
           sleep 2
           PORT=8081 BROWSER=webkit node .github/scripts/smoke.mjs
 
@@ -249,7 +252,7 @@ jobs:
           JARVIS_CI_EMAIL: ${{ secrets.JARVIS_CI_EMAIL }}
           JARVIS_CI_MOT_DE_PASSE: ${{ secrets.JARVIS_CI_MOT_DE_PASSE }}
         run: |
-          python3 -m http.server 8082 >/dev/null 2>&1 &
+          python3 -m http.server 8082 --bind 127.0.0.1 >/dev/null 2>&1 &
           sleep 2
           PORT=8082 BROWSER=webkit node .github/scripts/parcours-connecte.mjs
 
@@ -258,7 +261,7 @@ jobs:
           JARVIS_CI_EMAIL: ${{ secrets.JARVIS_CI_EMAIL }}
           JARVIS_CI_MOT_DE_PASSE: ${{ secrets.JARVIS_CI_MOT_DE_PASSE }}
         run: |
-          python3 -m http.server 8083 >/dev/null 2>&1 &
+          python3 -m http.server 8083 --bind 127.0.0.1 >/dev/null 2>&1 &
           sleep 2
           PORT=8083 BROWSER=chromium node .github/scripts/parcours-connecte.mjs
 
