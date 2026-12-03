@@ -101,7 +101,7 @@
       var id = 'v2n-' + Math.random().toString(36).slice(2, 9);
       var cle = 'note:' + scopeType + ':' + scopeId;
       return '<div class="v2-notes-box v2-card" id="' + id + '" data-st="' + esc(scopeType) + '" data-sid="' + esc(String(scopeId)) + '">' +
-          '<div class="v2-notes-hd">' + (V2.ICO ? V2.ICO('spark', 16, 2) : '') + '<span>' + esc(opts.titre || 'Note personnelle') + '</span></div>' +
+          '<div class="v2-notes-hd">' + (V2.ICO ? V2.ICO('spark', 16, 2) : '') + '<span>' + esc(opts.titre || 'Notes') + '</span></div>' +
           '<div class="v2-notes-list"><div class="v2-notes-empty">Chargement…</div></div>' +
           // 26/10/2026 — v2 : les 4 phrases toutes faites, au-dessus du champ (fiche officine seulement) ; un appui écrit la phrase DANS le champ
           (scopeType === 'client' ? '<div class="v2-notes-puces" role="group" aria-label="Phrases toutes faites">' +

@@ -1533,3 +1533,13 @@ html .v2-top.gx-top .gx-onglets .tp-m:focus-visible{outline:2px solid var(--grp-
 #v2-root .gtrn-pas button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--grp-accent-d); color: #fff; font: 800 22px/1 -apple-system, system-ui, sans-serif; cursor: pointer; }
 #v2-root .gtrn-pas span { padding: 0 10px; font-variant-numeric: tabular-nums; }
 @media (max-width: 700px) { #v2-root .gtrn-pas { top: 60px; } }   /* sous « Toutes les tournées · Les adhérentes », à côté du zoom */
+/* 03/12/2026 — mesuré à 390 px : le zoom fait 48 px de large (10 → 58), les flèches posées à 56 px le chevauchaient de 2 px. Décalées à 68 px,
+   jamais plus larges que la carte (le libellé se coupe à 360 px). Sous 400 px, les deux boutons du haut passaient aussi sur le zoom : resserrés. */
+@media (max-width: 700px) {
+  #v2-root .gtrn-pas { left: 68px; max-width: calc(100% - 78px); box-sizing: border-box; }
+  #v2-root .gtrn-pas span { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 0 8px; }
+}
+@media (max-width: 400px) {
+  #v2-root .gtrn-btns { gap: 4px; }
+  #v2-root .gtrn-btns button { padding: 0 9px; font-size: 12px; }
+}
