@@ -19,9 +19,7 @@
   var ICO = function (n, s, w) { return V2.ICO ? V2.ICO(n, s, w) : (window.ICO ? window.ICO(n, s, w) : ''); };
 
   // ── Réglages d'affichage ──────────────────────────────────────────
-  var GH_API = 'https://api.github.com/repos/willmorel49-coder/jarvis-app/actions/runs';
-  var GH_CI = 'CI (contrôle avant prod)', GH_RDV = 'Gardien de la prise de rendez-vous';
-  var GH_ETAPE = 'Installer Playwright';
+  var GH_SEAU = 'donnees-protegees', GH_ETAT = 'etat-github.json', GH_RELEVE_MAX_MS = 2 * 3600 * 1000;
   var GH_CACHE_MS = 5 * 60 * 1000, GH_DELAI_MS = 9000, GH_SEUIL_S = 120;
   var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   var ROLES = { admin: 'Administrateurs', commercial: 'Commerciaux', opso: 'Espace OPSO' };
@@ -92,33 +90,17 @@
       if (s && s.d && maintenant - s.t < GH_CACHE_MS) { ghMem = s; return Promise.resolve(s.d); }
     } catch (e) {}
     var delai = new Promise(function (ok) { setTimeout(function () { ok({ ok: false }); }, GH_DELAI_MS); });
-    var lecture = fetch(GH_API + '?per_page=30', { headers: { Accept: 'application/vnd.github+json' } })
-      .then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); })
-      .then(function (j) {
-        var runs = (j && j.workflow_runs) || [];
-        var finis = function (nom) { return runs.filter(function (r) { return r.name === nom && r.status === 'completed'; }); };
-        var dernier = function (nom) {
-          var l = finis(nom)[0]; if (!l) return null;
-          var t0 = new Date(l.run_started_at || l.created_at).getTime(), t1 = new Date(l.updated_at).getTime();
-          return { conclusion: l.conclusion, quand: l.updated_at, duree: (t1 - t0) / 1000 };
-        };
-        var d = { ok: true, ci: dernier(GH_CI), rdv: dernier(GH_RDV), etapes: null };
-        var cinq = finis(GH_CI).slice(0, 5);
-        return Promise.all(cinq.map(function (r) {
-          return fetch(GH_API + '/' + r.id + '/jobs', { headers: { Accept: 'application/vnd.github+json' } })
-            .then(function (x) { if (!x.ok) throw new Error('http'); return x.json(); })
-            .then(function (jj) {
-              var st = null;
-              (jj.jobs || []).forEach(function (job) {
-                (job.steps || []).forEach(function (e) {
-                  if (!st && String(e.name).indexOf(GH_ETAPE) === 0 && e.started_at && e.completed_at) {
-                    st = (new Date(e.completed_at).getTime() - new Date(e.started_at).getTime()) / 1000;
-                  }
-                });
-              });
-              return { quand: r.updated_at, s: st };
-            });
-        })).then(function (liste) { d.etapes = liste; return d; }, function () { return d; });
+    // 03/12/2026 — le dépôt devient privé : plus d'API publique. Le Mac (robot ~/etat-github) relève les contrôles toutes
+    // les 30 min et dépose etat-github.json dans le seau fermé ; lu ici à chaque ouverture. Relevé de plus de 2 h = illisible.
+    var c = sb();
+    var lecture = (c && c.storage ? c.storage.from(GH_SEAU).download(GH_ETAT) : Promise.reject(new Error('seau')))
+      .then(function (r) { if (!r || r.error || !r.data) throw new Error('seau'); return r.data.text(); })
+      .then(function (t) {
+        var j = JSON.parse(t);
+        var age = Date.now() - new Date(j.releve_a).getTime();
+        if (!(age < GH_RELEVE_MAX_MS)) return { ok: false, vieux: j.releve_a };
+        var d = function (x) { return x ? { conclusion: x.conclusion, quand: x.quand, duree: x.duree } : null; };
+        return { ok: true, ci: d(j.ci), rdv: d(j.rdv), etapes: (j.etapes || []).map(function (e) { return { quand: e.quand, s: e.s }; }) };
       })
       .catch(function () { return { ok: false }; });
     return Promise.race([lecture, delai]).then(function (d) {
@@ -226,9 +208,9 @@
     return h + '</div>';
   }
   function controles() {
-    var h = '<section class="mp-sec" data-sc="controles"><div class="mp-sh"><h2>Contrôles automatiques</h2><span>Lus sur GitHub à chaque ouverture de cet écran.</span></div><div class="mp-card">';
+    var h = '<section class="mp-sec" data-sc="controles"><div class="mp-sh"><h2>Contrôles automatiques</h2><span>Relevés sur GitHub par le Mac toutes les 30 min.</span></div><div class="mp-card">';
     if (!gh || !gh.ok) {
-      h += '<div class="mp-vide sc-calme" data-gh="illisible">Contrôles GitHub illisibles pour l’instant</div>';
+      h += '<div class="mp-vide sc-calme" data-gh="illisible">' + (gh && gh.vieux ? 'Dernier relevé du Mac ' + esc(ilYa(gh.vieux)) + ' : Mac éteint ou endormi' : 'Contrôles GitHub illisibles pour l’instant') + '</div>';
     } else {
       h += ligneRun('Contrôle avant mise en ligne', gh.ci) + ligneRun('Gardien de la prise de rendez-vous', gh.rdv) + barres();
     }

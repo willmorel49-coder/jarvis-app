@@ -23,7 +23,7 @@
   var ICO = function (n, s, w) { return V2.ICO ? V2.ICO(n, s, w) : (window.ICO ? window.ICO(n, s, w) : ''); };
 
   // ── Réglages ──────────────────────────────────────────────────────
-  var GH = 'https://api.github.com/repos/willmorel49-coder/jarvis-app';
+  var SEAU = 'donnees-protegees', ETAT_GH = 'etat-github.json', RELEVE_MAX_MS = 2 * 3600 * 1000;
   var GH_CACHE_MS = 5 * 60 * 1000, GH_DELAI_MS = 9000, RELIRE_MS = 2 * 60 * 1000;
   // Seuils de La santé, validés par Will le 30/11/2026 : au-delà, la ligne passe « À regarder ».
   // Offilog : le robot dépose le LUNDI vers 7 h, une fois par semaine → 8 j (alerte le mardi si le lundi a sauté).
@@ -136,21 +136,28 @@
   }
   function nAcces(k) { return personnes().filter(function (p) { var v = a(p, k); return v === true || v === 'toujours'; }).length; }
 
-  // ── GitHub : API publique, sans jeton, depuis le navigateur ───────
+  // ── Contrôles GitHub : relevés par le Mac (robot ~/etat-github, 03/12/2026) ──
+  // Le dépôt devient privé : l'API publique de GitHub ne répond plus. Le Mac dépose etat-github.json dans le seau fermé
+  // toutes les 30 min ; lu ici à chaque ouverture (jamais rangé sur l'appareil). Relevé trop vieux = « Illisible », jamais vert.
+  // Infos et brief du matin : leur date de fabrication, lue dans le fichier publié lui-même.
   function lireJson(url) {
-    return fetch(url, { headers: { Accept: 'application/vnd.github+json' } }).then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); });
+    return fetch(url, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); });
   }
-  function run(fichier) {
-    return lireJson(GH + '/actions/workflows/' + fichier + '/runs?status=completed&per_page=1').then(function (j) {
-      var l = j && j.workflow_runs && j.workflow_runs[0];
-      return l ? { conclusion: l.conclusion, quand: l.updated_at } : null;
-    }).catch(function () { return undefined; });
+  function releve() {
+    var c = sb();
+    if (!c || !c.storage) return Promise.resolve(undefined);
+    return c.storage.from(SEAU).download(ETAT_GH).then(function (r) {
+      if (!r || r.error || !r.data) throw new Error('seau');
+      return r.data.text();
+    }).then(function (t) { return JSON.parse(t); }).catch(function () { return undefined; });
   }
-  function commit(chemin) {
-    return lireJson(GH + '/commits?path=' + encodeURIComponent(chemin) + '&per_page=1').then(function (j) {
-      var c = j && j[0] && j[0].commit;
-      return (c && ((c.committer && c.committer.date) || (c.author && c.author.date))) || null;
-    }).catch(function () { return undefined; });
+  function run(rel, cle) {
+    if (!rel) return undefined;
+    if (!(Date.now() - new Date(rel.releve_a).getTime() < RELEVE_MAX_MS)) return { vieux: rel.releve_a };
+    return rel[cle] ? { conclusion: rel[cle].conclusion, quand: rel[cle].quand } : null;
+  }
+  function fabrique(fichier, champ) {
+    return lireJson(fichier + '?t=' + Date.now()).then(function (j) { return (j && j[champ]) || null; }).catch(function () { return undefined; });
   }
   function ghLire() {
     var t = Date.now();
@@ -159,8 +166,8 @@
       var s = JSON.parse(sessionStorage.getItem('adm-gh') || 'null');
       if (s && s.d && t - s.t < GH_CACHE_MS) { ghMem = s; return Promise.resolve(s.d); }
     } catch (e) {}
-    var lecture = Promise.all([run('ci.yml'), run('gardien-rdv.yml'), commit('crm/v2/infos-jour.json'), commit('crm/v2/brief-jour.json')])
-      .then(function (r) { return { ci: r[0], rdv: r[1], infos: r[2], brief: r[3] }; });
+    var lecture = Promise.all([releve(), fabrique('infos-jour.json', 'generated_at'), fabrique('brief-jour.json', 'genere')])
+      .then(function (r) { return { ci: run(r[0], 'ci'), rdv: run(r[0], 'rdv'), infos: r[1], brief: r[2] }; });
     var delai = new Promise(function (ok) { setTimeout(function () { ok({}); }, GH_DELAI_MS); });
     return Promise.race([lecture, delai]).then(function (d) {
       var complet = d && d.ci !== undefined && d.rdv !== undefined && d.infos !== undefined && d.brief !== undefined;
@@ -200,6 +207,7 @@
   function ligneRun(nom, r) {
     if (r === undefined) return { nom: nom, etat: gh ? 'illisible' : 'lecture', det: gh ? 'La lecture n’a pas abouti.' : 'Lecture…' };
     if (!r) return { nom: nom, etat: 'illisible', det: 'Aucun passage lu.' };
+    if (r.vieux) return { nom: nom, etat: 'illisible', det: 'Dernier relevé du Mac ' + ilYa(r.vieux) + ' : Mac éteint ou endormi.' };
     var rouge = r.conclusion === 'failure' || r.conclusion === 'timed_out';
     var mot = r.conclusion === 'success' ? 'Vert' : (rouge ? 'Rouge' : (r.conclusion === 'cancelled' ? 'Arrêté' : 'Passé'));
     return { nom: nom, etat: rouge ? 'alerte' : 'ok', det: mot + ', dernier passage ' + ilYa(r.quand) + '.' };
