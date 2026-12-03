@@ -30,5 +30,11 @@ test('jamais au PDF ni à l’Excel', () => {
   assert.doesNotMatch(pdf, /lpGarde|notreMargeBoite|nous gardons/i);
   const x = ph.slice(ph.indexOf('V2.pharmaListXlsx'), ph.indexOf('V2.pharmaListXlsx') + 6000);
   assert.doesNotMatch(x, /lpGarde|notreMargeBoite/);
-  assert.equal((ph.match(/lpGardeTxt\(/g) || []).length, 3);   // la définition + les deux lignes de la feuille, nulle part ailleurs
+  assert.equal((ph.match(/lpGardeTxt\(/g) || []).length, 4);   // la définition + les deux lignes du listing + « À pousser », nulle part ailleurs
+});
+test('la feuille « À pousser » porte le repère, sur le prix net de la ligne', () => {
+  const f = ph.slice(ph.indexOf('function fbFeuillePousser'), ph.indexOf('function fbFeuilleLogiciel'));
+  assert.match(f, /lpGardeTxt\(r\)/);
+  const a = ph.slice(ph.indexOf('function aPousser'), ph.indexOf('function recoScopeToggle'));
+  assert.match(a, /prix_ip: ip/);
 });

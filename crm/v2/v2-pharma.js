@@ -944,10 +944,10 @@
       if (owned.has(cip)) return;
       var b = bIdx.get(cip); if (!b) return;
       var cat = classify(b, cip); if (!cat || cat === 'gen' || cat === 'genp') return;
-      if (!(V2.bestPrice(b, pid).ip > 0)) return;
+      var ip = V2.bestPrice(b, pid).ip; if (!(ip > 0)) return;   // 03/12/2026 : le net est gardé sur la ligne pour le repère « nous gardons » (lpGardeTxt)
       var pn = net.total ? e.ph.size / net.total : 0, eg = grp ? grp.map.get(cip) : null;
       var pg = grp && grp.total ? (eg ? eg.ph.size : 0) / grp.total : 0;
-      rows.push({ cip: cip, designation: b.designation || '', cat: cat, pn: pn, pg: pg, score: grp ? (pg + pn) / 2 : pn, qte: e.qte });
+      rows.push({ cip: cip, designation: b.designation || '', cat: cat, pn: pn, pg: pg, score: grp ? (pg + pn) / 2 : pn, qte: e.qte, prix_ip: ip });
     });
     rows.sort(function (a, b) { return b.score - a.score || b.qte - a.qte; });
     // 27/11/2026 — choix de Will (« remettre dans l'ordre ») : les mêmes produits, montrés du plus grand pourcentage affiché (part de son groupement) au plus petit
@@ -2974,7 +2974,7 @@
       : 'Part des ' + V2.fmtNum(ap.nNet) + ' officines du réseau Intégral qui le commandent') + ' · hors génériques</p><ul class="fbs-pl fbs-ap">';
     ap.rows.forEach(function (r) {
       var p = Math.min(100, Math.round((g ? r.pg : r.pn) * 100)), pn = Math.min(100, Math.round(r.pn * 100));
-      h += '<li class="fbs-pr" data-cip="' + esc(r.cip) + '"><span class="fbs-pn">' + l1NomProduit(r) + '<small>' + esc(l1CatLabel(r.cat)) + (g ? ' · réseau ' + l1Pct(pn) : '') + '</small></span>' +
+      h += '<li class="fbs-pr" data-cip="' + esc(r.cip) + '"><span class="fbs-pn">' + l1NomProduit(r) + '<small>' + esc(l1CatLabel(r.cat)) + (g ? ' · réseau ' + l1Pct(pn) : '') + lpGardeTxt(r) + '</small></span>' +
         '<span class="fbs-pb" aria-hidden="true"><i style="width:' + p + '%"></i></span><b>' + l1Pct(p) + '</b></li>';
     });
     h += '</ul>';
