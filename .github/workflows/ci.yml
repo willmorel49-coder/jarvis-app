@@ -95,7 +95,9 @@ jobs:
       - name: Préparer le Mac (veille, disque, Playwright)
         if: runner.os == 'macOS'
         run: |
-          caffeinate -is -t 1800 >/dev/null 2>&1 &
+          # Lié au processus de la tâche (Runner.Worker) : tombe avec lui (essai du 03/12 : un `-t` seul survivait 30 min).
+          w=$(pgrep -n -f "bin/Runner.Worker" || echo "$PPID")
+          caffeinate -is -w "$w" -t 1800 >/dev/null 2>&1 &
           libre=$(df -g / | awk 'NR==2 {print $4}')
           echo "disque libre : ${libre} Go"
           if [ "${libre:-0}" -lt 2 ]; then echo "::error::Moins de 2 Go libres sur le Mac : contrôle refusé (faire de la place, puis relancer)"; exit 1; fi
@@ -276,6 +278,12 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Garder le Mac éveillé pendant la publication
+        if: runner.os == 'macOS'
+        run: |
+          w=$(pgrep -n -f "bin/Runner.Worker" || echo "$PPID")
+          caffeinate -is -w "$w" -t 900 >/dev/null 2>&1 &
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # include-hidden-files : comme l'ancienne publication depuis la branche
@@ -324,6 +332,11 @@ jobs:
       contents: read
       actions: write
     steps:
+      - name: Garder le Mac éveillé (essai)
+        if: runner.os == 'macOS'
+        run: |
+          w=$(pgrep -n -f "bin/Runner.Worker" || echo "$PPID")
+          caffeinate -is -w "$w" -t 900 >/dev/null 2>&1 &
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
