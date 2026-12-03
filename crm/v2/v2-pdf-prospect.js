@@ -76,7 +76,7 @@
     var cats = (data.cats || []).map(function (k) {
       // sur : total qui sert de base à la part (nouveautés du listing groupement = pharmacies du RÉSEAU, 24/11/2026) ; 0 = c.panel
       return { label: k.cat.label, sub: k.cat.sub || '', color: k.cat.color || BLEU, sur: k.sur || 0, rows: k.rows.map(function (r) {
-        return { d: r.designation || String(r.cip), ppht: r.prix_ht > 0 ? r.prix_ht : null, net: r.prix_ip > 0 ? r.prix_ip : null, n: r.sortie || 0, s: r.sur || 0, froid: !!r.froid, offre: !!r.offre, nouv: !!r.nouv };
+        return { d: r.designation || String(r.cip), cip: String(r.cip == null ? '' : r.cip).replace(/[^0-9A-Za-z]/g, ''), ppht: r.prix_ht > 0 ? r.prix_ht : null, net: r.prix_ip > 0 ? r.prix_ip : null, n: r.sortie || 0, s: r.sur || 0, froid: !!r.froid, offre: !!r.offre, nouv: !!r.nouv };
       }) };
     }).filter(function (k) { return k.rows.length; });
     var tot = cats.reduce(function (a, k) { return a + k.rows.length; }, 0);
@@ -160,7 +160,7 @@
         '<span style="font-size:17px;font-weight:800;letter-spacing:-.3px">' + esc(k.label) + (s ? ' <span style="font-weight:600;color:' + PALE + ';font-size:13px">(suite)</span>' : '') + '</span>' +
         '<span style="font-size:11px;color:' + GRIS + '">' + esc(k.sub) + '</span>' +
         '<span style="margin-left:auto;font-size:10px;color:' + PALE + '">' + k.rows.length + ' produits</span></div>' +
-        '<div style="display:flex;gap:14px;padding:6px 0 2px;font-size:8.5px;font-weight:700;letter-spacing:.8px;color:' + PALE + ';text-transform:uppercase"><div style="flex:1">Produit</div><div style="width:112px;white-space:nowrap">' + (c.reseau || k.sur ? 'Part du réseau' : 'Part du groupement') + '</div><div style="width:62px;text-align:right">Tarif</div><div style="width:74px;text-align:right;color:' + BLEU + '">Prix net</div></div>';
+        '<div style="display:flex;gap:14px;padding:6px 0 2px;font-size:8.5px;font-weight:700;letter-spacing:.8px;color:' + PALE + ';text-transform:uppercase"><div style="flex:1">Produit</div><div style="width:84px">CIP</div><div style="width:112px;white-space:nowrap">' + (c.reseau || k.sur ? 'Part du réseau' : 'Part du groupement') + '</div><div style="width:62px;text-align:right">Tarif</div><div style="width:74px;text-align:right;color:' + BLEU + '">Prix net</div></div>';
     };
     blocks.push({ t: 'autre', mt: 0, h:
       '<div style="display:flex;align-items:center;justify-content:space-between">' +
@@ -181,6 +181,8 @@
         var n = nom(r.d), p = pct(r.n, c, r.s);
         blocks.push({ t: 'row', f: ki, mt: 0, h: '<div style="display:flex;align-items:center;gap:14px;padding:7px 0;border-bottom:1px solid ' + FILET + '">' +
           '<div style="flex:1;min-width:0;font-size:11.5px;line-height:1.3;color:' + ENCRE + '"><b style="font-weight:700">' + esc(n.m) + '</b> <span style="color:' + GRIS + '">' + esc(n.r) + '</span>' + tags(r, 'font-size:7.5px;font-weight:700;letter-spacing:.4px;border:1px solid;border-radius:4px;padding:1px 4px;margin-left:4px;vertical-align:1px') + '</div>' +
+          // 03/12/2026 — retour des commerciaux : le CIP de chaque produit, pour le saisir dans le logiciel de l'officine
+          '<div style="width:84px;font-family:PdfPlexMono,ui-monospace,monospace;font-size:9.5px;color:' + GRIS + ';white-space:nowrap">' + esc(r.cip) + '</div>' +
           '<div style="width:112px;display:flex;align-items:center;gap:7px"><div style="flex:1;height:4px;border-radius:2px;background:#EDF1F7"><div style="height:4px;border-radius:2px;width:' + p + '%;background:#80A7F2"></div></div><span style="font-size:10px;color:' + GRIS + ';width:30px;text-align:right">' + p + ' %</span></div>' +
           '<div style="width:62px;text-align:right;font-size:10px;color:' + PALE + '">' + tarif(r) + '</div>' +
           '<div style="width:74px;text-align:right;font-size:14px;font-weight:800;color:' + BLEU + '">' + eur(r.net) + '</div></div>' });

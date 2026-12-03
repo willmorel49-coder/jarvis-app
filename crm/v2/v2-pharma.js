@@ -2839,7 +2839,7 @@
     var h = lpBandeau(c.pidBrut, k) + '<p class="fbs-k">Les 5 premiers · part des officines ' + (g ? 'de ' + esc(c.grp) : 'du réseau Intégral') + ' qui le commandent</p><ul class="fbs-pl">';
     l1Premiers(data).slice(0, 5).forEach(function (x) {
       var p = l1PartDes(x.r, data.total);
-      h += '<li class="fbs-pr"><span class="fbs-pn">' + l1NomProduit(x.r) + '<small>' + esc(l1CatLabel(x.cat)) + '</small></span><span class="fbs-pb" aria-hidden="true"><i style="width:' + p + '%"></i></span><b>' + l1Pct(p) + '</b></li>';
+      h += '<li class="fbs-pr"><span class="fbs-pn">' + l1NomProduit(x.r) + '<small>' + esc(l1CatLabel(x.cat)) + lpCipTxt(x.r) + '</small></span><span class="fbs-pb" aria-hidden="true"><i style="width:' + p + '%"></i></span><b>' + l1Pct(p) + '</b></li>';
     });
     h += '</ul><button type="button" class="fbs-lp-go" onclick="V2.fbLp(\'' + k + '\')">' + fbIc('note', 18) + '<span>Adapter la liste<small>retirer ou ajouter des produits</small></span></button>';
     var voir = !!(V2.pages && V2.pages.produits);
@@ -2853,6 +2853,8 @@
   // ── 03/12/2026 — « Adapter la liste » (retour des commerciaux) : la feuille du listing donne la main sur ses produits.
   function lpCompte(d) { return ((d && d.cats) || []).reduce(function (s, o) { return s + o.rows.length; }, 0); }
   function lpCip(v) { return String(v == null ? '' : v).replace(/[^0-9A-Za-z]/g, ''); }
+  // 03/12/2026 — retour des commerciaux : le CIP de chaque produit du listing, lu au comptoir pour le saisir dans le logiciel
+  function lpCipTxt(r) { var c = lpCip(r && r.cip); return c ? ' · <span class="fbs-cip">CIP ' + esc(c) + '</span>' : ''; }
   function lpBandeau(pid, k) {
     var x = lpDe(pid, k); if (!x.out.length && !x.add.length) return '';
     var t = [];
@@ -2862,7 +2864,7 @@
   }
   function lpLi(r, cat, k, retire) {
     var cip = lpCip(r.cip);
-    return '<li class="fbs-pr fbs-lp-l' + (retire ? ' is-out' : '') + '" data-cip="' + cip + '"><span class="fbs-pn">' + l1NomProduit(r) + '<small>' + esc(l1CatLabel(cat)) + (r.ajout ? ' · ajouté par vous' : '') + '</small></span>' +
+    return '<li class="fbs-pr fbs-lp-l' + (retire ? ' is-out' : '') + '" data-cip="' + cip + '"><span class="fbs-pn">' + l1NomProduit(r) + '<small>' + esc(l1CatLabel(cat)) + lpCipTxt(r) + (r.ajout ? ' · ajouté par vous' : '') + '</small></span>' +
       '<button type="button" class="fbs-lp-t" aria-pressed="' + (retire ? 'true' : 'false') + '" onclick="V2.fbLpBascule(\'' + k + '\',\'' + cip + '\')">' + (retire ? 'Remettre' : 'Retirer') + '</button></li>';
   }
   function fbFeuilleAdapter(k) {
