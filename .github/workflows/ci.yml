@@ -44,7 +44,8 @@ permissions:
 # Une seule publication à la fois, jamais interrompue en cours de route. Les passages
 # arrivés entre-temps se résument au plus récent, qui contient tous les commits d'avant.
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.ref) || 'publication' }}
+  # 03/12/2026 : un lancement sur une autre branche que main ne publie jamais → sa propre file (sinon il prend la place d'une vraie publication).
+  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.ref) || (github.ref != 'refs/heads/main' && format('ci-essai-{0}', github.ref)) || 'publication' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
