@@ -210,6 +210,13 @@
       '.mfr-lignes .mfr-l:last-child{border-bottom:none;padding-bottom:0}',
       '.mfr-l span:first-child{color:var(--muted)}',
       '.mfr-l b{font-family:var(--mono);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}',
+      // « L'essentiel » : les chiffres du haut, en lignes. Deux colonnes sur grand
+      // écran (4 lignes tiennent sur 2 rangs), une seule sous 920 px.
+      '.mfr-ess{margin-top:var(--gap-grid)}',
+      '.mfr-ess h2{font-size:17px;font-weight:800;letter-spacing:-.025em}',
+      '.mfr-ess .mfr-l b{text-align:right;min-width:0}',
+      '@media(min-width:921px){.mfr-ess .mfr-lignes{grid-template-columns:1fr 1fr;column-gap:var(--sp-7)}',
+      ' .mfr-ess .mfr-l:nth-last-child(2):nth-child(odd){border-bottom:none;padding-bottom:0}}',
       '.mfr-note{background:var(--card-2);border:1px solid var(--line);border-radius:var(--r-md);',
       ' padding:var(--sp-4);font-size:12.5px;color:var(--muted);line-height:1.65;margin-top:var(--gap-grid)}',
       '.mfr-note b{color:var(--ip-ink-2)}',
@@ -368,22 +375,23 @@
       if (meilleure < 0 || v > indice(p.re, meilleure)) meilleure = i;
       if (pire < 0 || v < indice(p.re, pire)) pire = i;
     });
+    // Une seule mise en forme sur l'écran (consigne de Will du 02/12/2026) : les
+    // chiffres du haut étaient 4 grosses tuiles, seul bloc de ce dessin ici. Ils
+    // passent en lignes « libellé · valeur », le dessin de « La fiche » et du
+    // résumé « Au-delà du médicament ». Les boîtes sont déjà dans « La fiche »,
+    // les euros de chaque région dans la liste des régions : pas de doublon.
     // Toutes les régions sans indice (référence à 0 € partout) : pas de superlatif.
-    var kpiReg = meilleure < 0 ? '' :
-      '<div class="v2-kpi k4"><div class="v2-kpi-l">Là où il pèse le plus</div>' +
-      '<div class="v2-kpi-v" style="font-size:19px">' + esc(S.REG[meilleure].n) + '</div>' +
-      '<div class="v2-kpi-d">indice ' + nb(indice(p.re, meilleure)) + ' · ' + eur(p.re[meilleure]) + '</div></div>' +
-      '<div class="v2-kpi k3"><div class="v2-kpi-l">Là où il pèse le moins</div>' +
-      '<div class="v2-kpi-v" style="font-size:19px">' + esc(S.REG[pire].n) + '</div>' +
-      '<div class="v2-kpi-d">indice ' + nb(indice(p.re, pire)) + ' · ' + eur(p.re[pire]) + '</div></div>';
+    var lignes = [
+      ['Marché France en ' + esc(MR.annee), eur(p.e)],
+      ['Nos officines qui en achètent', nb(p.nbph) + ' sur ' + nb(S.nOff)]
+    ];
+    if (meilleure >= 0) lignes.push(
+      ['Là où il pèse le plus', esc(S.REG[meilleure].n) + ' · indice ' + nb(indice(p.re, meilleure))],
+      ['Là où il pèse le moins', esc(S.REG[pire].n) + ' · indice ' + nb(indice(p.re, pire))]);
 
-    return '<div class="v2-kpis" style="margin-top:var(--gap-grid)">' +
-      '<div class="v2-kpi k1"><div class="v2-kpi-l">Marché France</div>' +
-      '<div class="v2-kpi-v">' + eur(p.e) + '</div>' +
-      '<div class="v2-kpi-d">' + uni(p.b) + ' de boîtes remboursées en ' + esc(MR.annee) + '</div></div>' +
-      '<div class="v2-kpi k2"><div class="v2-kpi-l">Nos officines qui en achètent</div>' +
-      '<div class="v2-kpi-v">' + nb(p.nbph) + '</div>' +
-      '<div class="v2-kpi-d">sur ' + nb(S.nOff) + ' du fichier</div></div>' + kpiReg + '</div>' +
+    return '<section class="v2-card mfr-ess"><h2>L\'essentiel</h2><div class="mfr-lignes">' +
+      lignes.map(function (l) { return '<div class="mfr-l"><span>' + l[0] + '</span><b>' + l[1] + '</b></div>'; }).join('') +
+      '</div></section>' +
 
       '<div class="mfr-cols"><section class="v2-card"><h2>Les ' + nb(S.NR) + ' régions</h2>' +
       '<p class="mfr-sub">Euros remboursés, puis l\'indice : 100 = la région pèse sur cette ' +
