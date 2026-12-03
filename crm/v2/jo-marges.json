@@ -1,8 +1,21 @@
 {
- "generated_at": "2026-12-02T02:57:21.061049+00:00",
+ "generated_at": "2026-12-03T07:44:40.973981+00:00",
  "source": "Journal officiel · open data DILA",
- "count": 10,
+ "count": 11,
  "items": [
+  {
+   "id": "JORFTEXT000055177550",
+   "titre": "Arrêté du 1er décembre 2026 modifiant la liste des spécialités pharmaceutiques prises en charge en sus des prestations d'hospitalisation mentionnée à l'article L. 162-22-7 du code de la sécurité sociale",
+   "url": "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000055177550",
+   "jo": "2026-12-03",
+   "signe_le": "2026-12-01",
+   "motifs": [
+    "prix des spécialités (L.162-16-6)"
+   ],
+   "resume": null,
+   "date_effet": null,
+   "a_venir": false
+  },
   {
    "id": "JORFTEXT000055175366",
    "titre": "Décision du 24 novembre 2026 modifiant le montant des tarifs forfaitaires de responsabilité pour des groupes génériques",
