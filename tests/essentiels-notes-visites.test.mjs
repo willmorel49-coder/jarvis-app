@@ -48,7 +48,8 @@ test('fiche Essentiels : une non-cliente écrit sous son CIP, une cliente sous s
   const cle = new Function('p', m[1]);
   assert.equal(cle({ id: 'LST-1234567', code: '1234567', inDb: false }), '1234567');
   assert.equal(cle({ id: '7654321', code: '7654321', inDb: true }), '7654321');
-  assert.match(src, /V2\.notes\.section\('client', cle\)/, 'même type de rangement que JARVIS : « client »');
+  assert.match(src, /V2\.notes\.section\('client', cle[,)]/, 'même type de rangement que JARVIS : « client »');
+  assert.doesNotMatch(src.slice(src.indexOf('function notesHtml'), src.indexOf('function dateVisite')), /personnelle/, 'notes partagées : jamais « personnelle » côté Essentiels');
 });
 
 test('notes et visites chargées par Essentiels seulement (ni OPSO ni Aporega ne lisent les notes d’Intégral)', () => {

@@ -94,18 +94,20 @@
 
   V2.notes = {
     // conteneur (vide) posé dans le HTML de la fiche ; hydraté ensuite
-    section: function (scopeType, scopeId) {
+    // `opts` (facultatif) : { titre, invite } — 03/12/2026, Essentiels partage ses notes avec JARVIS : « personnelle » y serait faux.
+    section: function (scopeType, scopeId, opts) {
       ensureCss();
+      opts = opts || {};
       var id = 'v2n-' + Math.random().toString(36).slice(2, 9);
       var cle = 'note:' + scopeType + ':' + scopeId;
       return '<div class="v2-notes-box v2-card" id="' + id + '" data-st="' + esc(scopeType) + '" data-sid="' + esc(String(scopeId)) + '">' +
-          '<div class="v2-notes-hd">' + (V2.ICO ? V2.ICO('spark', 16, 2) : '') + '<span>Note personnelle</span></div>' +
+          '<div class="v2-notes-hd">' + (V2.ICO ? V2.ICO('spark', 16, 2) : '') + '<span>' + esc(opts.titre || 'Note personnelle') + '</span></div>' +
           '<div class="v2-notes-list"><div class="v2-notes-empty">Chargement…</div></div>' +
           // 26/10/2026 — v2 : les 4 phrases toutes faites, au-dessus du champ (fiche officine seulement) ; un appui écrit la phrase DANS le champ
           (scopeType === 'client' ? '<div class="v2-notes-puces" role="group" aria-label="Phrases toutes faites">' +
             ['À rappeler', 'Commande en cours', 'Rendez-vous pris', 'Absent, repasser'].map(function (t) { return '<button type="button" class="v2-notes-puce" onclick="V2.notes.puce(this)">' + esc(t) + '</button>'; }).join('') + '</div>' : '') +
           '<div class="v2-notes-add">' +
-            V2.notes.champ('<textarea class="v2-notes-ta" rows="2" placeholder="Ajouter une note personnelle…" oninput="V2.notes.garder(this)">' + esc(brouillonLire(cle)) + '</textarea>', 'Dicter la note à la voix') +   // 19/10/2026 : le micro passe DANS le coin du champ, comme partout
+            V2.notes.champ('<textarea class="v2-notes-ta" rows="2" placeholder="' + esc(opts.invite || 'Ajouter une note personnelle…') + '" oninput="V2.notes.garder(this)">' + esc(brouillonLire(cle)) + '</textarea>', 'Dicter la note à la voix') +   // 19/10/2026 : le micro passe DANS le coin du champ, comme partout
             '<button class="v2-btn v2-btn-primary v2-notes-btn" onclick="V2.notes.add(this)">Ajouter</button>' +
           '</div>' +
           // 23/11/2026 — Will : « dans notes et rdv il faut pouvoir mettre la date quand on veut », avant ou après aujourd'hui

@@ -494,7 +494,7 @@
       (V2.visite ? '<div class="opx-sait-r"><span class="opx-lbl">Dernière visite</span><div class="opx-sait-v opx-vis">' +
         '<span class="opx-vis-d"><span class="opx-sait-att">Chargement…</span></span>' +
         '<button type="button" class="v2-btn opx-vis-b" onclick="V2.opsoNoterVisite(this)">Noter mon passage aujourd’hui</button></div></div>' : '') +
-      '</section>' + V2.notes.section('client', cle) + '</div>';
+      '</section>' + V2.notes.section('client', cle, { titre: 'Notes', invite: 'Ajouter une note…' }) + '</div>';
   }
   function dateVisite(iso) {
     if (!iso) return '<span class="opx-sait-nd">Aucune visite notée</span>';
