@@ -232,14 +232,19 @@
       .replace(/\b(Selarl|Selas|Sarl|Snc|Spfpl|Spfplas|Sas|Eurl|Sa)\b/g, function (m) { return m.toUpperCase(); });
   }
   // FONCTION PURE. secteur = bodacc-secteur.json ({ maj, ev:[{ id, d, f, nom, ville, cp, dep, depNom, detail, url }] }) ;
-  // officine = { ville, cp }. Seules les ventes, fermetures et procédures. Sa ville d'abord (même code postal ou même nom
-  // de ville dans le même département), puis le reste de son département ; les plus récentes d'abord.
+  // officine = { ville, cp }. Seules les ventes, fermetures et procédures. Sa ville d'abord (même code postal, même publiée
+  // au registre d'un autre département, ou même nom de ville dans le même département), puis le reste de son département ; les plus récentes d'abord.
   // → { connu:bool, ville:'', dep:'', depNom:'', dansVille:[…], dansDep:[…], autresDep:n, depuis:'AAAA-MM-JJ' }
   function autourDElle(secteur, officine) {
     var o = officine || {}, dep = depDeCP(o.cp), vc = villeCle(o.ville);
     var r = { connu: !!(secteur && secteur.ev && dep), ville: joli(o.ville), dep: dep, depNom: '', dansVille: [], dansDep: [], autresDep: 0, depuis: '' };
     if (!r.connu) return r;
-    var evs = secteur.ev.filter(function (x) { return x && SECTEUR_FAMILLES[x.f] && String(x.dep || depDeCP(x.cp)) === dep; })
+    // 03/12/2026 : le Bodacc publie parfois une annonce au registre d'un AUTRE département que celui de la ville
+    // (Ézy-sur-Eure, 27530, Eure, publiée en Eure-et-Loir « 28 ») : le même code postal compte toujours ;
+    // le même nom de ville seulement dans le même département (homonymes : Saint-Denis 93 / 974).
+    var duDep = function (x) { return String(x.dep || depDeCP(x.cp)) === dep; };
+    var memeVille = function (x) { return !!((o.cp && x.cp && String(x.cp) === String(o.cp)) || (vc && duDep(x) && villeCle(x.ville) === vc)); };
+    var evs = secteur.ev.filter(function (x) { return x && SECTEUR_FAMILLES[x.f] && (duDep(x) || memeVille(x)); })
       .sort(function (x, y) { return x.d < y.d ? 1 : x.d > y.d ? -1 : 0; });
     secteur.ev.forEach(function (x) { if (x && x.d && (!r.depuis || x.d < r.depuis)) r.depuis = x.d; });
     var ligne = function (x) {
@@ -248,9 +253,8 @@
     };
     var dep2 = [];
     evs.forEach(function (x) {
-      if (!r.depNom && x.depNom) r.depNom = x.depNom;
-      var memeVille = (o.cp && x.cp && String(x.cp) === String(o.cp)) || (vc && villeCle(x.ville) === vc);
-      (memeVille ? r.dansVille : dep2).push(ligne(x));
+      if (!r.depNom && x.depNom && duDep(x)) r.depNom = x.depNom;
+      (memeVille(x) ? r.dansVille : dep2).push(ligne(x));
     });
     r.dansVille = r.dansVille.slice(0, SECTEUR_MAX_LIGNES);
     r.dansDep = dep2.slice(0, SECTEUR_MAX_LIGNES);

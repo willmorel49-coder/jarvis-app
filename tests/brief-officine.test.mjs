@@ -896,3 +896,20 @@ test('25/11 (stock) : chemin réel — un relevé de plus de 30 jours, ou sans d
   assert.match(vieux, /En rupture : Produit Rompu 5 mg/);
   assert.ok(!/Chez nous/.test(vieux), 'tout le stock est trop ancien : pas de « Chez nous »');
 });
+
+test('Autour d\'elle : une annonce de SA ville compte même si le Bodacc la publie au registre d\'un autre département', () => {
+  // 03/12/2026 : vente de la Pharmacie Astruc à Ézy-sur-Eure (27530, Eure) publiée au registre d'Eure-et-Loir (dep « 28 »).
+  const sb = charger();
+  const secteur = { ev: [
+    { id: 'A1', d: '2026-12-03', f: 'cession', nom: 'PHARMACIE ASTRUC', ville: 'Ézy-sur-Eure', cp: '27530', dep: '28', depNom: 'Eure-et-Loir', detail: 'Fonds vendu' },
+    { id: 'A2', d: '2026-12-02', f: 'fermeture', nom: 'PHARMACIE AILLEURS', ville: 'Anet', cp: '28260', dep: '28', depNom: 'Eure-et-Loir', detail: 'Dissolution' },
+  ] };
+  const r = sb.V2.briefOfficine.autourDElle(secteur, { ville: 'Ézy-sur-Eure', cp: '27530' });
+  assert.equal(r.dansVille.length, 1, 'la vente de sa propre ville doit apparaître');
+  assert.equal(r.dansVille[0].titre, 'Pharmacie Astruc');
+  assert.equal(r.dansDep.length, 0, 'une annonce d\'un autre département (hors de sa ville) reste dehors');
+  assert.notEqual(r.depNom, 'Eure-et-Loir', 'le nom de SON département ne vient pas d\'une annonce publiée ailleurs');
+  // homonyme : Saint-Denis (93) ne reçoit pas l'annonce de Saint-Denis de La Réunion (974)
+  const r2 = sb.V2.briefOfficine.autourDElle({ ev: [{ id: 'A3', d: '2026-12-03', f: 'cession', nom: 'PHARMACIE DU PORT', ville: 'Saint-Denis', cp: '97400', dep: '974', depNom: 'La Réunion', detail: 'Fonds vendu' }] }, { ville: 'Saint-Denis', cp: '93200' });
+  assert.equal(r2.dansVille.length + r2.dansDep.length, 0, 'une ville homonyme d\'un autre département reste dehors');
+});
