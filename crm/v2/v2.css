@@ -1687,6 +1687,14 @@ html:root:root body .ofl .ofl-n .ofl-vue .ofl-seg { height: 30px; padding: 0 12p
 .fdr-on .fdr-nav .pha-nav-res{position:absolute;top:44px;left:0;z-index:5;width:min(340px,100%)}
 .fdr-on .fdr-nav .pha-nav-res:empty{display:none}
 /* l'interrupteur de vue : petit, discret */
+.fdr-on .fdr-mois{margin-bottom:16px}.fdr-on .fdr-mois-t{font-size:16px;font-weight:800;margin:0 0 10px;color:var(--fdr-encre)}
+/* 03/12/2026 — flèches « officine précédente / suivante » dans la tête de la fiche (v2-pharma.js, fdrFleches), deux vues, ordinateur et téléphone */
+.fdr-on .fdr-fls{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;padding:3px;border-radius:999px;background:#fff;border:1px solid var(--fdr-trait)}
+.fdr-on .fdr-fl{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--fdr-bleu);cursor:pointer;padding:0}
+.fdr-on .fdr-fl:active{background:#EAF1FF}.fdr-on .fdr-fl[disabled]{color:#B4BCCB;cursor:default}
+.fdr-on .fdr-fl:focus-visible{outline:3px solid #7FA7F5;outline-offset:2px}
+.fdr-on .fdr-fl-n{font-size:13px;font-weight:700;color:#3A4256;min-width:44px;text-align:center}
+@media(max-width:640px){.fdr-on .fdr-bar:has(.fdr-fls){gap:8px}.fdr-on .fdr-bar:has(.fdr-fls) .fdr-sw{width:auto;flex:1 1 auto;min-width:0}.fdr-on .fdr-fl-n{display:none}}
 .fdr-on .fdr-sw{display:inline-flex;flex:0 0 auto;gap:2px;padding:3px;border-radius:999px;background:#fff;border:1px solid var(--fdr-trait);margin-left:auto}
 html:root:root body .fdr-on .fdr-sw .vv-b{min-height:40px;padding:0 14px;border:0 !important;box-shadow:none !important;border-radius:999px;background:transparent none !important;font-family:inherit;font-weight:700;font-size:13px;line-height:1;color:#3A4256;cursor:pointer;white-space:nowrap}
 html:root:root body .fdr-on .fdr-sw .vv-b[aria-pressed="true"]{background:var(--fdr-bleu) none !important;color:#fff !important}

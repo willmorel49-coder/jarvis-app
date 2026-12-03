@@ -42,7 +42,7 @@ function page(lignes = [1, 2, 3, 4, 5], repliables = true) {
 // La fiche (fdrChapitre, fdrPage, fdrProspect, fdrPliCles, état et gestes), les fonctions voisines remplacées par des repères.
 function fiche({ tel = false, doc = page().doc, np = { n: 48, total: 1824, top: [] }, decro = null } = {}) {
   const b = (nom) => (...a) => '[' + nom + ':' + a.map((x) => (x && typeof x === 'object' ? 'obj' : String(x))).join(',') + ']';
-  const noms = ['viBouton', 'fdrActions', 'fdrOutils', 'phaNavHtml', 'fdoCoord', 'fdrListings', 'rv2Bandes', 'fdrOutilsBoutons', 'rv2Barre', 'fdrMontants', 'fdrOffilog', 'fdrCourbe', 'm5Replie', 'analyseParts', 'fdrInterne', 'fdrRond', 'fbIc'];
+  const noms = ['fdrFleches', 'viBouton', 'fdrActions', 'fdrOutils', 'phaNavHtml', 'fdoCoord', 'fdrListings', 'rv2Bandes', 'fdrOutilsBoutons', 'rv2Barre', 'fdrMontants', 'fdrOffilog', 'fdrCourbe', 'm5Replie', 'analyseParts', 'fdrInterne', 'fdrRond', 'fbIc'];
   const defile = [];
   const V2 = { fmtEur: (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' €', fmtNum: (n) => String(n), notes: {}, decrochageUI: decro };
   const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];

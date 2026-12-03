@@ -821,6 +821,73 @@
       }).filter(function (o) { return o.rows.length; }))
     };
   }
+  // ── 03/12/2026 — Will, retour des commerciaux : « on devrait pouvoir choisir les produits qu'on supprime ou qu'on ajoute de la liste
+  // opportunités Intégral et groupement ». Le listing calculé reste la base ; le commercial en RETIRE ou en AJOUTE, officine par officine
+  // et listing par listing. Rangé dans la fiche partagée de l'officine (table profils, scope 'client', champ `listings`
+  // = { reseau: { out: [cip], add: [cip] }, groupement: {…} }) : la même liste au téléphone et à l'ordinateur, et dans l'écran,
+  // le PDF, l'Excel et l'envoi au pharmacien (tous passent par buildRecoCats). Copie en mémoire pour rester synchrone.
+  var LP = {};
+  function lpPid(pid) { return String(pid == null ? '' : pid); }
+  function lpDe(pid, scope) { var m = LP[lpPid(pid)]; var x = m && m[scope]; return { out: (x && x.out) || [], add: (x && x.add) || [] }; }
+  function lpVide(pid, scope) { var x = lpDe(pid, scope); return !x.out.length && !x.add.length; }
+  // relit l'adaptation partagée à chaque ouverture de la fiche (faite au téléphone, elle se retrouve à l'ordinateur) ; cb(true) si elle a changé
+  function lpCharger(pid, cb) {
+    var k = lpPid(pid); if (!k || !(V2.profil && V2.profil.charger)) { if (cb) cb(false); return; }
+    V2.profil.charger('client', k).then(function (d) {
+      var v = (d && d.listings && typeof d.listings === 'object') ? d.listings : {};
+      var avant = JSON.stringify(LP[k] || {}); LP[k] = v;
+      if (cb) cb(JSON.stringify(v) !== avant);
+    }, function () { if (cb) cb(false); });
+  }
+  function lpEcrire(pid, scope, x) {
+    var k = lpPid(pid), m = LP[k] = LP[k] || {};
+    if (!x.out.length && !x.add.length) delete m[scope]; else m[scope] = { out: x.out.slice(), add: x.add.slice() };
+    var v = Object.keys(m).length ? m : '';
+    if (V2.profil && V2.profil.poser) V2.profil.poser('client', k, 'listings', v).then(function () {}, function () { V2.toast('Non enregistré : réessayez dans un instant', 'error'); });
+  }
+  // une ligne du listing pour un produit ajouté à la main : mêmes champs que les lignes calculées
+  function lpLigne(cip, st, pid) {
+    var b = benchIndex().get(cip), cc = V2.produits && V2.produits.catalogueIndex ? V2.produits.catalogueIndex() : null, cr = cc ? cc[cip] : null;
+    if (!b && !cr) return null;
+    var bp = V2.bestPrice(b || { prix_ht: cr.ppht, prix_ip: cr.net }, pid), ht = bp.ht || 0, ip = bp.ip || 0;
+    if (!ip && cr && cr.net > 0) { ht = cr.ppht > 0 ? cr.ppht : 0; ip = cr.net; }
+    var e = st && st.map.get(cip);
+    return { cip: cip, designation: (b && b.designation) || (cr && cr.d) || cip, prix_ht: ht, prix_ip: ip, offre: bp.offre,
+             remise: (ht > 0 && ip > 0 && ip <= ht) ? Math.round((1 - ip / ht) * 1000) / 10 : 0, froid: !!(b && b.is_froid),
+             sortie: e && e.ph ? e.ph.size : 0, qte: e ? e.qte : 0, ajout: true, _cat: b ? classify(b, cip) : '' };
+  }
+  function lpAppliquer(pid, scope, data) {
+    var x = lpDe(pid, scope); if (!x.out.length && !x.add.length) return data;
+    var out = {}; x.out.forEach(function (c) { out[c] = 1; });
+    var deja = {}, cats = (data.cats || []).map(function (o) {
+      var rows = o.rows.filter(function (r) { deja[r.cip] = 1; return !out[r.cip]; });
+      return { cat: o.cat, rows: rows, sur: o.sur };
+    });
+    if (x.add.length) {
+      var st = null;
+      if (scope === 'groupement') { var g = groupementPids(pid); if (g.set && g.set.size >= 2) st = computeStats('grp:' + g.name, g.set); }
+      else st = computeStats('__net__', null);
+      x.add.forEach(function (c) {
+        if (deja[c] || out[c]) return;
+        var r = lpLigne(c, st, pid); if (!r) return;
+        deja[c] = 1;
+        var o = cats.filter(function (q) { return q.cat && q.cat.key === r._cat; })[0];
+        if (!o) {
+          var ct = CATS.filter(function (q) { return q.key === r._cat; })[0] || CATS[CATS.length - 1];
+          o = cats.filter(function (q) { return q.cat === ct; })[0];
+          if (!o) { o = { cat: ct, rows: [] }; cats.push(o); }
+        }
+        o.rows.unshift(r);   // en tête de sa famille : c'est le choix du commercial
+      });
+    }
+    return { panel: data.panel, total: data.total, cats: cats.filter(function (o) { return o.rows.length; }), perso: true };
+  }
+  // Les listings d'une officine CLIENTE (fiche, PDF, Excel, envoi) passent par ici ; prospects, diaporama et Mallette gardent buildRecoCats seul
+  function recoListe(pid, scope) {
+    var d = buildRecoCats(pid, scope);
+    if (pid === '__mallette__' || !LP[lpPid(pid)]) return d;
+    return lpAppliquer(pid, scope === 'groupement' ? 'groupement' : 'reseau', d);
+  }
   // 30/11/2026 — diaporama de premier RDV (Will seul, v2-diapo-rdv.js) : le listing montré à un PROSPECT. Celui de son groupement
   // (nom canonique) s'il compte au moins `seuil` pharmacies clientes, sinon celui du réseau Intégral. Mêmes calculs que les listings
   // de la fiche (buildRecoCats) ; un prospect ne commande rien chez nous, donc rien n'est retiré.
@@ -2721,6 +2788,7 @@
     var pidS = String(pid).replace(/[^0-9A-Za-z_-]/g, '');
     var avecLgo = !isEscale() && !isOpso();
     var c = fbC = { pid: pidS, pidBrut: pid, A: A, d: d, grp: A.grpName, n: (tx.lgo && tx.lgo.pid === pidS) ? tx.lgo.n : 300, lgo: avecLgo ? txLgoDetect(pid, null) : '', sel: '' };
+    lpCharger(pid, function (change) { if (change && fbC === c) lpMajTuiles(); });   // 03/12/2026 — liste adaptée par le commercial
     // 20/11/2026 — m32 : logiciel, liste de tâches et Transmettre passent en grands boutons dans la carte d'identité (fiActions) ;
     // ici restent les deux listings. Sans listing, pas de bloc (fbC reste posé : les grands boutons de la carte s'en servent).
     var h = '';
@@ -2765,13 +2833,15 @@
     return h ? '<div class="fi-acts vi-int">' + h + '</div>' : '';
   }
   function fbFeuilleListe(k) {
-    var c = fbC, g = k === 'groupement', n = g ? c.d.nG : c.d.nR, data = g ? c.d.dataG : c.d.dataR;
-    var h = '<p class="fbs-k">Les 5 premiers · part des officines ' + (g ? 'de ' + esc(c.grp) : 'du réseau Intégral') + ' qui le commandent</p><ul class="fbs-pl">';
+    var c = fbC, g = k === 'groupement';
+    // 03/12/2026 — relue à chaque ouverture : l'adaptation du commercial (lpAppliquer) y est déjà
+    var data = recoListe(c.pidBrut, g ? 'groupement' : 'reseau'), n = lpCompte(data);
+    var h = lpBandeau(c.pidBrut, k) + '<p class="fbs-k">Les 5 premiers · part des officines ' + (g ? 'de ' + esc(c.grp) : 'du réseau Intégral') + ' qui le commandent</p><ul class="fbs-pl">';
     l1Premiers(data).slice(0, 5).forEach(function (x) {
       var p = l1PartDes(x.r, data.total);
       h += '<li class="fbs-pr"><span class="fbs-pn">' + l1NomProduit(x.r) + '<small>' + esc(l1CatLabel(x.cat)) + '</small></span><span class="fbs-pb" aria-hidden="true"><i style="width:' + p + '%"></i></span><b>' + l1Pct(p) + '</b></li>';
     });
-    h += '</ul>';
+    h += '</ul><button type="button" class="fbs-lp-go" onclick="V2.fbLp(\'' + k + '\')">' + fbIc('note', 18) + '<span>Adapter la liste<small>retirer ou ajouter des produits</small></span></button>';
     var voir = !!(V2.pages && V2.pages.produits);
     h += '<div class="fbs-acts ' + (voir ? 'fbs-acts-3' : 'fbs-acts-2') + '">' +
       (voir ? '<button type="button" class="fbs-a" onclick="V2.fbVoir()">' + fbIc('voir', 22) + '<span>Voir la liste</span></button>' : '') +
@@ -2780,6 +2850,90 @@
       '<button type="button" class="fbs-send" onclick="V2.fbEnvoyer(\'' + k + '\')">' + fbIc('envoi', 20) + 'Préparer l’envoi au pharmacien</button>';
     return { t: g ? 'Listing groupe d’achat' : 'Listing réseau Intégral', s: (g ? esc(c.grp) + ' · ' : '') + fbNb(n) + ' · ce qu’elle n’a pas encore', ic: g ? 'groupe' : 'reseau', h: h };
   }
+  // ── 03/12/2026 — « Adapter la liste » (retour des commerciaux) : la feuille du listing donne la main sur ses produits.
+  function lpCompte(d) { return ((d && d.cats) || []).reduce(function (s, o) { return s + o.rows.length; }, 0); }
+  function lpCip(v) { return String(v == null ? '' : v).replace(/[^0-9A-Za-z]/g, ''); }
+  function lpBandeau(pid, k) {
+    var x = lpDe(pid, k); if (!x.out.length && !x.add.length) return '';
+    var t = [];
+    if (x.out.length) t.push(V2.fmtNum(x.out.length) + ' retiré' + (x.out.length > 1 ? 's' : ''));
+    if (x.add.length) t.push(V2.fmtNum(x.add.length) + ' ajouté' + (x.add.length > 1 ? 's' : ''));
+    return '<p class="fbs-lp-b">Liste adaptée · ' + t.join(' · ') + '</p>';
+  }
+  function lpLi(r, cat, k, retire) {
+    var cip = lpCip(r.cip);
+    return '<li class="fbs-pr fbs-lp-l' + (retire ? ' is-out' : '') + '" data-cip="' + cip + '"><span class="fbs-pn">' + l1NomProduit(r) + '<small>' + esc(l1CatLabel(cat)) + (r.ajout ? ' · ajouté par vous' : '') + '</small></span>' +
+      '<button type="button" class="fbs-lp-t" aria-pressed="' + (retire ? 'true' : 'false') + '" onclick="V2.fbLpBascule(\'' + k + '\',\'' + cip + '\')">' + (retire ? 'Remettre' : 'Retirer') + '</button></li>';
+  }
+  function fbFeuilleAdapter(k) {
+    var c = fbC, g = k === 'groupement', x = lpDe(c.pidBrut, k), out = {};
+    x.out.forEach(function (q) { out[q] = 1; });
+    var brut = buildRecoCats(c.pidBrut, g ? 'groupement' : 'reseau'), vus = {};
+    var h = '<label class="fbs-sel fbs-lp-q"><span>Ajouter un produit</span><input type="search" enterkeyhint="search" autocomplete="off" placeholder="Nom du produit ou code CIP" aria-label="Chercher un produit à ajouter" oninput="V2.fbLpCherche(\'' + k + '\',this.value)"></label>' +
+      '<ul class="fbs-pl fbs-lp-res" id="fbs-lp-res" hidden></ul>';
+    var adj = lpAppliquer(c.pidBrut, k, { cats: [], panel: brut.panel, total: brut.total }).cats;
+    var ajoutes = []; adj.forEach(function (o) { o.rows.forEach(function (r) { if (r.ajout) ajoutes.push({ r: r, cat: o.cat.key }); }); });
+    (brut.cats || []).forEach(function (o) { o.rows.forEach(function (r) { vus[r.cip] = 1; }); });
+    ajoutes = ajoutes.filter(function (a) { return !vus[a.r.cip]; });
+    if (ajoutes.length) h += '<p class="fbs-k">Ajoutés par vous</p><ul class="fbs-pl">' + ajoutes.map(function (a) { return lpLi(a.r, a.cat, k, false); }).join('') + '</ul>';
+    (brut.cats || []).forEach(function (o) {
+      h += '<p class="fbs-k">' + esc(o.cat.label || l1CatLabel(o.cat.key)) + ' · ' + V2.fmtNum(o.rows.length) + '</p><ul class="fbs-pl">' +
+        o.rows.map(function (r) { return lpLi(r, o.cat.key, k, !!out[r.cip]); }).join('') + '</ul>';
+    });
+    h += '<div class="fbs-acts fbs-acts-2">' +
+      '<button type="button" class="fbs-a" onclick="V2.fbLpRaz(\'' + k + '\')"' + (x.out.length || x.add.length ? '' : ' disabled') + '><span>Revenir à la liste proposée</span></button>' +
+      '<button type="button" class="fbs-a" onclick="V2.fbOuvre(\'' + k + '\')"><span>Terminé</span></button></div>';
+    return { t: 'Adapter la liste', s: (g ? esc(c.grp) : 'Réseau Intégral') + ' · ' + 'enregistré pour cette officine, sur tous vos écrans', ic: g ? 'groupe' : 'reseau', h: h };
+  }
+  // met à jour la pastille « N produits » des tuiles après une adaptation (sans redessiner la fiche)
+  function lpMajTuiles() {
+    var c = fbC; if (!c) return;
+    ['reseau', 'groupement'].forEach(function (k) {
+      if (k === 'groupement' && !c.d.hasGrp) return;
+      var d = recoListe(c.pidBrut, k), n = lpCompte(d);
+      if (k === 'reseau') { c.d.dataR = d; c.d.nR = n; } else { c.d.dataG = d; c.d.nG = n; }
+      var p = document.querySelector('.flg-b[data-k="' + k + '"] .flg-n'); if (p) p.textContent = fbNb(n);
+    });
+  }
+  function lpRedessine(k) {
+    var b = document.querySelector('#fbs .fbs-b'); if (!b) return;
+    var y = b.scrollTop; b.innerHTML = fbFeuilleAdapter(k).h; b.scrollTop = y;
+  }
+  V2.fbLp = function (k) { if (!fbC) return; k = k === 'groupement' ? 'groupement' : 'reseau'; fbPose(fbFeuilleAdapter(k), document.activeElement); };
+  V2.fbLpBascule = function (k, cip) {
+    var c = fbC; if (!c) return; cip = lpCip(cip); if (!cip) return;
+    var x = lpDe(c.pidBrut, k), out = x.out.slice(), add = x.add.slice(), ia = add.indexOf(cip);
+    if (ia >= 0) add.splice(ia, 1);                       // un produit ajouté par erreur : on l'enlève simplement
+    else { var io = out.indexOf(cip); if (io >= 0) out.splice(io, 1); else out.push(cip); }
+    lpEcrire(c.pidBrut, k, { out: out, add: add });
+    lpRedessine(k); lpMajTuiles();
+  };
+  V2.fbLpAjoute = function (k, cip) {
+    var c = fbC; if (!c) return; cip = lpCip(cip); if (!cip) return;
+    var x = lpDe(c.pidBrut, k), out = x.out.filter(function (q) { return q !== cip; }), add = x.add.slice();
+    var dansBrut = lpCompte({ cats: (buildRecoCats(c.pidBrut, k).cats || []).map(function (o) { return { rows: o.rows.filter(function (r) { return r.cip === cip; }) }; }) }) > 0;
+    if (!dansBrut && add.indexOf(cip) < 0) add.push(cip);
+    lpEcrire(c.pidBrut, k, { out: out, add: add });
+    lpRedessine(k); lpMajTuiles();
+    V2.toast('Ajouté à la liste');
+  };
+  V2.fbLpRaz = function (k) { var c = fbC; if (!c) return; lpEcrire(c.pidBrut, k, { out: [], add: [] }); lpRedessine(k); lpMajTuiles(); V2.toast('Liste proposée remise'); };
+  V2.fbLpCherche = function (k, q) {
+    var ul = document.getElementById('fbs-lp-res'); if (!ul || !fbC) return;
+    var n = String(q || '').trim().toLowerCase(); if (n.length < 3) { ul.hidden = true; ul.innerHTML = ''; return; }
+    var dansListe = {}; (recoListe(fbC.pidBrut, k).cats || []).forEach(function (o) { o.rows.forEach(function (r) { dansListe[r.cip] = 1; }); });
+    var res = [], chiffres = /^\d+$/.test(n);
+    benchIndex().forEach(function (b, cip) {
+      if (res.length >= 8 || dansListe[cip]) return;
+      if (chiffres ? String(cip).indexOf(n) >= 0 : String(b.designation || '').toLowerCase().indexOf(n) >= 0) res.push({ cip: cip, b: b });
+    });
+    ul.hidden = false;
+    ul.innerHTML = res.length ? res.map(function (x) {
+      var cip = lpCip(x.cip);
+      return '<li class="fbs-pr fbs-lp-l"><span class="fbs-pn">' + l1NomProduit(x.b) + '<small>' + esc(l1CatLabel(classify(x.b, x.cip) || '')) + ' · ' + esc(cip) + '</small></span>' +
+        '<button type="button" class="fbs-lp-t is-add" onclick="V2.fbLpAjoute(\'' + k + '\',\'' + cip + '\')">Ajouter</button></li>';
+    }).join('') : '<li class="fbs-pr fbs-lp-vide">Aucun produit trouvé</li>';
+  };
   // 27/11/2026 — feuille de la tuile « À pousser » (fdrListings) : les 20 produits d'aPousser, la part des officines qui les commandent
   function fbFeuillePousser() {
     var c = fbC, ap = c.ap || { rows: [] }, g = !!ap.grp;
@@ -4653,9 +4807,9 @@
     // 26/11/2026 — Will : sous le nom, le titulaire, puis la ville et le code postal (aussi au téléphone), puis le groupement
     var sous = [c.titLisible, c.lieu || c.loc, c.grp].filter(function (x) { return x; }).map(esc).join(pt);
     var tete = '<div class="fdr-head fdo-a" id="fdr-haut"><i class="fdr-astre" aria-hidden="true"></i>' +
-      '<div class="fdr-bar">' + vues + '</div>' +
+      '<div class="fdr-bar">' + fdrFleches(c.pid) + vues + '</div>' +
       '<div class="fdr-id"><div class="fdr-id-t">' +
-        '<div class="fdr-eye mono"><span class="vi-ph">Fiche officine</span><span class="vi-int">' + (c.pharma.code ? 'CIP ' + esc(String(c.pharma.code)) + ' · ' : '') + (isEscale() ? 'CLIENTE ESCALE' : 'CLIENTE INTÉGRAL') +
+        '<div class="fdr-eye mono' + (c.pharma.code ? ' fdr-eye-cip' : '') + '">' + (c.pharma.code ? 'CIP ' + esc(String(c.pharma.code)) + ' · ' : '') + '<span class="vi-ph">Fiche officine</span><span class="vi-int">' + (isEscale() ? 'CLIENTE ESCALE' : 'CLIENTE INTÉGRAL') +
           // 26/11/2026 — planche « 22 changements », sujet 10, version 1 (choix de Will) : au téléphone, le nom du commercial passe sur une 2e ligne (le « … » le cachait)
           (c.comms ? '<span class="fdr-eye-c"><span class="fdr-eye-pt"> · </span>' + esc(c.comms.toUpperCase()) + '</span>' : '') + '</span></div>' +
         '<h1 class="pha-name">' + esc(c.nom) + '<span class="vi-int">' + c.badges + '</span></h1>' +
@@ -4676,7 +4830,9 @@
     if (pli && fdrPliEtat.pid !== String(c.pid)) fdrPliEtat = { pid: String(c.pid), o: {} };
     h += fdrChapitre(1, '<div class="fdr-c1">' + fdrMontants(A, c.nbRefs) + fdrOffilog(c.pid) + fdrCourbe(A) + '</div>', '', '', '', pli && pli[1]);   // Offilog sous les montants, dans les deux vues (24/11/2026)
     h += fdrChapitre(2, c.nePlus || '<p class="fdr-leg">Rien à signaler.</p>', '', '', '', pli && pli[2]);
-    h += fdrChapitre(3, c.tranches + '<div class="fdr-bloc fdr-rep">' + m5Replie('fdr-top5', 'Top 10 par catégorie', c.top5) + m5Replie('fdr-parts', 'Par catégorie, mois par mois', analyseParts(A, true)) + '</div>', '', '', '', pli && pli[3]);
+    // 03/12/2026 — Will : « onglet 3 par catégories : mettre mensuellement ». Le mois par mois passe en tête, ouvert ; le cumul de la période ensuite.
+    var parMois = analyseParts(A, true);
+    h += fdrChapitre(3, (parMois ? '<div class="fdr-bloc fdr-mois"><h3 class="fdr-mois-t">Par catégorie, mois par mois</h3>' + parMois + '</div>' : '') + c.tranches + '<div class="fdr-bloc fdr-rep">' + m5Replie('fdr-top5', 'Top 10 par catégorie', c.top5) + '</div>', '', '', '', pli && pli[3]);
     h += fdrChapitre(4, c.generiqueurs || '<p class="fdr-leg">Aucun génériqueur ni biosimilaire enregistré.</p>', '', '', '', pli && pli[4]);
     // ── 5. Côté Intégral : tout l'interne, dans un seul chapitre (jamais d'élément interne au-dessus)
     var int = fdrInterne(c);
@@ -4698,12 +4854,28 @@
   // un nouveau dessin de la même fiche (note enregistrée, retour) garde les lignes comme on les a laissées.
   var fdrPliEtat = { pid: null, o: {} };
   // Ouvre ou referme la ligne n (ouvrir : true / false pour forcer). Rend false si le chapitre n'est pas une ligne repliable (ordinateur, fiche de prospect).
+  // 03/12/2026 — Will : « sur tél quand on clique sur un menu ça va l'ouvrir au bas de l'info au lieu d'avoir la première info » (Chiffres,
+  // Produits qui ne sont plus commandés). Après une ouverture au doigt, le TITRE du chapitre se pose en haut de l'écran, sous la barre du haut.
+  // Le recalage automatique du navigateur est coupé le temps du défilement (il suivait le bas du contenu ouvert).
+  function fdrVersTitre(s) {
+    var de = document.documentElement; if (!de || !de.style) return;
+    var oa = de.style.overflowAnchor;
+    de.style.overflowAnchor = 'none';
+    var calme = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var pose = function () {
+      var h = s.querySelector('.fdr-ch-h') || s, y = h.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0) - phaTelHaut() - 8;
+      try { window.scrollTo({ top: Math.max(0, y), behavior: calme ? 'auto' : 'smooth' }); } catch (e) { window.scrollTo(0, Math.max(0, y)); }
+      setTimeout(function () { de.style.overflowAnchor = oa; }, 600);
+    };
+    if (window.requestAnimationFrame) window.requestAnimationFrame(pose); else pose();
+  }
   V2.fdrPli = function (n, ouvrir) {
     var s = document.getElementById('fdr-c' + n); if (!s || !s.classList.contains('fdr-pli')) return false;
     var o = ouvrir == null ? !s.classList.contains('fdr-ouvert') : !!ouvrir;
     s.classList.toggle('fdr-ouvert', o);
     var b = s.querySelector('.fdr-pli-b'); if (b) b.setAttribute('aria-expanded', o ? 'true' : 'false');
     fdrPliEtat.o[n] = o;
+    if (o && ouvrir == null) fdrVersTitre(s);   // seul le toucher direct défile : les liens « Détail » et « Ce qu'elle ne commande plus » gardent le leur
     return true;
   };
   // Le lien « Ce qu'elle ne commande plus » du bandeau « À rappeler » (V2.decrochageUI.nePlus, v2-decrochage.js) défile jusqu'à un bloc du chapitre 2 :
@@ -4833,7 +5005,7 @@
 
     // On ne montre PLUS les tableaux à l'écran (trop d'espace). On propose directement
     // les DEUX listes d'achats en PDF : réseau Intégral et son groupement.
-    var dataR = buildRecoCats(pid, 'reseau');
+    var dataR = recoListe(pid, 'reseau');
     var nReseau = dataR.cats.reduce(function (s, o) { return s + o.rows.length; }, 0);
     var g = groupementPids(pid);
     var hasGrp = !!(g.set && g.set.size >= 2);
@@ -4843,7 +5015,7 @@
     // 12/10/2026 — retour à la fiche du 8 octobre (une page qui défile). `menu` reste faux : le menu « Stats | Infos » de la x3 n'est plus appelé
     // (son code reste dans le fichier), l'assemblage d'avant s'applique à toutes les officines.
     var menu = false;
-    var dataG = hasGrp ? buildRecoCats(pid, 'groupement') : null;
+    var dataG = hasGrp ? recoListe(pid, 'groupement') : null;
     var nGrp = dataG ? dataG.cats.reduce(function (s, o) { return s + o.rows.length; }, 0) : 0;
 
     var ficheBadge = isOpso() ? ' ' + opsoBadge(pharma) : '';
@@ -5177,6 +5349,31 @@
   // L'ordre n'est valable que si la fiche a été ouverte DEPUIS la liste (clic sur une ligne) ou par Précédente / Suivante : V2._navPid = l'officine visée.
   // Ouverte autrement (⌘K, lien direct) : pas de compteur trompeur, la ligne Précédente / Suivante est masquée.
   function phaOrdre(pid) { var o = V2._ordreFiche; return (o && String(V2._navPid) === String(pid) && o.indexOf(String(pid)) >= 0) ? o : null; }
+  // 03/12/2026 — Will : « bouton droite à gauche pour aller d'une pharma à une autre ». La ligne « ‹ Précédente · n sur N · Suivante › »
+  // vivait en bas du volet de gauche, en vue Intégral seulement et jamais au téléphone : deux flèches dans la tête de la fiche, dans les deux vues,
+  // ordinateur et téléphone. Ordre : celui de la liste d'où l'on vient (phaOrdre) ; sinon celui de « Mes officines » s'il la contient ;
+  // sinon ses officines par nom. Rien à parcourir (direction ouvrant une fiche par la recherche) : pas de flèches.
+  function fdrOrdre(pid) {
+    var id = String(pid), o = phaOrdre(pid);
+    if (o) return o;
+    if (V2._ordreMesOff && V2._ordreMesOff.indexOf(id) >= 0) return V2._ordreMesOff.slice();
+    if (!V2.estMonOfficine) return null;
+    var mes = (V2.pharmacies || []).filter(function (p) { return V2.estMonOfficine(p); });
+    if (!mes.some(function (p) { return String(p.id) === id; })) return null;
+    return mes.sort(function (a, b) { return String(nameOf(a.id, a.name)).localeCompare(String(nameOf(b.id, b.name)), 'fr'); }).map(function (p) { return String(p.id); });
+  }
+  function fdrFleches(pid) {
+    var o = fdrOrdre(pid); if (!o || o.length < 2) return '';
+    var i = o.indexOf(String(pid)), n = o.length;
+    var nom = function (j) { var p = (V2.pharmacies || []).find(function (x) { return String(x.id) === o[j]; }); return p ? nameOf(p.id, p.name) : ''; };
+    var b = function (j, dir, ic, lib) {
+      var ok = j >= 0 && j < n;
+      return '<button type="button" class="fdr-fl"' + (ok ? ' onclick="V2.pharmaNav.fleche(' + dir + ')" aria-label="' + esc(lib + ' : ' + nom(j)) + '" title="' + esc(nom(j)) + '"' : ' disabled aria-label="' + lib + '"') + '>' +
+        '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="' + ic + '"/></svg></button>';
+    };
+    return '<div class="fdr-fls" role="group" aria-label="Passer à une autre officine">' + b(i - 1, -1, 'm15 18-6-6 6-6', 'Officine précédente') +
+      '<span class="fdr-fl-n mono">' + V2.fmtNum(i + 1) + '/' + V2.fmtNum(n) + '</span>' + b(i + 1, 1, 'm9 18 6-6-6-6', 'Officine suivante') + '</div>';
+  }
   function phaNavHtml(pid) {
     var o = phaOrdre(pid), i = o ? o.indexOf(String(pid)) : -1, n = o ? o.length : 0;
     var dis = function (ok) { return ok ? '' : ' disabled aria-disabled="true"'; };
@@ -5210,6 +5407,13 @@
       z.innerHTML = r.length ? r.map(function (p) {
         return '<button type="button" class="pha-btn pha-nav-r" onclick="V2.pharmaNav.va(\'' + esc(String(p.id)) + '\',0,\'fiche-autre\')"><b>' + esc(nameOf(p.id, p.name)) + '</b><span>' + esc([cpDe(p), p.ville || ''].filter(Boolean).join(' ')) + '</span></button>';
       }).join('') : '<div class="pha-nav-vide">Aucune officine trouvée.</div>';
+    },
+    fleche: function (dir) {
+      var cur = V2.route && V2.route.param ? String(V2.route.param) : '', o = fdrOrdre(cur); if (!o) return;
+      var j = o.indexOf(cur) + (dir < 0 ? -1 : 1); if (j < 0 || j >= o.length) return;
+      V2._ordreFiche = o;
+      this.va(o[j], 0, dir < 0 ? 'fiche-precedente' : 'fiche-suivante');
+      try { window.scrollTo(0, 0); } catch (e) {}
     },
     premier: function () { var b = document.querySelector('#pha-autre-res .pha-nav-r'); if (b) b.click(); },
     noter: function () {
@@ -7243,7 +7447,7 @@
     }
     var label = (scope === 'groupement') ? (groupementPids(pid).name || 'Groupement') : reseauLbl();
     var faire = function () {
-      var data = buildRecoCats(pid, scope);   // 24/11/2026 : calculée APRÈS le catalogue complet (nouveautés hors BENCHMARK)
+      var data = recoListe(pid, scope);   // 24/11/2026 : calculée APRÈS le catalogue complet (nouveautés hors BENCHMARK)
       if (V2.prospectPdf) {
         return V2.prospectPdf(data, { nom: pharma.name, ref: label, reseau: scope !== 'groupement', client: clientPdfData(pid), fichier: pharma.name + ' — ' + label,
           maxPages: 10, pid: pid }, mode);   // Will, 24/09/2026 : 8-10 pages maximum
@@ -7264,7 +7468,7 @@
     // 24/11/2026 — les nouveautés hors BENCHMARK (EasyDrip…) prennent nom et prix dans le catalogue complet : on l'attend une fois
     if (!window.CATALOGUE_COMPLET && V2.loadFiles && !_catEssai) { _catEssai = true; return V2.loadFiles(['catcomplet']).then(function () { return V2.pharmaListXlsx(pid, scope, mode); }, function () { return V2.pharmaListXlsx(pid, scope, mode); }); }
     var grp = (scope === 'groupement');
-    var data = prospect ? (grp ? groupementProducts(tx.grp) : buildRecoCats(pid, 'reseau')) : buildRecoCats(pid, grp ? 'groupement' : 'reseau');
+    var data = prospect ? (grp ? groupementProducts(tx.grp) : buildRecoCats(pid, 'reseau')) : recoListe(pid, grp ? 'groupement' : 'reseau');
     var ref = grp ? (prospect ? tx.grp : (groupementPids(pid).name || 'Groupement')) : reseauLbl();
     // 24/11/2026 — Will : « Ce qu'elle commande » en valeur et en volume aussi dans l'Excel (deux onglets en tête), comme dans le PDF
     return achatsXlsx((prospect || pharma.name) + ' — ' + ref, data, false, mode, prospect ? null : topVentesData(pid));
@@ -7453,7 +7657,7 @@
   V2.pharmaTxFiches = function () { return txFiches ? Promise.resolve() : txLoadFiches(); };
   function txProtegeTitre(c) { var d = (V2.docsProteges || {})[c]; return d ? d.titre : c; }
   function txIsClient(pid) { return (V2.pharmacies || []).some(function (p) { return String(p.id) === String(pid); }); }
-  function txCount(pid, scope) { return buildRecoCats(pid, scope).cats.reduce(function (s, o) { return s + o.rows.length; }, 0); }
+  function txCount(pid, scope) { return recoListe(pid, scope).cats.reduce(function (s, o) { return s + o.rows.length; }, 0); }
   function txItems(pid) {
     var its = [];
     var cli = txIsClient(pid);

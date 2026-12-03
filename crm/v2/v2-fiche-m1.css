@@ -228,6 +228,18 @@ ul.fbs-pl{display:flex;flex-direction:column;border-radius:18px;border:1px solid
 .fbs-fl{display:flex;flex-direction:column;border-radius:18px;border:1px solid var(--fline);overflow:hidden}
 .fbs-fl li{display:flex;align-items:center;gap:12px;padding:11px 14px;border-top:1px solid var(--fline);font-size:15px;font-weight:700}.fbs-fl li:first-child{border-top:0}
 .fbs-fl svg{color:var(--blue);flex:none}.fbs-fl span{display:flex;flex-direction:column}.fbs-fl small{font-size:13px;font-weight:500;color:var(--mut)}
+/* 03/12/2026 — « Adapter la liste » : retirer ou ajouter des produits d'un listing (v2-pharma.js, fbFeuilleAdapter) */
+.fbs-lp-go{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;margin-top:10px;padding:8px 14px;border-radius:16px;border:1px dashed #9DB3E0;background:#F5F8FE;color:var(--ink);font-size:15px;font-weight:700;text-align:left;cursor:pointer}
+.fbs-lp-go svg{color:var(--blue);flex:none}.fbs-lp-go span{display:flex;flex-direction:column}.fbs-lp-go small{font-size:13px;font-weight:500;color:var(--mut)}
+.fbs-lp-b{margin:10px 2px 0;padding:8px 12px;border-radius:12px;background:#EAF1FF;color:#0B3A99;font-size:14px;font-weight:700}
+.fbs-lp-l{grid-template-columns:minmax(0,1fr) auto}
+.fbs-lp-t{min-height:44px;min-width:92px;padding:0 14px;border-radius:12px;border:1px solid var(--fline);background:#fff;color:#8A2A2A;font-size:14px;font-weight:700;cursor:pointer}
+.fbs-lp-t.is-add{color:var(--blue);border-color:#9DB3E0}
+.fbs-lp-l.is-out .fbs-pn{color:var(--mut);text-decoration:line-through}
+.fbs-lp-l.is-out .fbs-lp-t{color:var(--blue);border-color:#9DB3E0}
+.fbs-lp-q input{width:100%;height:48px;padding:0 14px;border-radius:14px;border:1px solid var(--fline);background:#fff;color:var(--ink);font-size:16px}
+.fbs-lp-res{margin-top:8px}.fbs-lp-vide{display:block;color:var(--mut);font-size:14px}
+.fbs-a[disabled]{opacity:.5;cursor:default}
 @keyframes fbsup{from{transform:translateY(48px)}to{transform:none}}
 @keyframes fbsov{from{opacity:0}to{opacity:1}}
 @keyframes fbsmid{from{transform:translate(-50%,-47%)}to{transform:translate(-50%,-50%)}}

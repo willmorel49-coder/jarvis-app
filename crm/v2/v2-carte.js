@@ -1932,8 +1932,13 @@
   function monNomCommercial() {
     var me = (V2.user && V2.user.commercial) ? norm(String(V2.user.commercial)).replace(/\./g, '').trim() : '';
     var noms = commNames();
-    if (me) for (var k = 0; k < noms.length; k++) { var c = norm(noms[k] || '').replace(/\./g, '').trim(); if (c && (c === me || c.split(' ')[0] === me.split(' ')[0])) return noms[k]; }
-    return '';
+    // 03/12/2026 — Pauline S. voyait le secteur de Pauline G. : le prénom seul (« pauline ») désigne trois commerciales et la
+    // première de la liste l'emportait. Nom exact d'abord ; le prénom seul ne sert que s'il n'y a qu'une personne qui le porte.
+    var cle = function (n) { return norm(n || '').replace(/\./g, '').trim(); };
+    if (!me) return '';
+    for (var k = 0; k < noms.length; k++) if (cle(noms[k]) === me) return noms[k];
+    var memes = noms.filter(function (n) { var c = cle(n); return c && c.split(' ')[0] === me.split(' ')[0]; });
+    return memes.length === 1 ? memes[0] : '';
   }
   function homeView() {
     if (!map || !D) return;
