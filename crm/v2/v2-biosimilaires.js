@@ -39,17 +39,12 @@
     var css = document.createElement('style'); css.id = 'biosim-css';
     css.textContent = [
       '.bs-wrap{max-width:1080px;margin:0 auto;padding:0 16px 60px}',
-      '.bs-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 6px}',
-      '@media(max-width:640px){.bs-stats{grid-template-columns:repeat(2,1fr)}' +
+      '@media(max-width:640px){' +
         // cibles tactiles au doigt : chips, liens de téléchargement, menu déroulant.
         // Safari ignore min-height sur un <select> natif non personnalisé — height aussi requis.
         '.bs-chip,.bs-dl{min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center}' +
         '.bs-sel{min-height:44px;height:44px;box-sizing:border-box}' +
       '}',
-      '.bs-stat{background:#fff;border:1px solid #E6EAF0;border-radius:14px;padding:13px 15px}',
-      '.bs-stat .n{font-size:26px;font-weight:800;color:' + NAVY + ';font-family:var(--font);line-height:1}',
-      '.bs-stat .l{font-size:12px;color:#646B80;text-transform:uppercase;letter-spacing:.03em;margin-top:5px;font-weight:600}',
-      '.bs-stat.sub .n{color:' + GREEN + '}.bs-stat.part .n{color:' + BLEU + '}',
       '.bs-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 4px}',
       '.bs-search{flex:1;min-width:180px;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #E6EAF0;border-radius:11px;padding:9px 13px}',
       '.bs-search input{border:0;outline:0;flex:1;font:inherit;font-size:14px;background:transparent}',
@@ -229,13 +224,9 @@
       var aireOpts = '<option value="">Toutes les aires</option>' +
         aires.map(function (a) { return '<option value="' + esc(a) + '"' + (S.aire === a ? ' selected' : '') + '>' + esc(a) + '</option>'; }).join('');
 
-      var stats = '<div class="bs-stats">' +
-        '<div class="bs-stat"><div class="n">' + meta.nb_molecules + '</div><div class="l">Molécules</div></div>' +
-        '<div class="bs-stat"><div class="n">' + meta.nb_biosimilaires + '</div><div class="l">Biosimilaires</div></div>' +
-        '<div class="bs-stat sub"><div class="n">' + meta.nb_substituables + '</div><div class="l">Substituables officine</div></div>' +
-        '<div class="bs-stat part"><div class="n">' + meta.nb_molecules_ref_ip + '</div><div class="l">Référencés Intégral</div></div>' +
-      '</div>';
-
+      // 03/12/2026 — « une seule mise en forme par onglet » (Will, 02/12) : le bandeau de 4 tuiles
+      // (molécules, biosimilaires, substituables, référencés Intégral) est retiré ; ces 4 décomptes
+      // passent dans la ligne de compte sous les filtres (countLabel), qui suit les filtres.
       var filters = '<div class="bs-filters">' +
         '<div class="bs-search">' + ICO('search', 16, 2) + '<input placeholder="Molécule, marque, labo, ATC…" value="' + esc(S.q) + '" oninput="V2.pages.biosimilaires.setQ(this.value)"></div>' +
         '<select class="bs-sel" onchange="V2.pages.biosimilaires.setAire(this.value)">' + aireOpts + '</select>' +
@@ -273,7 +264,7 @@
             '<a class="bs-dl alt" onclick="V2.ouvrirDocProtege(\'biosimSynthesePharma\')">' + ICO('fiche', 15) + ' Fiche pharmacien · synthèse</a>' +
             '<a class="bs-dl alt" onclick="V2.ouvrirDocProtege(\'biosimDetailPharma\')">' + ICO('fiche', 15) + ' Fiche pharmacien · toutes présentations</a>' +
           '</div>' +
-          stats + filters +
+          filters +
           '<div class="bs-count" id="bs-count">' + countLabel() + '</div>' +
           '<div id="bs-list">' + renderList() + '</div>' +
           legend +
@@ -285,7 +276,11 @@
   function countLabel() {
     var f = filtered();
     var nb = f.reduce(function (a, m) { return a + m.nb_biosim; }, 0);
-    return f.length + ' molécule' + (f.length > 1 ? 's' : '') + ' · ' + nb + ' biosimilaire' + (nb > 1 ? 's' : '');
+    var sub = f.filter(function (m) { return m.substituable; }).length;
+    var ip = f.filter(function (m) { return m.referenced_ip; }).length;
+    return f.length + ' molécule' + (f.length > 1 ? 's' : '') + ' · ' + nb + ' biosimilaire' + (nb > 1 ? 's' : '') +
+      ' · ' + sub + ' substituable' + (sub > 1 ? 's' : '') + ' en officine' +
+      ' · ' + ip + ' référencé' + (ip > 1 ? 's' : '') + ' chez Intégral';
   }
   function renderList() {
     var f = filtered();
