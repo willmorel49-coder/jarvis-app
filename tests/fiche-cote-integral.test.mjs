@@ -126,7 +126,7 @@ test('6 boutons visibles dans les deux vues ; Informations et Notes dans des <di
 
 test('24/11/2026 : Offilog au chapitre 1 sous les montants (visible sans défiler la colonne de gauche), « En bref » retiré', () => {
   const p = corps('fdrPage');
-  assert.match(p, /fdrMontants\(A, c\.nbRefs\) \+ fdrOffilog\(c\.pid\) \+ fdrCourbe\(A\)/, 'Offilog doit suivre les trois montants du chapitre 1');
+  assert.match(p, /'<div class="fdr-c1">' \+ fdrOffilog\(c\.pid\) \+ fdrCourbe\(A\)/, 'chapitre 1 : Offilog puis la courbe (l\'encart des trois montants est retiré le 03/12/2026)');
   assert.match(p, /<aside class="fdo-side">' \+ tete \+ fdoCoord\(c\) \+ navig \+ '<\/aside>/, 'colonne de gauche : identité, coordonnées, navigation');
   assert.ok(!/fdoOffilog|fdoBref/.test(js), 'les deux blocs de la colonne de gauche ne doivent plus exister');
   assert.ok(!/fdo-bref|En bref/.test(css), 'le style de « En bref » doit partir avec lui');
@@ -178,4 +178,13 @@ test('générateur : livraison.moy.tauxFam porte exactement les tranches que lit
   assert.deepEqual(tr, fams);
   assert.match(py, /'tauxFam': \{FAMS_MOY\[f\]:/); assert.match(py, /'tauxTot':/);
   assert.match(py, /tn = taux_national\(d\)\n\s+if tn:\n\s+moy\.update\(tn\)/, 'le taux national doit entrer dans livraison.moy');
+});
+
+test('03/12/2026 : l\'encart « En octobre · Par mois, en moyenne · Cumul » est retiré, le total est sur la courbe du chiffre d\'affaires', () => {
+  assert.ok(!/function fdrMontants|fdrMontants\(/.test(js), 'fdrMontants ne doit plus exister');
+  assert.ok(!/Par mois, en moyenne/.test(corps('fdrPage') + corps('fdrCourbe')), 'plus de moyenne par mois au chapitre 1');
+  const c = corps('fdrCourbe');
+  assert.match(c, /<div class="fdr-courbe-h"><h3>Chiffre d’affaires par mois<\/h3>/);
+  assert.match(c, /class="fdr-tot">Total <b class="cl1-num">' \+ V2\.fmtEur\(A\.caTot\)/, 'le total = A.caTot, la somme des points de la courbe');
+  assert.ok(!/vi-int|vi-ph/.test(c), 'le total se voit dans les deux vues');
 });

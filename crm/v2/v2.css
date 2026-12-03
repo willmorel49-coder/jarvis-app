@@ -1744,6 +1744,9 @@ html:root:root body .fdr-on .fdr-sw .vv-b[aria-pressed="true"]{background:var(--
 /* ── 1. Chiffres ──────────────────────────────────────────────────── */
 .fdr-on .fdr-c1{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:stretch}
 .fdr-on .fdr-courbe{padding:18px 20px 14px}
+.fdr-on .fdr-courbe-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px}
+.fdr-on .fdr-tot{margin:0;font-size:15px;color:var(--muted);white-space:nowrap}
+.fdr-on .fdr-tot b{font-size:20px;font-weight:700;color:var(--fdr-encre);margin-left:6px}
 .fdr-on .fdr-sc{margin:6px -4px 0}
 .fdr-on .fdr-sc svg{display:block;width:100%;height:auto}
 .fdr-on .fdr-courbe .pha-m5-det{margin-top:8px}

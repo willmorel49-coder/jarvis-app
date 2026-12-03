@@ -42,7 +42,7 @@ function page(lignes = [1, 2, 3, 4, 5], repliables = true) {
 // La fiche (fdrChapitre, fdrPage, fdrProspect, fdrPliCles, état et gestes), les fonctions voisines remplacées par des repères.
 function fiche({ tel = false, doc = page().doc, np = { n: 48, total: 1824, top: [] }, decro = null } = {}) {
   const b = (nom) => (...a) => '[' + nom + ':' + a.map((x) => (x && typeof x === 'object' ? 'obj' : String(x))).join(',') + ']';
-  const noms = ['fdrFleches', 'viBouton', 'fdrActions', 'fdrOutils', 'phaNavHtml', 'fdoCoord', 'fdrListings', 'rv2Bandes', 'fdrOutilsBoutons', 'rv2Barre', 'fdrMontants', 'fdrOffilog', 'fdrCourbe', 'm5Replie', 'analyseParts', 'fdrCategories', 'fc3Sous', 'fdrInterne', 'fdrRond', 'fbIc'];
+  const noms = ['fdrFleches', 'viBouton', 'fdrActions', 'fdrOutils', 'phaNavHtml', 'fdoCoord', 'fdrListings', 'rv2Bandes', 'fdrOutilsBoutons', 'rv2Barre', 'fdrOffilog', 'fdrCourbe', 'm5Replie', 'analyseParts', 'fdrCategories', 'fc3Sous', 'fdrInterne', 'fdrRond', 'fbIc'];
   const defile = [];
   const V2 = { fmtEur: (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' €', fmtNum: (n) => String(n), notes: {}, decrochageUI: decro };
   const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -96,7 +96,7 @@ test('chiffres clés : 1 = le chiffre d\'affaires du dernier mois reçu, 2 = le 
   assert.match(tel[1].h, /<p class="fdr-pli-s" id="fdr-ps2">48 produits<\/p><\/div><span class="fdr-pli-v cl1-num" id="fdr-pv2">1 824 €<small> par mois<\/small><\/span>/);
   assert.match(tel[0].h, /aria-labelledby="fdr-h1 fdr-ps1 fdr-pv1"/, 'le bouton se lit « Chiffres, en octobre 2026, 12 095 € »');
   for (const s of tel.slice(2)) assert.ok(!/fdr-pli-v|fdr-pli-s/.test(s.h), 'chapitre ' + s.n + ' : pas de chiffre clé (à choisir avec Will)');
-  // les mêmes sources que la fiche : fdrMontants (A.last) et le bandeau « Ne commande plus » (rv2NePlus) ; jamais un nouveau calcul
+  // les mêmes sources que la fiche : la courbe (A.last) et le bandeau « Ne commande plus » (rv2NePlus) ; jamais un nouveau calcul
   const cles = fn('fdrPliCles');
   assert.match(cles, /V2\.fmtEur\(A\.last\.ca\)/); assert.match(cles, /rv2NePlus\(c\.pid\)/);
   assert.ok(!/[-*\/]\s*\d|\d\s*[-*\/]|\.reduce\(|Math\./.test(cles.replace(/\/\/.*$/gm, '')), 'aucune opération sur les montants dans fdrPliCles');

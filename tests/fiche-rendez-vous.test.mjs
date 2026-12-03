@@ -39,7 +39,7 @@ test('fiche : chapitres dans l ordre du rendez-vous, l interne en dernier', () =
 });
 
 test('fiche : une seule fiche — aucun bloc réservé à la vue pharmacien (vi-ph) dans la page', () => {
-  for (const f of ['fdrPage', 'fdrChapitre', 'fdrMontants', 'fdrCourbe', 'fdrComparaison', 'fdrActions']) {
+  for (const f of ['fdrPage', 'fdrChapitre', 'fdrCourbe', 'fdrComparaison', 'fdrActions']) {
     assert.ok(!/vi-ph(?![a-z-])/.test(corps(f).replace(/<span class="vi-ph">Fiche officine<\/span>/, '')), f + ' contient un bloc vi-ph');
   }
 });

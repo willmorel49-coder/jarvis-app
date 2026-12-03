@@ -4487,22 +4487,10 @@
       '<header class="fdr-ch-h"><span class="fdr-num" aria-hidden="true">' + n + '</span><div class="fdr-ch-t"><h2 id="fdr-h' + n + '">' + esc(titre) + '</h2>' + (sous ? '<p class="fdr-ch-s">' + sous + '</p>' : '') + '</div></header>' +
       '<div class="fdr-ch-c">' + corps + '</div></section>';
   }
-  // 03/12/2026 — « une seule mise en forme par onglet » (Will, 02/12) : les 3 grosses tuiles deviennent 3 lignes du tableau de la fiche (celui de
-  // « Comparaison à nos clients »), mêmes calculs. « n produits différents achetés » retiré : c'est le total du tableau du chapitre 3.
-  // Le cumul n'est plus répété en bas du tableau mois par mois (analyseMoisTableau, option sansCumul). nbRefs gardé pour l'appel de fdrPage.
-  function fdrMontants(A, nbRefs) {
-    var lastLbl = A.last ? cl1MoisK(A.last.mk, true) : '', prevLbl = A.prev ? cl1MoisK(A.prev.mk).replace(/ \d+$/, '') : 'le mois précédent';
-    var cumul = A.debut && A.last ? cl1PerDe(cl1CleK(A.debut.mk), cl1CleK(A.last.mk)) : '';
-    var l = function (lbl, val, det) { return '<tr><th scope="row">' + lbl + '</th><td class="num"><b>' + val + '</b></td><td class="num fdr-moy">' + det + '</td></tr>'; };
-    return '<div class="fdr-bloc fdr-ca"><h3>Chiffre d’affaires</h3><div class="fdr-tw"><table class="fdr-tbl"><tbody>' +
-      l(lastLbl ? 'En ' + esc(lastLbl) : 'Dernier mois', A.last ? V2.fmtEur(A.last.ca) : '—', A.prev ? evoHtml(A.evoM) + ' par rapport à ' + esc(prevLbl) : '') +
-      l('Par mois, en moyenne', V2.fmtEur(A.caMoy), 'sur ' + A.nAct + ' mois d’activité') +
-      l('Cumul' + (cumul ? ' ' + esc(cumul) : ' ' + A.nAct + ' mois'), V2.fmtEur(A.caTot), '') +
-    '</tbody></table></div></div>';
-  }
   function fdrCourbe(A) {
     var per = A.debut && A.last ? cl1PerDe(cl1CleK(A.debut.mk), cl1CleK(A.last.mk)) : '';
-    return '<div class="fdr-bloc fdr-courbe"><h3>Chiffre d’affaires par mois</h3><p class="fdr-leg">chiffre d’affaires net hors taxes, ' + esc(per) + (A.last ? ' · ' + esc(cl1MoisK(A.last.mk, true)) + ' = dernier mois reçu' : '') + '</p>' +
+    // 03/12/2026 — Will : l'encart des trois montants (dernier mois, moyenne, cumul) ne servait plus ; seul le total reste, ici, à côté du titre.
+    return '<div class="fdr-bloc fdr-courbe"><div class="fdr-courbe-h"><h3>Chiffre d’affaires par mois</h3>' + (A.n >= 1 ? '<p class="fdr-tot">Total <b class="cl1-num">' + V2.fmtEur(A.caTot) + '</b></p>' : '') + '</div><p class="fdr-leg">chiffre d’affaires net hors taxes, ' + esc(per) + (A.last ? ' · ' + esc(cl1MoisK(A.last.mk, true)) + ' = dernier mois reçu' : '') + '</p>' +
       (A.n >= 2 ? '<div class="fdr-sc">' + caChartSvg(A.pts, 820, 250, true) + '</div>' : '<p class="fdr-leg">Pas assez de mois pour tracer une courbe.</p>') +
       m5Replie('fdr-mois', 'Tableau mois par mois', analyseMoisTableau(A, true, true)) + '</div>';
   }
@@ -5173,7 +5161,7 @@
     // (fdrPliCles) ; à l'ordinateur pli est nul et les chapitres sont ceux d'avant. Arriver sur une autre officine replie tout ; un nouveau dessin de la même garde l'état.
     var pli = telEcran() ? fdrPliCles(c) : null;
     if (pli && fdrPliEtat.pid !== String(c.pid)) fdrPliEtat = { pid: String(c.pid), o: {} };
-    h += fdrChapitre(1, '<div class="fdr-c1">' + fdrMontants(A, c.nbRefs) + fdrOffilog(c.pid) + fdrCourbe(A) + '</div>', '', '', '', pli && pli[1]);   // Offilog sous les montants, dans les deux vues (24/11/2026)
+    h += fdrChapitre(1, '<div class="fdr-c1">' + fdrOffilog(c.pid) + fdrCourbe(A) + '</div>', '', '', '', pli && pli[1]);   // Offilog en tête, dans les deux vues (24/11/2026) ; l'encart des trois montants retiré le 03/12/2026
     h += fdrChapitre(2, c.nePlus || '<p class="fdr-leg">Rien à signaler.</p>', '', '', '', pli && pli[2]);
     // 03/12/2026 — chapitre 3 en lignes (maquette v1 « Pilotage à la lettre ») : le cumul par tranche de prix et le Top 10 n'y sont plus (décision de Will).
     h += fdrChapitre(3, fdrCategories(c), c.voitVentes && c.A ? fc3Sous(c.A) : '', '', '', pli && pli[3]);
@@ -5184,7 +5172,7 @@
     return '<div class="fdr fdr-d fdo-g' + (pli ? ' fdr-plis' : '') + '"><aside class="fdo-side">' + tete + fdoCoord(c) + navig + '</aside><div class="fdo-main">' + fdrListings(c) + rv2Bandes(c) + '<div class="rv2-outils">' + fdrOutilsBoutons(c, true) + '</div>' + som + h + '</div>' + rv2Barre(c) + '</div>';
   }
   // Le chiffre clé de chaque ligne de chapitre, au téléphone : des valeurs que la fiche calcule et écrit déjà, jamais un nouveau calcul.
-  //  1. Chiffres : le chiffre d'affaires du dernier mois reçu (le premier des trois montants du chapitre, fdrMontants).
+  //  1. Chiffres : le chiffre d'affaires du dernier mois reçu (le dernier point de la courbe du chapitre, fdrCourbe).
   //  2. Produits qui ne sont plus commandés : leur nombre et leur montant par mois (le total du bandeau « Ne commande plus », rv2NePlus).
   //  3, 4 et 5 : pas de chiffre (la planche les laisse à choisir avec Will ; aucun total unique et sans équivoque n'est écrit dans ces chapitres).
   function fdrPliCles(c) {
