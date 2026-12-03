@@ -4463,6 +4463,7 @@
     });
     var surMois = S.nm > 1 ? 'sur les ' + S.nm + ' mois livrés' : 'sur le seul mois livré';
     return '<div class="fdr-bloc fdr-comp"><h3>Comparaison à nos clients</h3>' + rang +
+      '<p class="fdr-leg fdr-quoi"><b>De quoi il s’agit :</b> cette officine face à une officine moyenne ' + (moyEscale() ? 'cliente d’Escale' : 'de nos clientes') + ' : ce qu’elle achète chaque mois, ce qu’elle nous rapporte, et si elle est au-dessus ou en dessous.</p>' +
       '<p class="fdr-leg">' + esc(cl1PerOff(pid, true)) + ' · montants par mois ' + surMois + '. Écart : ▲ plus haut que la moyenne de nos clients, ▼ plus bas, ≈ à 10 % près. Notre marge : ' + esc(NM.libelleDate()) + ', génériques comptés à zéro.</p>' +
       '<div class="fdr-tw"><table class="fdr-tbl">' + tete + '<tbody>' + corps + '</tbody></table></div>' +
       (fam ? '<details class="fdr-det"><summary>' + (tranchesLa ? 'Livraisons' : 'Livraisons, et notre marge Intégral famille par famille') + '<span class="fdr-chev" aria-hidden="true"></span></summary><div class="fdr-tw"><table class="fdr-tbl">' + tete + '<tbody>' + fam + '</tbody></table></div></details>' : '') +
@@ -4605,7 +4606,9 @@
     var notes = [NM.libelleDate()];
     r.moisCouverts.forEach(function (m) { var rs = NM.reserve(m); if (rs) notes.push(cap(NM.nomMoisLong(m)) + ' : ' + rs); });
     var ng = NM.noteGen(r); if (ng) notes.push(ng);
+    // 03/12/2026 — Philippine (Escale) : « préciser dans l'encadré de quoi il s'agit » : une phrase en tête, avant la légende technique.
     return '<div class="fdr-bloc fdr-mt"><h3>Notre marge par tranche de prix</h3>' +
+      '<p class="fdr-leg fdr-quoi"><b>De quoi il s’agit :</b> ce que cette officine nous rapporte. Pour chaque tranche de prix des produits qu’elle achète, notre marge en euros (prix de vente moins notre prix d’achat), son taux, et l’écart avec le taux moyen ' + (moyEscale() ? 'des officines clientes d’Escale' : 'de toutes nos officines clientes') + '.</p>' +
       '<p class="fdr-leg">taux : notre marge sur son chiffre d’affaires de la tranche' + (natV ? ' · ' + (moyEscale() ? 'Escale : toutes les officines clientes d’Escale, mêmes mois' : 'national : toutes nos officines clientes, mêmes mois') : '') + '</p>' +
       '<div class="fdr-tw"><table class="fdr-tbl"><thead><tr><th scope="col">Tranche</th><th scope="col" class="num">Notre marge</th><th scope="col" class="num">Son taux</th><th scope="col" class="num">Taux ' + qui + '</th><th scope="col" class="num">Écart</th></tr></thead><tbody>' +
         lignes.map(function (x) { return ligne(x.l, x.m, x.tx, x.tn, x.d); }).join('') +

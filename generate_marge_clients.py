@@ -1311,15 +1311,20 @@ def main():
             if i % 25 == 0:
                 print('  %d/%d (%.0f s)' % (i, len(taches), time.time() - t0), flush=True)
     meta = [(t[0], t[4]) for t in taches]       # (prénom, ym) de chaque fichier, dans l'ordre
+    # Escale (codes d'AVOIRS_EN_POSITIF) est un autre grossiste, avec ses propres prix d'achat : depuis le fichier de
+    # Philippine du 03/12/2026, sa marge est lue ligne par ligne (MARGEVALEUR), mais elle n'entre pas dans les prix
+    # d'achat appris pour estimer les lignes Intégral.
+    a_part = [t[1] in env['AVOIRS_EN_POSITIF'] for t in taches]
     print('Lecture : %d fichiers lus pour de bon, %d repris du cache (%.0f s)' % (nouveaux, len(taches) - nouveaux, time.time() - t0), flush=True)
 
     # ── passe 1 : apprendre les prix d'achat ; passe 2 : estimer ──
     cascade = Cascade(L)
     nb_lignes = 0
     ventes = defaultdict(lambda: defaultdict(lambda: defaultdict(float)))     # (régime, code) -> ym -> brut -> boîtes
-    for fc, (comm, ym) in zip(chemins, meta):
+    for fc, (comm, ym), ap in zip(chemins, meta, a_part):
         for g in charger_groupes(fc):
-            cascade.apprendre(g, ym)
+            if not ap:
+                cascade.apprendre(g, ym)
             if g[9] and g[11] > 0 and g[2] not in L.gen:
                 ventes[(g[1], g[2])][ym][g[3]] += g[11]
             nb_lignes += 1
@@ -1341,7 +1346,7 @@ def main():
                 suivis[n_b].setdefault(cle_b, cle_b)    # baisse : le « produit » est le code lui-même
     tables = {ym: ({}, {}) for ym in suivis}        # mois de remplacement -> marge et boîtes par code / produit, par brut
     differes, differes_b = [], []
-    for fc, (comm, ym) in zip(chemins, meta):
+    for fc, (comm, ym), ap in zip(chemins, meta, a_part):
         r = rempl.get(ym)
         bx = baisses.get(ym)
         for g in charger_groupes(fc):
@@ -1355,7 +1360,7 @@ def main():
             if src != 'gen':
                 prov[src] += m
                 nom = suivis[ym].get(g[2]) if ym in suivis else None
-                if nom and g[11] > 0:
+                if nom and g[11] > 0 and not ap:     # marge par boîte du mois de référence : lignes Intégral seules (Escale à part)
                     for t, k in ((tables[ym][0], g[2]), (tables[ym][1], nom)):
                         x = t.setdefault(k, {}).setdefault(g[3], [0.0, 0.0])
                         x[0] += m
