@@ -1734,25 +1734,13 @@ html:root:root body .fdr-on .fdr-sw .vv-b[aria-pressed="true"]{background:var(--
 @media (prefers-reduced-motion:reduce){.fdr-on .fdr-rv,.fdr-on .fdr-rv.fdr-arme{transition:none;transform:none}.fdr-on .fdr-astre{animation:none}.fdr-on .fdr-rond-i,.fdr-on .fdr-chev{transition:none}}
 
 /* ── 1. Chiffres ──────────────────────────────────────────────────── */
-.fdr-on .fdr-c1{display:grid;grid-template-columns:minmax(290px,340px) minmax(0,1fr);gap:14px;align-items:stretch}
-.fdr-on .fdr-ms{display:grid;grid-template-columns:1fr;gap:10px;align-content:stretch}
-.fdr-on .fdr-m{position:relative;overflow:hidden;background:#fff;border:1px solid var(--fdr-trait);border-radius:var(--r-card,20px);padding:12px 18px 12px;display:flex;flex-direction:column;justify-content:center}
-.fdr-on .fdr-m:first-child{background:radial-gradient(380px 200px at 100% 0,#FFFFFF 0,#EEF4FF 55%,#E6EEFF 100%);border-color:#CFDCF6}
-.fdr-on .fdr-m-l{font-size:15px;font-weight:700;color:#2A2F3C}
-.fdr-on .fdr-m-v{margin:2px 0 2px;font-size:44px;line-height:1.05;font-weight:800;letter-spacing:-.035em;color:var(--ip-blue-d,#0034A0);white-space:nowrap;font-variant-numeric:tabular-nums}
-.fdr-on .fdr-m-d{font-size:13px;color:var(--muted)}
-.fdr-on .fdr-m-d .pha-sub{font-size:13px;display:inline}
+.fdr-on .fdr-c1{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:stretch}
 .fdr-on .fdr-courbe{padding:18px 20px 14px}
 .fdr-on .fdr-sc{margin:6px -4px 0}
 .fdr-on .fdr-sc svg{display:block;width:100%;height:auto}
 .fdr-on .fdr-courbe .pha-m5-det{margin-top:8px}
 /* 20/11/2026 — Offilog, mois par mois (sous les montants et la courbe, toute la largeur) ; le total prend la lumière du 1er montant */
 .fdr-on .fdr-off{grid-column:1 / -1}
-.fdr-on .fdr-off-ms{display:flex;flex-wrap:wrap;gap:10px}
-.fdr-on .fdr-off-m{flex:1 1 160px;min-width:0;display:flex;flex-direction:column;gap:2px;padding:10px 16px;border:1px solid var(--fdr-trait);border-radius:16px;background:#fff}
-.fdr-on .fdr-off-t{background:radial-gradient(300px 160px at 100% 0,#FFFFFF 0,#EEF4FF 55%,#E6EEFF 100%);border-color:#CFDCF6}
-.fdr-on .fdr-off-l{font-size:13px;font-weight:700;color:#2A2F3C}
-.fdr-on .fdr-off-v{font-size:28px;line-height:1.1;font-weight:800;letter-spacing:-.025em;color:var(--ip-blue-d,#0034A0);white-space:nowrap;font-variant-numeric:tabular-nums}
 
 /* ── Détails repliés (même habillage partout) ─────────────────────── */
 .fdr-on .pha-m5-det,.fdr-on .fdr-det{border-top:1px solid var(--fdr-trait);margin-top:10px;padding-top:2px}
@@ -1795,14 +1783,6 @@ html:root:root body .fdr-on .fdr-sw .vv-b[aria-pressed="true"]{background:var(--
 .fdr-on .fdr-gnq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
 .fdr-on .gnq-card + .gnq-card{margin-top:0}
 .fdr-on .gnq-card-fdr{padding:18px 20px;border-radius:var(--r-card,20px)}
-.fdr-on .gnq-card-fdr .gnq-h{display:block;margin-bottom:4px}
-.fdr-on .gnq-card-fdr .gnq-t{display:block;font-size:17px;font-weight:800;margin:0}
-.fdr-on .gnq-card-fdr .gnq-tot{display:block;font-size:15px;font-weight:700;margin-top:2px}
-.fdr-on .gnq-card-fdr .gnq-per{font-size:13px;margin:0 0 10px}
-.fdr-on .gnq-row.gnq-fdr{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:6px 0;border-bottom:1px solid #EEF0F5}
-.fdr-on .gnq-row.gnq-fdr .gnq-lab{white-space:normal;overflow:visible;text-overflow:clip;font-size:15px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
-.fdr-on .gnq-row.gnq-fdr .gnq-bar{height:10px}
-.fdr-on .gnq-row.gnq-fdr .gnq-val{font-size:15px;align-items:flex-end}
 .fdr-on .gnq-note-fdr{font-size:13px;margin:10px 0 0}
 
 /* ── 6. Côté Intégral ────────────────────────────────────────────── */
@@ -1854,11 +1834,11 @@ html:root:root body .fdr-on .fdr-sw .vv-b[aria-pressed="true"]{background:var(--
 
 /* ── Échelle de texte unique : 13 · 15 · 17 · 28 · 34 · 44 (aucune autre taille dans la fiche, graphiques compris) ── */
 .fdr-on .fdr :is(div,span,p,a,b,strong,i,em,small,td,th,li,label,button,summary,input,select,textarea,dt,dd){font-size:15px}
-.fdr-on .fdr :is(small,th,.pha-sub,.pha-kd,.pha-np-s,.phf-cip,.phf-psub,.phf-foot,.phf-rf,.phf-sortie-n,.phf-price,.phf-rem,.phf-mk,.pha-part-sub,.pha-part-sub *,.pha-legend,.gnq-per,.gnq-note,.gnq-an,.fdr-leg,.fdr-eye,.fdr-m-d,.fdr-m-d *,.cl1-def,.cl1-bouts,.cl1-bouts *,.pha-nm-l,.pha-nm-l *,.pha-lu,.pha-lu *,.pha-flat,.pha-dn,.pha-up,.cl1-prop-h,.cl1-prop-h span,.pha-tabs .v2-past-l,.pha-part-seg .v2-past-l,.v2-compte,.pha-nm-n,.pha-nm-det > summary,.pha-prop-top .pha-sub,.pha-nav-n,.fdr-rond-l,.fdr-sw .vv-b,.fdr-ec,.fdr-ec *,.fdr-tbl thead th,.fdr-kv > span:nth-child(odd),.v2-notes-box small,.pha-part-btn,.pha-prop-b,.fdr-edit label,.pha-fe-f label,.phf-rf){font-size:13px}
+.fdr-on .fdr :is(small,th,.pha-sub,.pha-kd,.pha-np-s,.phf-cip,.phf-psub,.phf-foot,.phf-rf,.phf-sortie-n,.phf-price,.phf-rem,.phf-mk,.pha-part-sub,.pha-part-sub *,.pha-legend,.gnq-per,.gnq-note,.gnq-an,.fdr-leg,.fdr-eye,.cl1-def,.cl1-bouts,.cl1-bouts *,.pha-nm-l,.pha-nm-l *,.pha-lu,.pha-lu *,.pha-flat,.pha-dn,.pha-up,.cl1-prop-h,.cl1-prop-h span,.pha-tabs .v2-past-l,.pha-part-seg .v2-past-l,.v2-compte,.pha-nm-n,.pha-nm-det > summary,.pha-prop-top .pha-sub,.pha-nav-n,.fdr-rond-l,.fdr-sw .vv-b,.fdr-ec,.fdr-ec *,.fdr-tbl thead th,.fdr-kv > span:nth-child(odd),.v2-notes-box small,.pha-part-btn,.pha-prop-b,.fdr-edit label,.pha-fe-f label,.phf-rf){font-size:13px}
 .fdr-on .fdr :is(h3,.fdr-sub,.fdr-pt,.gnq-t,.pha-part-v,.pha-part-v *,.fdr-rang b,.pha-prop-nom){font-size:17px}
 .fdr-on .fdr :is(h2,.pha-kval,.pha-kval *,.pha-prop-n){font-size:28px}
 .fdr-on .fdr .pha-name,.fdr-on .fdr .pha-name *{font-size:34px}
-.fdr-on .fdr .fdr-m-v,.fdr-on .fdr .fdr-num{font-size:44px}
+.fdr-on .fdr .fdr-num{font-size:44px}
 .fdr-on .fdr .fdr-num{font-size:44px}
 .fdr-on .fdr .fdr-pil b{font-size:15px}
 .fdr-on .fdr input,.fdr-on .fdr select,.fdr-on .fdr textarea{font-size:16px}
@@ -1885,8 +1865,10 @@ html .fdr-on .fdr .fdr-tbl tbody th{font-size:15px}
 .fdr-on .fdr-id{margin-top:4px}
 .fdr-on .pha-name.pha-name{margin:2px 0 4px}
 
-.fdr-on .fdr-comp .fdr-tbl tbody th{width:46%}
-.fdr-on .fdr-comp .fdr-tbl th,.fdr-on .fdr-comp .fdr-tbl td{padding:7px 8px}
+.fdr-on .fdr-tbl tbody th{width:46%}
+.fdr-on .fdr-tbl th,.fdr-on .fdr-tbl td{padding:7px 8px}
+/* 03/12/2026 — ligne de total des tableaux de la fiche (marge par tranche, génériqueurs) */
+.fdr-on .fdr-tbl tr.fdr-tot th,.fdr-on .fdr-tbl tr.fdr-tot td{border-top:1.5px solid var(--line);font-weight:700}
 .fdr-on .fdr-ec{min-width:72px;padding:3px 8px}
 
 .fdr-on .fdr-c1 > *,.fdr-on .fdr-ig > *,.fdr-on .fdr-ig-b > *{min-width:0}
@@ -1894,8 +1876,6 @@ html .fdr-on .fdr .pha-mois td,html .fdr-on .fdr .pha-mois th{font-size:15px}
 
 /* ── Téléphone : 390 px ───────────────────────────────────────────── */
 @media (max-width:900px){
-  .fdr-on .fdr-c1{grid-template-columns:minmax(0,1fr)}
-  .fdr-on .fdr-ms{grid-template-columns:1fr 1fr}.fdr-on .fdr-ms .fdr-m:first-child{grid-column:1 / -1}
   .fdr-on .fdr-ig,.fdr-on .fdr-ig2{grid-template-columns:minmax(0,1fr)}
   .fdr-on .fdr-gnq,.fdr-on .fdr-duo{grid-template-columns:minmax(0,1fr)}
   .fdr-on .fdr-kv{grid-template-columns:130px minmax(0,1fr)}
@@ -1917,19 +1897,14 @@ html .fdr-on .fdr .pha-mois td,html .fdr-on .fdr .pha-mois th{font-size:15px}
   .fdr-on .fdr-pil{padding:0 6px}.fdr-pil span{display:none}.fdr-pil[aria-current="true"]{padding:0 14px 0 6px}.fdr-pil[aria-current="true"] span{display:inline}
   .fdr-on .fdr-ch{margin-top:24px}
   .fdr-on .fdr-num{width:48px;height:48px;border-radius:15px}
-  .fdr-on .fdr-ms{grid-template-columns:1fr;gap:10px}
-  .fdr-on .fdr-m{padding:14px 16px 12px}
-  .fdr-on .fdr-m-v{margin:4px 0 2px}
   .fdr-on .fdr-bloc{padding:14px 14px}
   .fdr-on .fdr-sc{overflow-x:auto;margin:6px -6px 0}.fdr-sc svg{min-width:620px}
   .fdr-on .fdr-kv{grid-template-columns:1fr}
   .fdr-on .fdr-kv > span:nth-child(odd){border-bottom:0;padding-bottom:0}
   .fdr-on .fdr-gbs .fdr-gb{width:100%}
-  .fdr-on .gnq-row.gnq-fdr{grid-template-columns:minmax(0,1fr) auto}.fdr-on .gnq-row.gnq-fdr .gnq-bar{grid-column:1 / -1}
 }
 @media (max-width:640px){
   .fdr-on .fdr .pha-name,.fdr-on .fdr .pha-name *{font-size:28px}
-  .fdr-on .fdr .fdr-m-v{font-size:34px}
   .fdr-on .fdr .fdr-num{font-size:28px}
   .fdr-on .fdr .fdr-pil b{font-size:15px}
 }
@@ -2022,16 +1997,11 @@ html:root:root body .fdr-on .fdr-sw .vv-b{padding:0 18px;flex:0 0 auto}
   .fdr-on .fdo-main > .fdr-som + .fdr-ch{margin-top:14px}
   /* les trois montants en rangée, la courbe dessous : les chiffres restent le centre de la page */
   .fdr-on .fdo-g .fdr-c1{grid-template-columns:minmax(0,1fr);gap:14px}
-  .fdr-on .fdo-g .fdr-ms{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-  .fdr-on .fdo-g .fdr-ms .fdr-m:first-child{grid-column:auto}
-  .fdr-on .fdr.fdo-g .fdr-m-v{font-size:34px}
-  .fdr-on .fdo-g .fdr-m{padding:14px 16px}
   .fdr-on .fdo-g .fdr-ig,.fdr-on .fdo-g .fdr-ig2{grid-template-columns:minmax(0,1fr)}
   .fdr-on .fdo-g .fdr-kv{grid-template-columns:130px minmax(0,1fr) 130px minmax(0,1fr)}
 }
 @media (min-width:1000px) and (max-width:1180px){
   .fdr-on .fdo-g{grid-template-columns:300px minmax(0,1fr);gap:0 18px}
-  .fdr-on .fdr.fdo-g .fdr-m-v{font-size:28px}
 }
 @media (prefers-reduced-motion:reduce){.fdr-on .fdo-a .fdr-astre{animation:none}}
 
@@ -2126,34 +2096,6 @@ html:root:root body .fdr-on .fdr-sw .vv-b{padding:0 18px;flex:0 0 auto}
   .fdr-outils{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
 }
 .fdr-int2{display:grid;gap:14px}
-.fdr-mt-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
-.fdr-mt-h h3{margin:0}
-.fdr-mt-tot{display:flex;align-items:baseline;gap:10px}
-.fdr-mt-tot b{font:800 26px/1 Inter,system-ui,sans-serif;color:#0B1B3F;font-variant-numeric:tabular-nums}
-.fdr-mt-tot span{font:600 14px/1.3 Inter,system-ui,sans-serif;color:#4A5672}
-.fdr-mt-t{display:grid}
-.fdr-mt-r{display:grid;grid-template-columns:minmax(140px,1.1fr) minmax(90px,.7fr) minmax(220px,2fr) 70px;gap:14px;align-items:center;padding:11px 0;border-top:1px solid var(--line,#E3E8F2);font:500 15px/1.3 Inter,system-ui,sans-serif;color:var(--ink,#1A2030)}
-.fdr-mt-th{border-top:0;padding-top:0;font:600 13px/1.2 Inter,system-ui,sans-serif;color:#4A5672}
-.fdr-mt-m{font-weight:700;text-align:right}
-.fdr-mt-th span:nth-child(2){text-align:right}
-.fdr-mt-x{display:grid;grid-template-columns:58px 1fr 58px;gap:10px;align-items:center}
-.fdr-mt-nat{color:#4A5672;text-align:right}
-.fdr-mt-b{position:relative;display:block;height:10px;border-radius:999px;background:#EEF2F9}
-.fdr-mt-b i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,#5B8DF5,#0050E6)}
-.fdr-mt-b b{position:absolute;top:-4px;width:3px;height:18px;margin-left:-1.5px;border-radius:2px;background:#5D6782}
-.fdr-mt-e{font:700 14px/1 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
-.fdr-mt-up{color:#11804F}.fdr-mt-dn{color:#B4231B}.fdr-mt-n{color:#4A5672}
-.fdr-mt-leg{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0 0}
-.fdr-mt-k{display:inline-flex;align-items:center;gap:6px}
-.fdr-mt-k i{display:inline-block;width:18px;height:8px;border-radius:999px;background:#0050E6}
-.fdr-mt-k b{display:inline-block;width:3px;height:14px;border-radius:2px;background:#5D6782}
-@media (max-width:700px){
-  .fdr-mt-r{grid-template-columns:1fr auto;gap:6px 12px}
-  .fdr-mt-th{display:none}
-  .fdr-mt-x{grid-column:1 / -1;grid-template-columns:52px 1fr 52px}
-  .fdr-mt-r > span:last-child{grid-column:2;grid-row:1;justify-self:end}
-  .fdr-mt-m{grid-column:1;grid-row:2;text-align:left}
-}
 
 /* 21/11/2026 — la rangée de boutons passe sur SA ligne, en pleine largeur, sous le nom et les boutons ronds (sinon le nom se coupe mot par mot) */
 @media (min-width:641px){
@@ -2167,4 +2109,4 @@ html:root:root body .fdr-on .fdr-sw .vv-b{padding:0 18px;flex:0 0 auto}
 .fdr-on .fdo-side > *{flex-shrink:0}
 /* fond de page : la lumière du haut de l'accueil, et blancs francs sous les cartes */
 html:has(.fdr-on) body{background:radial-gradient(1200px 640px at 26% -10%,#FFFFFF 0%,#F8FAFD 38%,#F3F5F9 100%) no-repeat #F3F5F9}
-.fdr-on .fdr-bloc,.fdr-on .fdr-m,.fdr-on .fdr-off-m{background-color:#fff}
+.fdr-on .fdr-bloc{background-color:#fff}

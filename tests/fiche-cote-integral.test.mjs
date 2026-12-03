@@ -47,7 +47,10 @@ function monde({ restreint = true, tauxFam = null, couverts = MOIS, caFam = true
   vm.runInNewContext(BOUTONS + BLOC, ctx);
   return { ctx, appels, dialogs };
 }
-const lignes = (h) => [...h.matchAll(/<div class="fdr-mt-r" role="row">([\s\S]*?)<\/span><\/div>/g)].map((m) => m[1].replace(/<[^>]+>/g, '|').replace(/\|+/g, '|').replace(/^\||\|$/g, ''));
+// 03/12/2026 — la grille à barres est devenue le tableau de la fiche (fdr-tbl) : une ligne <tr> par tranche, le total à part (tr.fdr-tot), l'écart en pastille ▲/▼
+const net = (x) => x.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|').replace(/^\||\|$/g, '').replace(/[▲▼] /g, '');
+const lignes = (h) => [...h.matchAll(/<tr><th scope="row">([\s\S]*?)<\/tr>/g)].map((m) => net(m[1]));
+const total = (h) => { const m = h.match(/<tr class="fdr-tot">([\s\S]*?)<\/tr>/); return m ? net(m[1]) : null; };
 
 const NAT = { p: 7.449, p1: null, p2: null, i: 3.6, c: 1.1, fr: 4.4, nr: 6.1 };   // taux nationaux FICTIFS
 const E = (n) => n + ' €';   // montant tel que la fiche l'écrit (fmtNum fictif : espace fine entre milliers)
@@ -58,9 +61,10 @@ test('marge par tranche : euros entiers, taux, national du générateur, écart 
   assert.match(h, /<h3>Notre marge par tranche de prix<\/h3>/);
   // 8,861 % s'affiche 8,9 % ; national 7,449 → 7,4 % ; écart LU = 8,9 − 7,4 = +1,5 pt (l'écart brut, +1,412, aurait donné +1,4)
   assert.deepEqual(lignes(h), ['Moins de 4,33 €|' + E('844') + '|8,9 %|7,4 %|+1,5 pt', 'De 4,33 à 468 €|' + E('3 000') + '|3,0 %|3,6 %|−0,6 pt']);
-  assert.match(h, /fdr-mt-dn">−0,6 pt/); assert.match(h, /fdr-mt-up">\+1,5 pt/);
-  // total : 3 844 € (entier), 3 843,6 / 109 520 = 3,5 %, national toutes tranches 4,6 % (fictif)
-  assert.ok(h.includes('<b class="cl1-num">' + E('3 844') + '</b><span>3,5 % · national 4,6 %</span>'), 'total');
+  assert.match(h, /fdr-ec-bad">▼ −0,6 pt/); assert.match(h, /fdr-ec-ok">▲ \+1,5 pt/);
+  // total : 3 844 € (entier), 3 843,6 / 109 520 = 3,5 %, national toutes tranches 4,6 % (fictif), écart lu 3,5 − 4,6 = −1,1 pt
+  assert.equal(total(h), 'Toutes tranches|' + E('3 844') + '|3,5 %|4,6 %|−1,1 pt', 'total');
+  assert.ok(/<table class="fdr-tbl">/.test(h) && !/fdr-mt-[a-z]/.test(h), 'même tableau que la comparaison, plus de barres');
   assert.ok(!/\d,\d\d? €/.test(h), 'un montant en euros porte des centimes');
   assert.match(h, /national : toutes nos officines clientes, mêmes mois/);
 });

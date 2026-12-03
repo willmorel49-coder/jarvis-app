@@ -2626,7 +2626,7 @@
     c: 'Boîte à plus de 468 €', fr: 'Chaîne du froid, quel que soit le prix', nr: 'Non remboursés, quel que soit le prix' };
   // 14/10/2026 — « CA exact par mois » (remontée d'une commerciale) : un tableau mois par mois en euros EXACTS sous la courbe, visible sans dépliage.
   // Mêmes mois que la courbe, depuis le premier mois d'activité (A.i0) ; l'évolution se lit face au mois d'avant.
-  function analyseMoisTableau(A, ph) {
+  function analyseMoisTableau(A, ph, sansCumul) {
     if (!A.nAct) return '';
     var rows = '';
     for (var i = A.i0; i < A.n; i++) {
@@ -2635,7 +2635,7 @@
     }
     // 11/11/2026 — Façon 1 : « CA NET » écrit en clair, avec sa définition (PLVMNTNETHT du fichier de ventes : prix facturé × quantité, hors taxes, avoirs déduits)
     var per = A.debut && A.last ? cl1PerDe(cl1CleK(A.debut.mk), cl1CleK(A.last.mk)) : A.nAct + ' mois';
-    rows += '<tr style="border-top:1.5px solid var(--line)"><td><b>Cumul ' + esc(per) + '</b></td><td class="num"><b>' + V2.fmtEur(A.caTot) + '</b></td><td class="num"></td></tr>';
+    if (!sansCumul) rows += '<tr style="border-top:1.5px solid var(--line)"><td><b>Cumul ' + esc(per) + '</b></td><td class="num"><b>' + V2.fmtEur(A.caTot) + '</b></td><td class="num"></td></tr>';
     return '<div class="v2-cat-table-wrap pha-mois-wrap" id="' + (ph ? 'pha-mois-p' : 'pha-mois') + '"><table class="v2-table pha-table pha-mois"><thead><tr><th>Mois</th><th class="num">Chiffre d’affaires net HT</th><th class="num">Évolution sur un mois</th></tr></thead><tbody>' + rows + '</tbody></table>' +
       '<p class="cl1-def">Net : au prix facturé par Intégral, hors taxes, avoirs déduits.</p></div>';
   }
@@ -4267,7 +4267,10 @@
     if (R) fam += ligne('Livraisons par mois', R.jm, R.moy.jm, rentaDec, { sens: 0 }) +
       ligne('Notre marge par livraison', R.parJour, R.moy.parJour, V2.fmtEur) +
       ligne('Notre marge par mois, moins le coût des livraisons', R.renta, R.moy.renta, V2.fmtEur);
-    NM.FAMILLES.forEach(function (f) {
+    // 03/12/2026 — doublon retiré : quand « Notre marge par tranche de prix » est dessiné (fichier avec chiffre d'affaires par tranche),
+    // ces lignes en répétaient les montants divisés par le nombre de mois. Elles ne restent que pour le fichier d'avant le 17/11.
+    var nmR = notreMargeDe(pid), tranchesLa = !!(nmR && nmR.n && nmR.caFam);
+    if (!tranchesLa) NM.FAMILLES.forEach(function (f) {
       if (Math.round((S.fam[f] || 0) * 100) === 0 && Math.round((F[f] || 0) * 100) === 0) return;
       fam += ligne(esc(CL1_FAM[f] || NM.LIBELLES[f]), S.fam[f] || 0, F[f] || 0, V2.fmtEur);
     });
@@ -4275,7 +4278,7 @@
     return '<div class="fdr-bloc fdr-comp"><h3>Comparaison à nos clients</h3>' + rang +
       '<p class="fdr-leg">' + esc(cl1PerOff(pid, true)) + ' · montants par mois ' + surMois + '. Écart : ▲ plus haut que la moyenne de nos clients, ▼ plus bas, ≈ à 10 % près. Notre marge : ' + esc(NM.libelleDate()) + ', génériques comptés à zéro.</p>' +
       '<div class="fdr-tw"><table class="fdr-tbl">' + tete + '<tbody>' + corps + '</tbody></table></div>' +
-      (fam ? '<details class="fdr-det"><summary>Livraisons, et notre marge Intégral famille par famille<span class="fdr-chev" aria-hidden="true"></span></summary><div class="fdr-tw"><table class="fdr-tbl">' + tete + '<tbody>' + fam + '</tbody></table></div></details>' : '') +
+      (fam ? '<details class="fdr-det"><summary>' + (tranchesLa ? 'Livraisons' : 'Livraisons, et notre marge Intégral famille par famille') + '<span class="fdr-chev" aria-hidden="true"></span></summary><div class="fdr-tw"><table class="fdr-tbl">' + tete + '<tbody>' + fam + '</tbody></table></div></details>' : '') +
     '</div>';
   }
   // Une section à titre h2 + grand chiffre, et son corps
@@ -4297,32 +4300,35 @@
       '<header class="fdr-ch-h"><span class="fdr-num" aria-hidden="true">' + n + '</span><div class="fdr-ch-t"><h2 id="fdr-h' + n + '">' + esc(titre) + '</h2>' + (sous ? '<p class="fdr-ch-s">' + sous + '</p>' : '') + '</div></header>' +
       '<div class="fdr-ch-c">' + corps + '</div></section>';
   }
-  // 3 grands montants (mêmes calculs que l’ancienne fiche : CA du dernier mois, CA moyen par mois, cumul)
+  // 03/12/2026 — « une seule mise en forme par onglet » (Will, 02/12) : les 3 grosses tuiles deviennent 3 lignes du tableau de la fiche (celui de
+  // « Comparaison à nos clients »), mêmes calculs. « n produits différents achetés » retiré : c'est le total du tableau du chapitre 3.
+  // Le cumul n'est plus répété en bas du tableau mois par mois (analyseMoisTableau, option sansCumul). nbRefs gardé pour l'appel de fdrPage.
   function fdrMontants(A, nbRefs) {
     var lastLbl = A.last ? cl1MoisK(A.last.mk, true) : '', prevLbl = A.prev ? cl1MoisK(A.prev.mk).replace(/ \d+$/, '') : 'le mois précédent';
     var cumul = A.debut && A.last ? cl1PerDe(cl1CleK(A.debut.mk), cl1CleK(A.last.mk)) : '';
-    var m = function (lbl, val, det) { return '<div class="fdr-m"><div class="fdr-m-l">' + lbl + '</div><div class="fdr-m-v cl1-num">' + val + '</div><div class="fdr-m-d">' + det + '</div></div>'; };
-    return '<div class="fdr-ms">' +
-      m('Chiffre d’affaires' + (lastLbl ? ' en ' + esc(lastLbl) : ''), A.last ? V2.fmtEur(A.last.ca) : '—', evoHtml(A.evoM) + ' <span class="pha-sub">par rapport à ' + esc(prevLbl) + '</span>') +
-      m('Chiffre d’affaires par mois', V2.fmtEur(A.caMoy), '<span class="pha-sub">en moyenne sur ' + A.nAct + ' mois d’activité</span>') +
-      m('Cumul' + (cumul ? ' ' + esc(cumul) : ' ' + A.nAct + ' mois'), V2.fmtEur(A.caTot), '<span class="pha-sub">' + V2.fmtNum(nbRefs) + ' produits différents achetés</span>') +
-    '</div>';
+    var l = function (lbl, val, det) { return '<tr><th scope="row">' + lbl + '</th><td class="num"><b>' + val + '</b></td><td class="num fdr-moy">' + det + '</td></tr>'; };
+    return '<div class="fdr-bloc fdr-ca"><h3>Chiffre d’affaires</h3><div class="fdr-tw"><table class="fdr-tbl"><tbody>' +
+      l(lastLbl ? 'En ' + esc(lastLbl) : 'Dernier mois', A.last ? V2.fmtEur(A.last.ca) : '—', A.prev ? evoHtml(A.evoM) + ' par rapport à ' + esc(prevLbl) : '') +
+      l('Par mois, en moyenne', V2.fmtEur(A.caMoy), 'sur ' + A.nAct + ' mois d’activité') +
+      l('Cumul' + (cumul ? ' ' + esc(cumul) : ' ' + A.nAct + ' mois'), V2.fmtEur(A.caTot), '') +
+    '</tbody></table></div></div>';
   }
   function fdrCourbe(A) {
     var per = A.debut && A.last ? cl1PerDe(cl1CleK(A.debut.mk), cl1CleK(A.last.mk)) : '';
     return '<div class="fdr-bloc fdr-courbe"><h3>Chiffre d’affaires par mois</h3><p class="fdr-leg">chiffre d’affaires net hors taxes, ' + esc(per) + (A.last ? ' · ' + esc(cl1MoisK(A.last.mk, true)) + ' = dernier mois reçu' : '') + '</p>' +
       (A.n >= 2 ? '<div class="fdr-sc">' + caChartSvg(A.pts, 820, 250, true) + '</div>' : '<p class="fdr-leg">Pas assez de mois pour tracer une courbe.</p>') +
-      m5Replie('fdr-mois', 'Tableau mois par mois', analyseMoisTableau(A, true)) + '</div>';
+      m5Replie('fdr-mois', 'Tableau mois par mois', analyseMoisTableau(A, true, true)) + '</div>';
   }
   // 20/11/2026 — demande de Will : « voir son CA offilog si elle en a, mois par mois ». Vu du pharmacien (pas de vi-int), à côté du CA Intégral.
   // Rien si l'officine n'a aucun achat Offilog (V2.offVentes.moisFiche rend null). La prime du commercial n'apparaît jamais.
   function fdrOffilog(pid) {
     var OV = V2.offVentes, F = OV && OV.moisFiche && OV.moisFiche(pid, (window.WML_OFF_CA || {}).off);
     if (!F) return '';
-    var c = function (lbl, v, cls) { return '<div class="fdr-off-m' + (cls ? ' ' + cls : '') + '"><span class="fdr-off-l">' + esc(lbl) + '</span><b class="fdr-off-v">' + OV.eur(v) + '</b></div>'; };
+    // 03/12/2026 — une ligne par mois dans le tableau de la fiche (fini les pastilles), le total en dernière ligne
+    var c = function (lbl, v) { return '<tr><th scope="row">' + esc(lbl) + '</th><td class="num"><b>' + OV.eur(v) + '</b></td></tr>'; };
     return '<div class="fdr-bloc fdr-off" id="fdr-offilog"><h3>Offilog, mois par mois</h3>' +
-      '<p class="fdr-leg">achats sur Offilog, hors taxes, avoirs déduits · ' + esc(F.periode) + '</p><div class="fdr-off-ms">' +
-      F.mois.map(function (m) { return c(m.lib, m.ht); }).join('') + (F.mois.length > 1 ? c('Total ' + F.periode, F.total, 'fdr-off-t') : '') + '</div></div>';
+      '<p class="fdr-leg">achats sur Offilog, hors taxes, avoirs déduits · ' + esc(F.periode) + '</p><div class="fdr-tw"><table class="fdr-tbl"><tbody>' +
+      F.mois.map(function (m) { return c(cap(m.lib), m.ht); }).join('') + (F.mois.length > 1 ? c('Total ' + F.periode, F.total) : '') + '</tbody></table></div></div>';
   }
   // 20/11/2026 — défaut 13 de l'audit : les deux fiches de prospect (créée à la main, base nationale) prennent l'habillage de la fiche
   // « Le rendez-vous » : même en-tête (aube), sommaire collant, chapitres numérotés. Rien n'est retiré : les formulaires (identité, coordonnées,
@@ -4405,33 +4411,31 @@
       return { l: t[1], m: m, tx: tx, tn: tn == null ? null : tn, d: tx != null && tn != null ? Math.round(tx * 10) / 10 - Math.round(tn * 10) / 10 : null };   // écart des taux AFFICHÉS : il tombe juste à l'œil
     });
     if (!lignes.length) return analyseNotreMarge(pid);
-    var max = lignes.reduce(function (a, x) { return Math.max(a, x.tx || 0, x.tn || 0); }, 0) || 1;
     var caT = 0; FDR_TR.forEach(function (t) { caT += r.caFam[t[0]] || 0; });
     var txT = caT > 0 ? r.tot / caT * 100 : null;
+    // 03/12/2026 — « une seule mise en forme » : la grille à barres devient le tableau de la fiche (celui de la comparaison juste dessous),
+    // l'écart dans la même pastille (▲ vert : notre taux plus haut, ▼ rouge : plus bas, = égal), le total en dernière ligne. Mêmes calculs.
     var ecart = function (d) {
-      if (d == null) return '<span class="fdr-mt-e fdr-mt-n">—</span>';
+      if (d == null) return '<span class="fdr-ec fdr-ec-0">—</span>';
       var p = Math.round(d * 10) / 10;
-      if (Math.abs(p) < 0.1) return '<span class="fdr-mt-e fdr-mt-n">=</span>';
-      return '<span class="fdr-mt-e ' + (p > 0 ? 'fdr-mt-up' : 'fdr-mt-dn') + '">' + (p > 0 ? '+' : '−') + String(Math.abs(p)).replace('.', ',') + ' pt</span>';
+      if (Math.abs(p) < 0.1) return '<span class="fdr-ec fdr-ec-n">=</span>';
+      return '<span class="fdr-ec ' + (p > 0 ? 'fdr-ec-ok' : 'fdr-ec-bad') + '">' + (p > 0 ? '▲ +' : '▼ −') + String(Math.abs(p)).replace('.', ',') + ' pt</span>';
     };
-    var barre = function (x) {
-      return '<span class="fdr-mt-b" aria-hidden="true"><i style="width:' + (x.tx != null ? Math.max(0, Math.min(100, x.tx / max * 100)).toFixed(1) : 0) + '%"></i>' +
-        (x.tn != null ? '<b style="left:' + Math.max(0, Math.min(100, x.tn / max * 100)).toFixed(1) + '%"></b>' : '') + '</span>';
+    var qui = moyEscale() ? 'Escale' : 'national';
+    var ligne = function (l, m, tx, tn, d, tot) {
+      return '<tr' + (tot ? ' class="fdr-tot"' : '') + '><th scope="row">' + esc(l) + '</th><td class="num"><b>' + V2.fmtNum(Math.round(m)) + '\u00a0€' + '</b></td>' +
+        '<td class="num">' + fdrPc(tx) + '</td><td class="num fdr-moy">' + fdrPc(tn) + '</td><td class="num">' + ecart(d) + '</td></tr>';
     };
+    var dT = txT != null && nat.tot != null ? Math.round(txT * 10) / 10 - Math.round(nat.tot * 10) / 10 : null;
     var notes = [NM.libelleDate()];
     r.moisCouverts.forEach(function (m) { var rs = NM.reserve(m); if (rs) notes.push(cap(NM.nomMoisLong(m)) + ' : ' + rs); });
     var ng = NM.noteGen(r); if (ng) notes.push(ng);
-    return '<div class="fdr-bloc fdr-mt"><div class="fdr-mt-h"><h3>Notre marge par tranche de prix</h3>' +
-        '<div class="fdr-mt-tot"><b class="cl1-num">' + V2.fmtNum(Math.round(r.tot)) + '\u00a0€' + '</b><span>' + fdrPc(txT) + (nat.tot != null ? ' · ' + (moyEscale() ? 'Escale' : 'national') + ' ' + fdrPc(nat.tot) : '') + '</span></div></div>' +
-      '<div class="fdr-mt-t" role="table" aria-label="Notre marge par tranche de prix">' +
-        '<div class="fdr-mt-r fdr-mt-th" role="row"><span role="columnheader">Tranche</span><span role="columnheader">Notre marge</span><span role="columnheader">Taux · ' + (moyEscale() ? 'Escale' : 'national') + '</span><span role="columnheader">Écart</span></div>' +
-        lignes.map(function (x) {
-          return '<div class="fdr-mt-r" role="row"><span role="cell" class="fdr-mt-l">' + esc(x.l) + '</span>' +
-            '<span role="cell" class="cl1-num fdr-mt-m">' + V2.fmtNum(Math.round(x.m)) + '\u00a0€' + '</span>' +
-            '<span role="cell" class="fdr-mt-x"><span class="cl1-num">' + fdrPc(x.tx) + '</span>' + barre(x) + '<span class="cl1-num fdr-mt-nat">' + fdrPc(x.tn) + '</span></span>' +
-            '<span role="cell">' + ecart(x.d) + '</span></div>';
-        }).join('') + '</div>' +
-      '<p class="fdr-leg fdr-mt-leg"><span class="fdr-mt-k"><i></i>son taux</span>' + (natV ? '<span class="fdr-mt-k"><b></b>' + (moyEscale() ? 'Escale : toutes les officines clientes d’Escale, mêmes mois' : 'national : toutes nos officines clientes, mêmes mois') + '</span>' : '') + '</p>' +
+    return '<div class="fdr-bloc fdr-mt"><h3>Notre marge par tranche de prix</h3>' +
+      '<p class="fdr-leg">taux : notre marge sur son chiffre d’affaires de la tranche' + (natV ? ' · ' + (moyEscale() ? 'Escale : toutes les officines clientes d’Escale, mêmes mois' : 'national : toutes nos officines clientes, mêmes mois') : '') + '</p>' +
+      '<div class="fdr-tw"><table class="fdr-tbl"><thead><tr><th scope="col">Tranche</th><th scope="col" class="num">Notre marge</th><th scope="col" class="num">Son taux</th><th scope="col" class="num">Taux ' + qui + '</th><th scope="col" class="num">Écart</th></tr></thead><tbody>' +
+        lignes.map(function (x) { return ligne(x.l, x.m, x.tx, x.tn, x.d); }).join('') +
+        ligne('Toutes tranches', r.tot, txT, nat.tot, dT, true) +
+      '</tbody></table></div>' +
       '<details class="pha-nm-det"><summary>Notes sur le calcul</summary><div class="pha-sub pha-nm-n">' + notes.map(esc).join(' · ') + '</div></details></div>';
   }
   // Le chapitre interne : l'alerte de baisse, notre marge par tranche, la comparaison à nos clients

@@ -39,12 +39,14 @@ test('Pilotage : 12 barres, 12 couleurs différentes, aucune chaude', () => {
   assert.deepEqual(c.filter(chaud), []);
 });
 
-test('fiche officine : toutes les barres, ligne « Autres » comprise, sans ton chaud', () => {
+// 03/12/2026 — « une seule mise en forme » : dans la fiche officine, la carte est devenue le tableau de la fiche (fdr-tbl), sans barre ;
+// la part s'écrit dans sa colonne. Le Pilotage garde ses barres (tests ci-dessus et ci-dessous).
+test('fiche officine : un tableau, ligne « Autres » comprise, aucune barre ni couleur', () => {
   const html = V2.generiqueurCard(ventes, { fdr: true, max: 12 });
   assert.match(html, /Autres génériqueurs/);
-  const c = couleurs(html);
-  assert.ok(c.length >= 12, 'au moins 12 barres, vu ' + c.length);
-  assert.deepEqual(c.filter(chaud), []);
+  assert.match(html, /<table class="fdr-tbl">/);
+  assert.deepEqual(couleurs(html), []);
+  assert.ok(!/gnq-bar/.test(html));
 });
 
 // Barres 1 à 3 bien distinctes (21/11/2026, choix de Will « trois bleus écartés ») : écart OKLab ×100,
@@ -64,8 +66,8 @@ test('le calcul d’écart rend les valeurs connues (anciennes barres 1 à 3)', 
   assert.equal(ecart('#1E6FE6', '#2C86D8').toFixed(1), '6.9');
 });
 
-test('Pilotage et fiche : les barres 1 à 4 se distinguent chacune de leur voisine', () => {
-  for (const opts of [{ max: 12 }, { fdr: true, max: 12 }]) {
+test('Pilotage : les barres 1 à 4 se distinguent chacune de leur voisine', () => {
+  for (const opts of [{ max: 12 }]) {   // la fiche n'a plus de barres (03/12/2026)
     const c = couleurs(V2.generiqueurCard(ventes, opts));
     for (let i = 0; i < 3; i++) assert.ok(ecart(c[i], c[i + 1]) >= 15, `barres ${i + 1} et ${i + 2} trop proches : ${c[i]} ${c[i + 1]} (${ecart(c[i], c[i + 1]).toFixed(1)})`);
   }
