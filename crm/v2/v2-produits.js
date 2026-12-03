@@ -563,9 +563,6 @@
     var t = V2.stockDateTxt ? V2.stockDateTxt() : '';
     return typeof t === 'string' && t ? ' <small style="font-weight:500">' + esc(t.replace(/^stock /, '')) + '</small>' : '';
   }
-  function chiffre(v, lib, cls) {
-    return '<div class="' + (cls || '') + '"><span>' + v + '</span><em>' + lib + '</em></div>';
-  }
   function vide(t, d) {
     return '<div class="v2-empty"><div class="v2-empty-t">' + esc(t) + '</div>' +
       '<div class="v2-empty-d">' + esc(d) + '</div></div>';
@@ -590,22 +587,42 @@
     var f = fiche(l.cip);
     var lib = f && f.d ? f.d : ('CIP ' + l.cip);
     var fam = f && FAM[f.f] ? FAM[f.f] : null;
-    return '<div class="pr-lib">' + esc(lib) +
+    return '<div class="pr-t-d">' + esc(lib) +
       (fam ? '<span class="pr-fam" style="--fc:' + fam.c + '">' + esc(fam.l) + '</span>' : '') +
       (enRupture(l.cip) ? '<span class="pr-rupt">rupture ANSM</span>' : '') + badgeCont(l.cip) +
       '</div>';
   }
   function boutonSel(cip) {
     var c = escAttr(cip), pris = !!S.sel[String(cip)];
-    return '<button class="pr-add' + (pris ? ' on' : '') +
-      '" onclick="V2.produits.selBascule(\'' + c + '\')">' +
-      (pris ? '✓ Dans le document' : '+ Ajouter au document') + '</button>';
+    return '<td class="n pr-t-act"><button class="pr-t-add' + (pris ? ' on' : '') +
+      '" title="' + (pris ? '✓ Dans le document' : '+ Ajouter au document') +
+      '" aria-label="' + (pris ? 'Retirer du document' : 'Ajouter au document') +
+      '" onclick="V2.produits.selBascule(\'' + c + '\')">' + (pris ? '✓' : '+') + '</button></td>';
   }
-  function liste(lignes, visibles, corps) {
+  // 03/12/2026 — « une seule mise en forme par onglet » (choix cliqué de Will :
+  // « Tableau partout ») : Client, Prospect et Achats prennent le tableau dense
+  // de Groupement et Catalogue (demandé par Will le 12/08, bf3002aff). La phrase
+  // d'argument passe en 2e ligne sous le nom ; aucun chiffre n'est retiré.
+  function celProduit(l) { return '<td class="pr-t-l">' + enTeteProduit(l) + '</td>'; }
+  // La phrase d'argument : une 2e ligne sur toute la largeur (à 390 px, coincée
+  // sous le nom, elle triplait la hauteur de chaque ligne — mesuré sous WebKit).
+  function ligneArg(arg, n) {
+    return '<tr class="pr-tr-arg"><td colspan="' + n + '"><div class="pr-t-arg">' + arg + '</div></td></tr>';
+  }
+  function cel(v, k, cls) {
+    return '<td class="n' + (cls ? ' ' + cls : '') + '" data-k="' + k + '">' + v + '</td>';
+  }
+  function tableLignes(cls, entetes, corps) {
+    var th = '', i;
+    for (i = 0; i < entetes.length; i++) th += '<th' + (i ? ' class="n"' : '') + '>' + entetes[i] + '</th>';
+    return '<div class="pr-t-wrap"><table class="pr-t pr-tl ' + cls + '"><thead><tr>' + th +
+      '</tr></thead><tbody>' + corps + '</tbody></table></div>';
+  }
+  function liste(lignes, visibles, table) {
     if (!lignes.length) {
       return vide('Aucun produit avec ces filtres', 'Élargissez la recherche ou changez de catégorie.');
     }
-    return '<div class="pr-liste">' + corps + '</div>' +
+    return table +
       (visibles.length < lignes.length
         ? '<button class="v2-btn pr-plus" onclick="V2.produits.plus()">Voir 40 produits de plus</button>'
         : '');
@@ -763,19 +780,22 @@
   function ligneClient(l) {
     var f = fiche(l.cip);
     var abandon = (f && porteAbandon(f.f) && f.ppht > 0 && f.net > 0) ? eur(f.ppht - f.net) : '—';
-    return '<div class="pr-row">' + enTeteProduit(l) +
-      '<div class="pr-arg">' + (l._logo || '') +
+    return '<tr class="pr-tr">' + celProduit(l) +
+      cel(eur(l.potentiel), 'potentiel', 'pr-t-pot') +
+      cel((f && f.net > 0 ? eur(f.net) : '—') + V2.tarifAgeHtml(l.cip), 'prix net', 'pr-t-prix') +
+      cel(abandon, 'abandon de marge', 'pr-t-ab') +
+      cel(stockCase(l.stock), 'en stock') +
+      boutonSel(l.cip) + '</tr>' +
+      ligneArg((l._logo || '') +
         '<strong>' + part(l.peers, l._nbConf) + '</strong> des ' + num(l._nbConf) + ' ' + esc(l._grp) +
         ' le prennent' +
         (l._ip ? ' · <strong>' + part(l._ip.n, l._ip.total) + '</strong> des ' + num(l._ip.total) + ' clients IP' : '') +
-        ' · <strong>' + eur(l.caMoyen) + '</strong> en moyenne</div>' +
-      '<div class="pr-chiffres">' +
-        chiffre(eur(l.potentiel), 'potentiel', 'pr-pot') +
-        chiffre(f && f.net > 0 ? eur(f.net) : '—', 'prix net' + V2.tarifAgeHtml(l.cip)) +
-        chiffre(abandon, 'abandon de marge') +
-        chiffre(num(l.stock), 'en stock' + stockMention()) +
-      '</div>' + boutonSel(l.cip) + '</div>';
+        ' · <strong>' + eur(l.caMoyen) + '</strong> en moyenne', 6);
   }
+  function stockCase(n) {
+    return n > 0 ? '<b class="pr-t-stk">' + num(n) + '</b>' : '<span class="pr-t-nostk">0</span>';
+  }
+  function enteteStock() { return 'Stock' + stockMention(); }
   function rendreClient() {
     var M = window.V2PRODUITS, idx = V2.produits.index();
     if (!M || !idx) return vide('Moteur indisponible', 'Le fichier v2-produits-moteur.js n\'est pas chargé.');
@@ -810,6 +830,7 @@
       ? '<div class="pr-note">Comparaison élargie : cette officine a peu de confrères actifs, ' +
         'le seuil est descendu à ' + Math.round(r.seuil * 100) + ' %.</div>' : '';
     var rl = rendreLignes(lignes, ligneClient);
+    rl.corps = tableLignes('pr-tl-cli', ['Produit', 'Potentiel', 'Prix net', '<span title="Abandon de marge">Abandon</span>', enteteStock(), ''], rl.corps);
 
     return '<div class="pr-bandeau">' +
       barreRecherche('Officine ou groupement — nom, ville, code postal…') +
@@ -947,23 +968,22 @@
   function ligneProspect(l) {
     var fam = FAM[l.fam];
     var ab = l.abandon == null ? null : l.abandon;
-    return '<div class="pr-row">' +
-      '<div class="pr-lib">' + esc((fiche(l.cip) || {}).d || ('CIP ' + l.cip)) +
+    return '<tr class="pr-tr"><td class="pr-t-l">' +
+      '<div class="pr-t-d">' + esc((fiche(l.cip) || {}).d || ('CIP ' + l.cip)) +
         (fam ? '<span class="pr-fam" style="--fc:' + fam.c + '">' + esc(fam.l) + '</span>' : '') +
         (l.rupture ? '<span class="pr-rupt">rupture ANSM</span>' : '') + badgeCont(l.cip) +
-      '</div>' +
-      '<div class="pr-arg">' +
+      '</div></td>' +
+      cel(eur(l.net), 'prix net', 'pr-t-prix') +
+      cel(ab == null ? '—' : '+' + eur(ab), 'abandon de marge', 'pr-t-ab') +
+      cel(eur(l.ppht), 'tarif', 'pr-t-tarif') +
+      cel(stockCase(l.stock), 'en stock') +
+      boutonSel(l.cip) + '</tr>' +
+      ligneArg(
         (l.n >= SEUIL_PREUVE
           ? '<strong>' + part(l.n, l._reseau) + '</strong> des ' + num(l._reseau) + ' officines du réseau nous le prennent'
           : 'Référence de niche') +
         (ab != null ? ' · <strong>+' + eur(ab) + ' par boîte</strong> pour le pharmacien (' +
-          (Math.round(l.abandonPct * 10) / 10).toString().replace('.', ',') + ' %)' : '') + '</div>' +
-      '<div class="pr-chiffres">' +
-        chiffre(eur(l.net), 'prix net', 'pr-pot') +
-        chiffre(ab == null ? '—' : '+' + eur(ab), 'abandon de marge') +
-        chiffre(eur(l.ppht), 'tarif') +
-        chiffre(num(l.stock), 'en stock' + stockMention()) +
-      '</div>' + boutonSel(l.cip) + '</div>';
+          (Math.round(l.abandonPct * 10) / 10).toString().replace('.', ',') + ' %)' : ''), 6);
   }
   function rendreProspect() {
     var M = window.V2PRODUITS;
@@ -976,6 +996,7 @@
     var lignes = filtrer(r.lignes), reseau = (V2.pharmacies || []).length, i;
     for (i = 0; i < lignes.length; i++) lignes[i]._reseau = reseau;
     var rl = rendreLignes(lignes, ligneProspect);
+    rl.corps = tableLignes('pr-tl-pro', ['Produit', 'Prix net', '<span title="Abandon de marge">Abandon</span>', 'Tarif', enteteStock(), ''], rl.corps);
     return '<div class="pr-bandeau">' +
       '<input class="pr-select sm-nom" placeholder="Nom de l\'officine (pour le PDF)" value="' +
         escAttr(S.sm.nom) + '" oninput="V2.produits.smNom(this.value)">' +
@@ -998,15 +1019,12 @@
     var couv = l.couverture == null ? '—'
       : (l.couverture >= 24 ? '> 24 mois'
         : (Math.round(l.couverture * 10) / 10).toString().replace('.', ',') + ' mois');
-    return '<div class="pr-row">' + enTeteProduit(l) +
-      '<div class="pr-arg"><strong>' + num(l.officines) + ' officines</strong> ne nous le prennent pas' +
-        (g ? ' · ' + esc(g) : '') + '</div>' +
-      '<div class="pr-chiffres">' +
-        chiffre(eur(l.potentiel), 'potentiel réseau', 'pr-pot') +
-        chiffre(num(l.stock), 'en stock' + stockMention()) +
-        chiffre(esc(couv), 'couverture') +
-        chiffre(f && f.net > 0 ? eur(f.net) : '—', 'prix net') +
-      '</div></div>';
+    return '<tr class="pr-tr">' + celProduit(l) +
+      cel(eur(l.potentiel), 'potentiel réseau', 'pr-t-pot') +
+      cel(stockCase(l.stock), 'en stock') +
+      cel(esc(couv), 'couverture') +
+      cel(f && f.net > 0 ? eur(f.net) : '—', 'prix net', 'pr-t-prix') + '</tr>' +
+      ligneArg('<strong>' + num(l.officines) + ' officines</strong> ne nous le prennent pas' + (g ? ' · ' + esc(g) : ''), 5);
   }
   function rendreAchats() {
     var M = window.V2PRODUITS, idx = V2.produits.index();
@@ -1023,6 +1041,7 @@
     var lignes = filtrer(V2.produits._ach), i, total = 0;
     for (i = 0; i < lignes.length; i++) total += lignes[i].potentiel;
     var rl = rendreLignes(lignes, ligneAchat);
+    rl.corps = tableLignes('pr-tl-ach', ['Produit', 'Potentiel réseau', enteteStock(), 'Couverture', 'Prix net'], rl.corps);
     return '<div class="pr-bandeau">' +
       '<div class="pr-ctx">' +
         '<span class="pr-ctx-n">' + num(lignes.length) + ' produits</span>' +
@@ -1727,8 +1746,6 @@
       '.pr-defile .pr-chip{flex:none}',
       '.pr-chip{min-height:36px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font:600 13px/1 var(--font);color:var(--ip-ink);cursor:pointer}',
       '.pr-chip.on{background:var(--ip-blue);color:#fff;border-color:var(--ip-blue)}',
-      '.pr-row{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}',
-      '.pr-lib{font:700 15px/1.35 var(--font);color:var(--ip-ink)}',
       '.pr-fam{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font:600 11px/1.6 var(--font);color:var(--fc);border:1px solid var(--fc)}',
       '.pr-rupt{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--c-rose);color:#fff;font:600 11px/1.6 var(--font)}',
       '.pr-cont{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--c-amber);color:#1a1205;font:600 11px/1.6 var(--font)}',
@@ -1739,16 +1756,9 @@
       '.pr-logo-x{font:700 9px/1 var(--font);color:var(--muted);background:var(--paper)}',
       '.pr-logo-g{min-width:34px;max-width:78px;height:34px;border-radius:8px;vertical-align:-11px}',
       '.pr-logo-g.pr-logo-x{font-size:13px}',
-      '.pr-arg{margin-top:6px;font:400 14px/1.4 var(--font);color:var(--muted)}',
-      '.pr-chiffres{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}',
-      '.pr-chiffres span{display:block;font:600 15px/1.2 var(--font);font-variant-numeric:tabular-nums;color:var(--ip-ink)}',
-      '.pr-chiffres em{display:block;font:400 11px/1.3 var(--font);color:var(--muted);font-style:normal}',
-      '.pr-pot span{color:var(--ip-blue)}',
       // 05/11/2026 — âge du tarif d'un NR : texte plein (jamais d'opacity), orange foncé au-delà de 30 jours.
-      '.pr-chiffres em .v2-tarifage,.pr-t-prix .v2-tarifage{display:block;font:400 11px/1.3 var(--font);color:#5B6472;font-style:normal;white-space:normal;margin-top:2px}',
-      '.pr-chiffres em .v2-tarifage.vieux,.pr-t-prix .v2-tarifage.vieux{color:#9A5B12;font-weight:600}',
-      '.pr-add{margin-top:10px;width:100%;min-height:44px;border-radius:10px;border:1px dashed var(--ip-blue);background:transparent;color:var(--ip-blue);font:600 14px/1 var(--font);cursor:pointer}',
-      '.pr-add.on{border-style:solid;background:var(--ip-blue);color:#fff}',
+      '.pr-t-prix .v2-tarifage{display:block;font:400 11px/1.3 var(--font);color:#5B6472;font-style:normal;white-space:normal;margin-top:2px}',
+      '.pr-t-prix .v2-tarifage.vieux{color:#9A5B12;font-weight:600}',
       '.pr-panier{position:sticky;bottom:8px;z-index:40;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:12px;border-radius:14px;background:var(--ip-blue);color:#fff;box-shadow:0 6px 22px rgba(0,80,230,.28)}',
       '.pr-panier b{font:700 15px/1.2 var(--font)}',
       '.pr-panier em{font:400 12px/1.3 var(--font);font-style:normal;opacity:.85;flex:1;min-width:110px}',
@@ -1788,6 +1798,14 @@
       '.pr-t-stk{font:700 13px/1 var(--font);font-variant-numeric:tabular-nums;color:var(--c-mint)}',
       '.pr-t-nostk{font:400 12px/1 var(--font);font-variant-numeric:tabular-nums;color:var(--muted);opacity:.7}',
       '.pr-t-act{white-space:nowrap}',
+      // Client, Prospect, Achats (03/12/2026) : même tableau, la phrase d'argument en 2e ligne.
+      '.pr-tl tr.pr-tr td{border-bottom:0;padding-bottom:3px}',
+      '.pr-tl tr.pr-tr-arg td{padding-top:0}',
+      '.pr-t-arg{font:400 12px/1.4 var(--font);color:var(--muted)}',
+      '.pr-t-arg strong{font-weight:700;color:var(--ip-ink)}',
+      '.pr-t-pot{font:700 13px/1 var(--font);font-variant-numeric:tabular-nums;color:var(--ip-ink);white-space:nowrap}',
+      '.pr-t-tarif{font:400 12px/1 var(--font);font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}',
+      '.pr-tl th small{display:block;font:400 10px/1.3 var(--font);text-transform:none;letter-spacing:0;white-space:normal}',
       '.pr-t-fiche{margin-left:6px;height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ip-ink);font:600 12.5px/1 var(--font);cursor:pointer}',
       '.pr-t-fiche:hover{border-color:var(--ip-blue);color:var(--ip-blue)}',
       '.pr-catlabo{margin-top:10px}',
@@ -1809,9 +1827,13 @@
       // JAMAIS les deux compteurs : c est eux qu on montre au pharmacien.
       // Le statut se replie en pastille sous le nom du produit.
       '@media (max-width:620px){',
-      '  .pr-t:not(.pr-tc) th:nth-child(2),.pr-t:not(.pr-tc) td:nth-child(2),',
-      '  .pr-t:not(.pr-tc) th:nth-child(4),.pr-t:not(.pr-tc) td:nth-child(4){display:none}',
+      '  .pr-t:not(.pr-tc):not(.pr-tl) th:nth-child(2),.pr-t:not(.pr-tc):not(.pr-tl) td:nth-child(2),',
+      '  .pr-t:not(.pr-tc):not(.pr-tl) th:nth-child(4),.pr-t:not(.pr-tc):not(.pr-tl) td:nth-child(4){display:none}',
       '  .pr-t-mini{display:inline-block}',
+      '  .pr-tl-cli th:nth-child(4),.pr-tl-cli td:nth-child(4),',
+      '  .pr-tl-pro th:nth-child(3),.pr-tl-pro td:nth-child(3),.pr-tl-pro th:nth-child(4),.pr-tl-pro td:nth-child(4),',
+      '  .pr-tl-ach th:nth-child(5),.pr-tl-ach td:nth-child(5){display:none}',
+      '  .pr-tl th{white-space:normal}',
       '  .pr-t-l{min-width:112px}',
       '  .pr-t th,.pr-t td{padding:8px 4px;font-size:12px}',
       '  .pr-t th{font-size:12px;letter-spacing:0}',
@@ -1888,8 +1910,7 @@
       '.sm-n{width:56px;min-height:44px;text-align:center;font:600 16px/1 var(--font);font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ip-ink)}',
       '.sm-ab{min-height:44px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ip-ink);padding:0 6px}',
       '.sm-ab-non{width:70px;text-align:center;color:var(--muted);font:400 13px/1 var(--font)}',
-      '@media (max-width:430px){.pr-chiffres{grid-template-columns:repeat(2,1fr);gap:10px}}',
-      '@media (prefers-reduced-motion: reduce){.pr-row,.pr-chip,.pr-mode{transition:none}}'
+      '@media (prefers-reduced-motion: reduce){.pr-chip,.pr-mode{transition:none}}'
     ].join('\n');
     document.head.appendChild(s);
   }

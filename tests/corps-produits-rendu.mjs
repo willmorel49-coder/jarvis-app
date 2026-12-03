@@ -82,7 +82,7 @@ const root = { innerHTML: '' };
 sb.V2.produits.S.ph = String(officine.id);
 sb.V2.pages.produits.render(root, String(officine.id));
 const h = root.innerHTML;
-const blocs = h.split('<div class="pr-row">').slice(1);
+const blocs = h.split('<tr class="pr-tr">').slice(1);
 
 test('rendu : la page produit du HTML et des lignes', () => {
   assert.ok(h.length > 5000, `HTML trop court : ${h.length} caracteres`);
@@ -109,7 +109,7 @@ test('rendu : la fraicheur des donnees est mentionnee, une seule fois', () => {
 
 test('rendu : les quatre chiffres de chaque ligne sont la', () => {
   for (const lib of ['potentiel', 'prix net', 'abandon de marge', 'en stock']) {
-    assert.ok(h.includes('<em>' + lib + '</em>'), `colonne « ${lib} » absente`);
+    assert.ok(h.includes('data-k="' + lib + '"'), `colonne « ${lib} » absente`);
   }
 });
 
@@ -120,7 +120,7 @@ test('REGLE METIER : aucune ligne non-princeps n affiche d abandon chiffre', () 
     const fam = (b.match(/class="pr-fam"[^>]*>([^<]+)</) || [])[1] || '';
     if (/Princeps/.test(fam)) continue;
     nonPrinceps++;
-    const ab = (b.match(/<span>([^<]*)<\/span><em>abandon de marge<\/em>/) || [])[1];
+    const ab = (b.match(/data-k="abandon de marge">(?:<[^>]+>)?([^<]*)</) || [])[1];
     if (ab !== '—') fautifs.push(`${fam} → ${ab}`);
   }
   assert.ok(nonPrinceps > 0, 'aucune ligne non-princeps dans l echantillon');
@@ -131,9 +131,10 @@ test('VOCABULAIRE : le mot proscrit n apparait pas dans le rendu', () => {
   assert.ok(!/remise/i.test(h), 'le rendu contient le mot proscrit');
 });
 
-test('mobile : la grille de chiffres se replie sous 430 px', () => {
+test('mobile : le tableau des modes Client, Prospect, Achats se replie sous 620 px', () => {
   assert.equal(styles.length, 1, 'la feuille de style doit etre injectee une seule fois');
-  assert.ok(styles[0].includes('max-width:430px'), 'pas de repli mobile');
+  assert.ok(/\.pr-tl-cli th:nth-child\(4\)/.test(styles[0]) && /\.pr-tl-ach th:nth-child\(5\)/.test(styles[0]), 'pas de repli mobile');
+  assert.ok(/\.pr-tl th\{white-space:normal\}/.test(styles[0]), 'les titres de colonnes doivent pouvoir passer a la ligne');
   assert.ok(!/backdrop-filter|background-clip: *text/.test(styles[0]),
     'effet interdit sur Safari present dans les styles');
 });
@@ -155,7 +156,7 @@ sb.V2.produits.S.mode = 'achats';
 const rootA = { innerHTML: '' };
 sb.V2.pages.produits.render(rootA, null);
 const hA = rootA.innerHTML;
-const blocsA = hA.split('<div class="pr-row">').slice(1);
+const blocsA = hA.split('<tr class="pr-tr">').slice(1);
 
 test('achats : la vue par produit rend des lignes', () => {
   assert.ok(blocsA.length > 0, 'aucune ligne rendue en mode Achats');
@@ -199,7 +200,7 @@ test('client : la barre remplace le deroulant de 691 lignes', () => {
 
 test('achats : la couverture est en mois ou « — », jamais infinie', () => {
   for (const b of blocsA) {
-    const c = (b.match(/<span>([^<]*)<\/span><em>couverture<\/em>/) || [])[1];
+    const c = (b.match(/data-k="couverture">(?:<[^>]+>)?([^<]*)</) || [])[1];
     assert.ok(c === '—' || /^(> 24 mois|[\d ,]+ mois)$/.test(c),
       `couverture illisible : « ${c} »`);
   }
@@ -213,10 +214,10 @@ test('achats : « ce qu on n a pas » ne montre que du stock a zero', () => {
   sb.V2.produits.S.horsStock = true;
   const r = { innerHTML: '' };
   sb.V2.pages.produits.render(r, null);
-  const bl = r.innerHTML.split('<div class="pr-row">').slice(1);
+  const bl = r.innerHTML.split('<tr class="pr-tr">').slice(1);
   assert.ok(bl.length > 0, 'aucun produit hors stock remonte');
   for (const b of bl) {
-    const st = (b.match(/<span>([^<]*)<\/span><em>en stock<\/em>/) || [])[1];
+    const st = (b.match(/data-k="en stock">(?:<[^>]+>)?([^<]*)</) || [])[1];
     assert.equal(st, '0', `produit avec un stock de ${st} dans « ce qu on n a pas »`);
   }
   sb.V2.produits.S.horsStock = false;
@@ -227,7 +228,7 @@ sb.V2.produits.S.mode = 'prospect';
 const rootS = { innerHTML: '' };
 sb.V2.pages.produits.render(rootS, null);
 const hS = rootS.innerHTML;
-const blocsS = hS.split('<div class="pr-row">').slice(1);
+const blocsS = hS.split('<tr class="pr-tr">').slice(1);
 
 test('sur mesure : le composeur affiche les 6 categories', () => {
   const fams = [...hS.matchAll(/class="sm-dot"[^>]*><\/span>\s*([^<]+)</g)].map((m) => m[1].trim());
@@ -257,7 +258,7 @@ test('REGLE METIER sur mesure : aucun abandon chiffre hors princeps', () => {
   for (const b of blocsS) {
     const fam = (b.match(/class="pr-fam"[^>]*>([^<]+)</) || [])[1] || '';
     if (/Princeps/.test(fam)) continue;
-    const ab = (b.match(/<span>([^<]*)<\/span><em>abandon de marge<\/em>/) || [])[1];
+    const ab = (b.match(/data-k="abandon de marge">(?:<[^>]+>)?([^<]*)</) || [])[1];
     if (ab !== '—') fautifs.push(`${fam} → ${ab}`);
   }
   assert.deepEqual(fautifs, [], `lignes fautives : ${fautifs.join(' | ')}`);
@@ -265,7 +266,7 @@ test('REGLE METIER sur mesure : aucun abandon chiffre hors princeps', () => {
 
 test('sur mesure : 100 % des produits proposes sont en stock', () => {
   for (const b of blocsS) {
-    const st = (b.match(/<span>([^<]*)<\/span><em>en stock<\/em>/) || [])[1];
+    const st = (b.match(/data-k="en stock">(?:<[^>]+>)?([^<]*)</) || [])[1];
     assert.ok(parseInt(st.replace(/\D/g, ''), 10) > 0, `stock affiche : ${st}`);
   }
 });
@@ -381,8 +382,8 @@ test('labos : les vrais laboratoires du catalogue sont proposes, avec leur nombr
 test('labos : filtrer sur un laboratoire reduit vraiment la liste', () => {
   const tous = rendreSM({ quotas: { gen: 40 } });
   const zentiva = rendreSM({ quotas: { gen: 40 }, labos: { gen: ['Zentiva'] } });
-  const nTous = (tous.match(/<div class="pr-row">/g) || []).length;
-  const nZ = (zentiva.match(/<div class="pr-row">/g) || []).length;
+  const nTous = (tous.match(/<tr class="pr-tr">/g) || []).length;
+  const nZ = (zentiva.match(/<tr class="pr-tr">/g) || []).length;
   assert.ok(nZ > 0, 'aucun produit Zentiva');
   assert.ok(nZ <= nTous, 'le filtre doit reduire ou egaler');
   assert.ok(/class="pr-chip sm-lab on"[^>]*smLabo\('gen','Zentiva'\)/.test(zentiva)
@@ -391,7 +392,7 @@ test('labos : filtrer sur un laboratoire reduit vraiment la liste', () => {
 
 test('exclusivites : restreint aux references de nos listes negociees', () => {
   const h = rendreSM({ quotas: { gen: 40 }, exclusifs: { gen: true } });
-  const n = (h.match(/<div class="pr-row">/g) || []).length;
+  const n = (h.match(/<tr class="pr-tr">/g) || []).length;
   assert.ok(n > 0 && n < 40, `attendu une poignee de references, obtenu ${n}`);
 });
 
@@ -400,7 +401,7 @@ test('exclusivites : restreint aux references de nos listes negociees', () => {
 // produits par categorie (le composeur). Ici on inclut ou on exclut.
 test('selection : chaque ligne porte un bouton d ajout au document', () => {
   const h = rendreSM({ quotas: { pr_low: 5 } });
-  assert.ok(/pr-add[^>]*>\+ Ajouter au document</.test(h), 'bouton absent');
+  assert.ok(/pr-t-add[^>]*title="\+ Ajouter au document"[^>]*>\+</.test(h), 'bouton absent');
   assert.ok(!/pr-qte|selQte/.test(h), 'il ne doit plus y avoir de compteur de quantite');
 });
 
