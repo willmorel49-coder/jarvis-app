@@ -2420,6 +2420,7 @@
     }
     var byM = {}, cntM = {}; sales.forEach(function (s) { if (s.month && s.year) { var k = s.year * 12 + (s.month - 1); byM[k] = (byM[k] || 0) + (s.mntNetHt || 0); cntM[k] = (cntM[k] || 0) + 1; } });
     var pts = netMonths.map(function (m) { return { mk: m.mk, label: monthLabel(m), year: m.year, ca: byM[m.mk] || 0, net: m.avg }; });
+    var qTotM = {}; sales.forEach(function (s) { if (s.month && s.year) { var k = s.year * 12 + (s.month - 1); qTotM[k] = (qTotM[k] || 0) + (s.qte || 0); } });   // 03/12/2026 — boîtes de tout le mois (chapitre 3)
     var n = pts.length, last = pts[n - 1] || null, prev = pts[n - 2] || null;
     // 08/10/2026 — la moyenne par mois se compte DEPUIS LA PREMIÈRE COMMANDE de l'officine
     // (une officine arrivée en juin est comparée sur ses mois d'activité, pas sur toute la
@@ -2489,7 +2490,7 @@
     var rgg = net.R && net.R.rgg[String(pid)];
     if (rgg) { grpRank = rgg[0]; grpPids = { length: rgg[1] }; }
     else if (grpPids.length >= 2 && !net.R) { var sorted = grpPids.slice().sort(function (x, y) { return (net.caByPid[y] || 0) - (net.caByPid[x] || 0); }); grpRank = sorted.indexOf(String(pid)) + 1; }
-    return { pts: pts, n: n, i0: i0, nAct: nAct, debut: pts[i0] || null, last: last, prev: prev, caTot: caTot, caMoy: nAct ? caTot / nAct : 0, netMoy: nAct ? netTot / nAct : 0,
+    return { pts: pts, qTot: pts.map(function (p) { return qTotM[p.mk] || 0; }), n: n, i0: i0, nAct: nAct, debut: pts[i0] || null, last: last, prev: prev, caTot: caTot, caMoy: nAct ? caTot / nAct : 0, netMoy: nAct ? netTot / nAct : 0,
       evoM: (last && prev) ? pctOf(last.ca, prev.ca) : null, evoNet: (last && prev) ? pctOf(last.net, prev.net) : null,
       cats: cats, autres: autres, other: { refs: oc.other.refs.size, qte: oc.other.qte, ca: oc.other.ca },
       rank: rank, nOff: net.R ? net.R.no : net.ranking.length, grpName: grpName, grpRank: grpRank, nGrp: grpPids.length };
@@ -4365,12 +4366,12 @@
 
   // ══════════════════════════════════════════════════════════════════════════
   // 20/11/2026 — fiche « Le rendez-vous » (maquette v1). Une colonne : en-tête (aube) → sommaire collant 1-5 (+ 6 interne) →
-  // 1 Chiffres · 2 Produits à proposer · 3 Produits qui ne sont plus commandés · 4 Par catégorie et tranche de prix · 5 Génériqueurs et biosimilaires
+  // 1 Chiffres · 2 Produits à proposer · 3 Produits qui ne sont plus commandés · 4 Par catégorie, mois par mois · 5 Génériqueurs et biosimilaires
   // → 6 « Côté Intégral » (tout l'interne, en dernier : le cacher ne déplace rien au-dessus). Une seule fiche, mêmes blocs dans les deux vues :
   // la bascule ne fait que montrer / cacher les blocs `vi-int` (mécanisme existant : data-vue + CSS). Préfixe CSS : fdr-.
   // ══════════════════════════════════════════════════════════════════════════
   // 21/11/2026 (Will) : « Produits à proposer » retiré de la fiche — ces produits sont déjà dans les listes.
-  var FDR_CH = [[1, 'Chiffres'], [2, 'Produits qui ne sont plus commandés'], [3, 'Par catégorie et tranche de prix'], [4, 'Génériqueurs et biosimilaires'], [5, 'Côté Intégral']];
+  var FDR_CH = [[1, 'Chiffres'], [2, 'Produits qui ne sont plus commandés'], [3, 'Par catégorie, mois par mois'], [4, 'Génériqueurs et biosimilaires'], [5, 'Côté Intégral']];
   var FDR_SOM = ['Chiffres', 'Ne commande plus', 'Catégories', 'Génériqueurs', 'Intégral'];   // 26/11/2026 — « Plus commandés » se lisait comme « Les plus commandés » (le contraire)
   function fdrRond(tag, attrs, ic, nom, pri) {
     return '<' + tag + ' class="fdr-rond' + (pri ? ' pri' : '') + '" ' + attrs + '><span class="fdr-rond-i">' + fbIc(ic, 22) + '</span><span class="fdr-rond-l">' + nom + '</span></' + tag + '>';
@@ -4803,6 +4804,318 @@
     if (!t && !ap) return '<section class="flg" aria-label="Ses ventes">' + x + '</section>';
     return '<section class="flg" aria-labelledby="flg-h"><h2 class="flg-h" id="flg-h">Listings à proposer</h2>' + (t ? '<div class="flg-row' + (deux ? '' : ' flg-1') + '">' + t + '</div>' : '') + ap + x + '</section>';
   }
+  // ══════════════════════════════════════════════════════════════════════════
+  // 03/12/2026 — chapitre 3 « Par catégorie, mois par mois » : maquette v1 « Pilotage à la lettre », validée par Will.
+  // Une ligne par catégorie (pastille, nom, mini-courbe, valeur du mois lu, ▲▼ face au mois d'avant, face au réseau ou à sa moyenne, chevron).
+  // Un toucher ouvre le détail en trois parties : panneau à droite (ordinateur) ou feuille du bas (téléphone), ajouté à <body>
+  // (#v2-root garde une transform : un élément fixe placé dedans se cale sur la page, pas sur l'écran — même parade que Pilotage, 02/12/2026).
+  // Rien ne redessine la fiche : unité, mois et ligne se changent SUR PLACE (fc3Maj). Préfixe CSS : fc3- (voir v2-fiche-m1.css).
+  // Le cumul par tranche de prix et le Top 10 ne sont plus dans ce chapitre (analyseTranches et analyseTop5 servent toujours à « Tous les chiffres en détail »).
+  // Réseau : la seule donnée réseau par mois est la PART (netPartByM). En € et en boîtes, comme en vue pharmacien : sa propre moyenne. Vue pharmacien : le mot « réseau » n'existe pas dans le panneau,
+  // et la ligne écrit les deux versions (classes vi-int / vi-ph) : la bascule de vue ne redessine rien et ne perd rien.
+  // ══════════════════════════════════════════════════════════════════════════
+  var FC3 = { pid: null, unit: 'part', j: null, sel: null, A: null, cats: [], retour: null, ecoute: false };
+  var FC3_NB = ' ';
+  function fc3Vue() { var w = document.querySelector('.pha-wrap'); return w && w.getAttribute('data-vue') === 'integral' ? 'int' : 'ph'; }
+  function fc3Vals(c, u) { return u === 'eur' ? c.caByM : (u === 'vol' ? c.qByM : c.partByM); }
+  function fc3Moy(a) { var s = 0, n = 0; a.forEach(function (v) { if (v != null) { s += v; n++; } }); return n ? s / n : null; }
+  function fc3Nb(a) { var n = 0; a.forEach(function (v) { if (v != null) n++; }); return n; }
+  function fc3Cat(k) { for (var i = 0; i < FC3.cats.length; i++) if (FC3.cats[i].key === k) return FC3.cats[i]; return null; }
+  // Repère de comparaison : le réseau (vue Intégral, en part, catégorie qui en a un), sinon sa propre moyenne. null = pas de repère (Autres produits, vue Intégral, en part).
+  function fc3Ref(c, u, vue) {
+    var A = FC3.A;
+    if (vue === 'int' && u === 'part') {
+      if (c.sansReseau || !c.netPartByM || !c.netPartByM.length) return null;
+      return { reseau: true, s: c.netPartByM };
+    }
+    var v = fc3Vals(c, u), m = fc3Moy(v.slice(A.i0));
+    return { reseau: false, s: v.map(function () { return m; }) };
+  }
+  function fc3Ecart(v, ref, u) {
+    if (v == null || ref == null) return null;
+    var cls, val, txt;
+    if (u === 'part') {
+      var r = Math.round((v - ref) * 10) / 10, a = Math.abs(r);
+      cls = a < 0.1 ? 'eq' : (r > 0 ? 'up' : 'dn'); val = r;
+      txt = cls === 'eq' ? 'égal' : (r > 0 ? '+' : '−') + String(a).replace('.', ',') + FC3_NB + 'point' + (a >= 2 ? 's' : '');
+    } else {
+      if (!ref) return null;
+      var p = (v - ref) / Math.abs(ref) * 100, ap = Math.abs(p);
+      cls = ap < 0.5 ? 'eq' : (p > 0 ? 'up' : 'dn'); val = p;
+      txt = cls === 'eq' ? 'égal' : (p > 0 ? '+' : '−') + (ap < 10 ? String(Math.round(ap * 10) / 10).replace('.', ',') : String(Math.round(ap))) + FC3_NB + '%';
+    }
+    return { cls: cls, arrow: cls === 'eq' ? '●' : (val > 0 ? '▲' : '▼'), txt: txt, val: val };
+  }
+  function fc3Pill(e, mot) {
+    var m = mot ? '<small class="fc3-pm">' + mot + '</small>' : '';
+    if (!e) return '<span class="fc3-pv">—</span>' + m;
+    return '<span class="fc3-pill ' + e.cls + '"><i aria-hidden="true">' + e.arrow + '</i>' + e.txt + '</span>' + m;
+  }
+  function fc3Fn(v, u) {
+    if (v == null) return '—';
+    if (u === 'part') return fmtPart(v);
+    if (u === 'eur') return V2.fmtEur(v).replace(/[\s  ]*€$/, '');
+    return V2.fmtNum(v);
+  }
+  function fc3Fu(v, u) { return u === 'part' ? '%' : (u === 'eur' ? '€' : (Math.round(v) === 1 ? 'boîte' : 'boîtes')); }
+  function fc3Fv(v, u) { return v == null ? '—' : fc3Fn(v, u) + FC3_NB + fc3Fu(v, u); }
+  function fc3Lib(u) { return u === 'part' ? 'part dans le chiffre d’affaires du mois' : (u === 'eur' ? 'chiffre d’affaires net HT' : 'boîtes commandées'); }
+  function fc3Mois(j, long) { var p = FC3.A.pts[j]; return p ? cl1MoisK(p.mk, long) : ''; }
+  function fc3MoisCap(j) { return cap(fc3Mois(j, true)); }
+  function fc3Court(j) { var p = FC3.A.pts[j]; return p ? CL1_MC[p.mk % 12] : ''; }
+  function fc3Ini(j) { var p = FC3.A.pts[j]; return p ? CL1_ML[p.mk % 12].charAt(0).toUpperCase() : ''; }
+  // Nom du repère, selon la vue et ce qui existe
+  function fc3RefNom(c, u, vue) {
+    var r = fc3Ref(c, u, vue); if (!r) return '';
+    if (r.reseau) return 'Moyenne du réseau';
+    var n = fc3Nb(fc3Vals(c, u).slice(FC3.A.i0));
+    return (vue === 'int' ? 'Sa moyenne' : 'Votre moyenne') + ' sur ' + n + ' mois';
+  }
+  function fc3Spark(c, vals, w, h, j) {
+    var A = FC3.A, i0 = A.i0, n = vals.length, mn = Infinity, mx = -Infinity, i;
+    for (i = i0; i < n; i++) if (vals[i] != null) { if (vals[i] < mn) mn = vals[i]; if (vals[i] > mx) mx = vals[i]; }
+    if (mn === Infinity) return '';
+    var sp = (mx - mn) || 1, pad = 4, d = '', gap = true, dot = null;
+    for (i = i0; i < n; i++) {
+      if (vals[i] == null) { gap = true; continue; }
+      var x = pad + (n - 1 > i0 ? (i - i0) / (n - 1 - i0) : 0.5) * (w - 2 * pad), y = pad + (h - 2 * pad) * (1 - (vals[i] - mn) / sp);
+      d += (gap ? 'M' : 'L') + x.toFixed(1) + ' ' + y.toFixed(1) + ' '; gap = false;
+      if (i === j) dot = [x, y];
+    }
+    return '<svg class="fc3-spark" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true"><path d="' + d + '" fill="none" stroke="' + c.color + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+      (dot ? '<circle cx="' + dot[0].toFixed(1) + '" cy="' + dot[1].toFixed(1) + '" r="3.6" fill="' + c.color + '" stroke="#fff" stroke-width="1.6"/>' : '') + '</svg>';
+  }
+  var FC3_CHEV = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M5 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // Une ligne : les deux versions du repère sont écrites (classes vi-int / vi-ph)
+  function fc3Ligne(c, j, u, sel) {
+    var A = FC3.A, vals = fc3Vals(c, u), v = vals[j], prev = j > A.i0 ? vals[j - 1] : null;
+    var rI = fc3Ref(c, u, 'int'), rP = fc3Ref(c, u, 'ph');
+    var eI = rI ? fc3Ecart(v, rI.s[j], u) : null, eP = rP ? fc3Ecart(v, rP.s[j], u) : null;
+    var wS = window.innerWidth <= 700 ? 76 : 96;
+    return '<button type="button" class="fc3-row' + (sel ? ' on' : '') + '" data-k="' + c.key + '" onclick="V2.fdrC3Ouvre(\'' + c.key + '\')"' + (sel ? ' aria-current="true"' : '') + ' aria-haspopup="dialog">' +
+      '<span class="fc3-t"><b><i class="fc3-dot" style="background:' + c.color + '"></i>' + esc(c.label) + '</b>' + (c.sub ? '<small>' + esc(c.sub) + '</small>' : '') + '</span>' +
+      '<span class="fc3-r2"><span class="fc3-s">' + fc3Spark(c, vals, wS, 28, j) + '</span><span class="fc3-ps">' +
+        '<span class="fc3-e">' + fc3Pill(fc3Ecart(v, prev, u), 'mois d’avant') + '</span>' +
+        '<span class="fc3-e vi-int">' + fc3Pill(eI, rI ? (rI.reseau ? 'réseau' : 'sa moyenne') : '') + '</span>' +
+        '<span class="fc3-e vi-ph">' + fc3Pill(eP, 'votre moyenne') + '</span></span></span>' +
+      '<span class="fc3-v"><span class="fc3-n">' + fc3Fn(v, u) + '</span><span class="fc3-u">' + (v == null ? '' : fc3Fu(v, u)) + '</span></span>' +
+      '<span class="fc3-chev">' + FC3_CHEV + '</span></button>';
+  }
+  function fc3Tete(u, j) {
+    return '<div class="fc3-head" aria-hidden="true"><span>Catégorie · ' + esc(fc3Mois(j)) + '</span><span>' + FC3.A.nAct + ' mois</span><span>' + (u === 'part' ? 'Part' : (u === 'eur' ? 'Chiffre d’affaires' : 'Boîtes')) + '</span><span class="fc3-e">vs mois d’avant</span>' +
+      '<span class="fc3-e vi-int">' + (u === 'part' ? 'vs réseau' : 'vs sa moyenne') + '</span><span class="fc3-e vi-ph">vs votre moyenne</span><span></span></div>';
+  }
+  function fc3ListeHtml() {
+    var u = FC3.unit, j = FC3.j;
+    return fc3Tete(u, j) + FC3.cats.map(function (c) { return fc3Ligne(c, j, u, FC3.sel === c.key); }).join('');
+  }
+  function fc3Pas() {
+    var A = FC3.A, j = FC3.j;
+    return '<span class="fc3-stp" role="group" aria-label="Mois lu"><button type="button" aria-label="Mois précédent" onclick="V2.fdrC3Pas(-1)"' + (j <= A.i0 ? ' disabled' : '') + '>‹</button><b aria-live="polite">' + esc(fc3Mois(j, true)) + '</b>' +
+      '<button type="button" aria-label="Mois suivant" onclick="V2.fdrC3Pas(1)"' + (j >= A.n - 1 ? ' disabled' : '') + '>›</button></span>';
+  }
+  function fc3Somme(j) {
+    var A = FC3.A, p = A.pts[j];
+    return '<b>' + esc(fc3MoisCap(j)) + '</b> : ' + V2.fmtEur(p ? p.ca : 0) + ' au total · ' + V2.fmtNum(A.qTot ? A.qTot[j] || 0 : 0) + FC3_NB + 'boîtes';
+  }
+  function fc3Outils() {
+    var b = function (u, l) { return '<button type="button" class="fc3-segb" data-u="' + u + '" aria-pressed="' + (FC3.unit === u) + '" onclick="V2.fdrC3Unite(\'' + u + '\')">' + l + '</button>'; };
+    return '<div class="fc3-tool" id="fc3-tool"><div class="fc3-seg" role="group" aria-label="Unité affichée"><span class="fc3-sl">Afficher :</span>' + b('part', 'Part en %') + b('eur', 'Chiffre d’affaires') + b('vol', 'Boîtes') + '</div>' +
+      fc3Pas() + '<p class="fc3-sum" id="fc3-sum">' + fc3Somme(FC3.j) + '</p></div>';
+  }
+  // Chapitre 3. Rend le corps du chapitre ; l'unité et le mois sont gardés pour une même officine, la ligne ouverte non.
+  function fdrCategories(c) {
+    var A = c.A, show = (A.cats || []).filter(function (x) { return x.ca > 0 || x.key === 'biosim'; });
+    if (A.autres) show.push(A.autres);
+    if (A.n < 2 || !A.nAct || !show.length) return '<p class="fdr-leg">Pas assez de mois de ventes pour lire les catégories mois par mois.</p>';
+    if (FC3.pid !== String(c.pid)) { FC3.pid = String(c.pid); FC3.j = null; }
+    fc3Detruit();
+    FC3.A = A; FC3.cats = show;
+    if (FC3.j == null || FC3.j > A.n - 1 || FC3.j < A.i0) FC3.j = A.n - 1;
+    return '<div class="fc3" id="fc3">' + fc3Outils() + '<div class="fc3-list" id="fc3-list">' + fc3ListeHtml() + '</div>' +
+      '<p class="fc3-note">Touchez une catégorie pour ouvrir son détail : le diagramme mois par mois, la comparaison, puis ses premiers produits.</p></div>';
+  }
+  function fc3Sous(A) { var p = cl1PerA(A); return 'Princeps par tranche de prix, génériques, biosimilaires, froid, non remboursés' + (p ? ' · ' + esc(p) : ''); }
+  // Met à jour sur place les textes qui dépendent du mois lu (pas de mois, total)
+  function fc3MajPas() {
+    var A = FC3.A, j = FC3.j, l = document.querySelectorAll('.fc3-stp');
+    for (var i = 0; i < l.length; i++) {
+      var b = l[i].querySelector('b'), bs = l[i].querySelectorAll('button');
+      if (b) b.textContent = fc3Mois(j, true);
+      bs[0].disabled = j <= A.i0; bs[1].disabled = j >= A.n - 1;
+    }
+    var s = document.getElementById('fc3-sum'); if (s) s.innerHTML = fc3Somme(j);
+  }
+  function fc3Maj() {
+    if (!FC3.A || !document.getElementById('fc3')) return;
+    var y = window.scrollY, l = document.getElementById('fc3-list');
+    if (l) l.innerHTML = fc3ListeHtml();
+    var us = document.querySelectorAll('#fc3-tool .fc3-segb');
+    for (var i = 0; i < us.length; i++) us[i].setAttribute('aria-pressed', us[i].getAttribute('data-u') === FC3.unit ? 'true' : 'false');
+    fc3MajPas();
+    if (FC3.sel) fc3PanMaj();
+    if (window.scrollY !== y) window.scrollTo(0, y);
+  }
+  V2.fdrC3Unite = function (u) { if (u !== 'part' && u !== 'eur' && u !== 'vol') return; FC3.unit = u; fc3Maj(); };
+  V2.fdrC3Pas = function (d) { if (!FC3.A) return; FC3.j = Math.max(FC3.A.i0, Math.min(FC3.A.n - 1, FC3.j + d)); fc3Maj(); };
+  V2.fdrC3Mois = function (j) { if (!FC3.A || j === FC3.j) return; FC3.j = Math.max(FC3.A.i0, Math.min(FC3.A.n - 1, j)); fc3Maj(); };
+
+  // ── Le détail d'une ligne : panneau à droite (≥ 900 px) ou feuille du bas
+  function fc3Echelle(mx) {
+    mx = mx || 1;
+    var raw = mx / 4, pw = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
+    var st = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map(function (f) { return f * pw; }).filter(function (x) { return x >= raw; })[0];
+    return { st: st, top: st * 4 };
+  }
+  function fc3Axe(v, u) {
+    if (u === 'part') return String(Math.round(v * 10) / 10).replace('.', ',') + FC3_NB + '%';
+    if (u === 'eur') return v >= 1000 ? String(Math.round(v / 100) / 10).replace('.', ',') + FC3_NB + 'k€' : V2.fmtNum(v) + FC3_NB + '€';
+    return V2.fmtNum(v);
+  }
+  function fc3Clair(hex, t) { var n = parseInt(hex.replace('#', ''), 16), f = function (x) { return Math.round(x + (255 - x) * t); }; return 'rgb(' + f(n >> 16 & 255) + ',' + f(n >> 8 & 255) + ',' + f(n & 255) + ')'; }
+  // Diagramme à barres d'UNE catégorie, dessiné dans un conteneur qui reste en place (le doigt qui glisse ne le perd jamais)
+  function fc3Dessine(host, c) {
+    var A = FC3.A, u = FC3.unit, vue = fc3Vue(), j0 = A.i0, n = A.n - j0, vals = fc3Vals(c, u).slice(j0), ref = fc3Ref(c, u, vue);
+    var W = Math.max(240, Math.floor(host.clientWidth)), H = W < 520 ? 220 : 270, padR = 56, padB = 28, padT = 22, plotW = W - padR, plotH = H - padT - padB, mx = 0, i;
+    vals.forEach(function (v) { if (v != null && v > mx) mx = v; });
+    var rs = ref ? ref.s.slice(j0) : null; if (rs) rs.forEach(function (v) { if (v != null && v > mx) mx = v; });
+    var sc = fc3Echelle(mx), top = sc.top, slot = plotW / n, bw = Math.min(40, slot * 0.66), jj = FC3.j - j0;
+    var yv = function (v) { return padT + plotH - Math.max(0, v) / top * plotH; };
+    var g = '', cols = '', rd = [], full = slot >= 34;
+    for (i = 0; i <= 4; i++) {
+      var y = yv(sc.st * i);
+      g += '<line x1="0" x2="' + plotW + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="' + (i ? '#E6EAF2' : '#C9D0DF') + '" stroke-width="1"/>' +
+        '<text x="' + (plotW + 8) + '" y="' + (y + 4).toFixed(1) + '" font-size="12.5" fill="#5B6377">' + fc3Axe(sc.st * i, u) + '</text>';
+    }
+    vals.forEach(function (v, q) {
+      var x = q * slot + slot / 2, on = q === jj;
+      rd.push(fc3MoisCap(q + j0) + ' : ' + fc3Fv(v, u));
+      if (v != null && v > 0) {
+        var y0 = yv(v), hh = Math.max(2, padT + plotH - y0), r = Math.min(7, bw / 2, hh);
+        var d = 'M' + (x - bw / 2).toFixed(1) + ' ' + (padT + plotH) + 'V' + (y0 + r).toFixed(1) + 'Q' + (x - bw / 2).toFixed(1) + ' ' + y0.toFixed(1) + ' ' + (x - bw / 2 + r).toFixed(1) + ' ' + y0.toFixed(1) + 'H' + (x + bw / 2 - r).toFixed(1) + 'Q' + (x + bw / 2).toFixed(1) + ' ' + y0.toFixed(1) + ' ' + (x + bw / 2).toFixed(1) + ' ' + (y0 + r).toFixed(1) + 'V' + (padT + plotH) + 'Z';
+        cols += '<path d="' + d + '" fill="' + (on ? c.color : fc3Clair(c.color, 0.58)) + '"/>';
+      }
+      cols += '<text x="' + x.toFixed(1) + '" y="' + (H - 8) + '" font-size="12.5" text-anchor="middle" fill="' + (on ? '#10131C' : '#5B6377') + '" font-weight="' + (on ? 800 : 500) + '">' + (full ? fc3Court(q + j0) : fc3Ini(q + j0)) + '</text>';
+      if (on) cols += '<text x="' + Math.min(Math.max(x, 22), plotW - 22).toFixed(1) + '" y="14" font-size="13" font-weight="800" text-anchor="middle" fill="#10131C">' + fc3Fn(v, u) + '</text>';
+    });
+    var line = '';
+    if (rs) {
+      var pts = rs.map(function (v, q) { return v == null ? null : [q * slot + slot / 2, yv(v)]; }).filter(function (p) { return p; });
+      line = '<path d="' + pts.map(function (p, q) { return (q ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ') + '" fill="none" stroke="#3A4256" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round"/>' +
+        (ref.reseau ? pts.map(function (p) { return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3" fill="#fff" stroke="#3A4256" stroke-width="1.8"/>'; }).join('') : '');
+    }
+    var band = '<rect x="' + (jj * slot).toFixed(1) + '" y="0" width="' + slot.toFixed(1) + '" height="' + (padT + plotH) + '" fill="#EEF3FD"/>';
+    host.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(c.label + ', ' + fc3Lib(u) + ', mois par mois. ' + rd.join(' ; ')) + '">' + band + g + cols + line + '</svg>';
+    host._fc3 = { slot: slot, plotW: plotW, n: n, j0: j0 };
+  }
+  // toucher ou glisser : le mois sous le doigt devient le mois lu (posé une fois sur le conteneur, qui ne change jamais)
+  function fc3Lie(host) {
+    var bas = false, pick = function (e) {
+      var k = host._fc3; if (!k) return;
+      var x = e.clientX - host.getBoundingClientRect().left; if (x < 0 || x > k.plotW) return;
+      V2.fdrC3Mois(k.j0 + Math.max(0, Math.min(k.n - 1, Math.floor(x / k.slot))));
+    };
+    host.onpointerdown = function (e) { bas = true; try { host.setPointerCapture(e.pointerId); } catch (x) {} pick(e); };
+    host.onpointermove = function (e) { if (bas) pick(e); };
+    host.onpointerup = host.onpointercancel = function () { bas = false; };
+  }
+  function fc3TeteHtml(c) {
+    var A = FC3.A, j = FC3.j, u = FC3.unit, vue = fc3Vue(), vals = fc3Vals(c, u), v = vals[j], prev = j > A.i0 ? vals[j - 1] : null, r = fc3Ref(c, u, vue);
+    var refTxt = vue === 'int' ? (r && r.reseau ? 'vs réseau' : 'vs sa moyenne') : 'vs votre moyenne';
+    return '<div class="fc3-tt"><div><span class="fc3-n fc3-gros">' + fc3Fn(v, u) + '</span><span class="fc3-u fc3-ugros">' + (v == null ? '' : fc3Fu(v, u)) + '</span></div>' +
+      '<div class="fc3-rep"><div><small>vs mois d’avant</small>' + fc3Pill(fc3Ecart(v, prev, u)) + '</div>' + (r ? '<div><small>' + refTxt + '</small>' + fc3Pill(fc3Ecart(v, r.s[j], u)) + '</div>' : '') + '</div></div>' +
+      '<div class="fc3-per">' + esc(fc3MoisCap(j)) + ' · ' + fc3Lib(u) + '</div>';
+  }
+  function fc3LectureHtml(c) {
+    var j = FC3.j, u = FC3.unit, vue = fc3Vue(), v = fc3Vals(c, u)[j], r = fc3Ref(c, u, vue);
+    return '<b>' + esc(fc3MoisCap(j)) + ' : ' + fc3Fv(v, u) + '</b>' + (r ? '<span class="m"> · ' + esc(fc3RefNom(c, u, vue)) + ' : ' + fc3Fv(r.s[j], u) + '</span>' : '');
+  }
+  function fc3LegendeHtml(c) {
+    var u = FC3.unit, vue = fc3Vue(), r = fc3Ref(c, u, vue);
+    return '<span><i style="background:' + c.color + '"></i>' + esc(fc3Mois(FC3.j)) + '</span><span><i style="background:' + fc3Clair(c.color, 0.58) + '"></i>Autres mois</span>' +
+      (r ? '<span><i class="pt"></i>' + esc(fc3RefNom(c, u, vue)) + '</span>' : '');
+  }
+  function fc3DuelHtml(c) {
+    var A = FC3.A, j = FC3.j, u = FC3.unit, vue = fc3Vue(), vals = fc3Vals(c, u), v = vals[j], r = fc3Ref(c, u, vue);
+    if (v == null || !r || r.s[j] == null) return '<p class="fc3-phr fc3-mut">Pas de repère de comparaison pour ce mois.</p>';
+    var ref = r.s[j], mx = Math.max(v, ref, 1) * 1.08, e = fc3Ecart(v, ref, u);
+    var nm = r.reseau ? 'Cette officine' : 'Ce mois-ci', nm2 = fc3RefNom(c, u, vue);
+    var cmp = r.reseau ? 'la moyenne du réseau' : (vue === 'int' ? 'sa moyenne' : 'votre moyenne');
+    var bars = '<div class="fc3-duel"><div><span class="nm">' + nm + '</span><span class="vv">' + fc3Fv(v, u) + '</span><span class="bar"><i style="width:' + (v / mx * 100).toFixed(1) + '%;background:' + c.color + '"></i></span></div>' +
+      '<div><span class="nm">' + esc(nm2) + '</span><span class="vv">' + fc3Fv(ref, u) + '</span><span class="bar"><i style="width:' + (ref / mx * 100).toFixed(1) + '%;background:#8C95AB"></i></span></div></div>';
+    var sens = !e || e.cls === 'eq' ? 'au même niveau que' : (e.val > 0 ? '<b class="up">au-dessus de</b>' : '<b class="dn">en dessous de</b>');
+    var phr = '<p class="fc3-phr">En ' + esc(fc3Mois(j, true)) + ', cette catégorie est ' + sens + ' ' + cmp + (e && e.cls !== 'eq' ? ' (' + e.txt + ').' : '.') + '</p>';
+    var nb = 0, ab = 0; vals.forEach(function (x, q) { if (q >= A.i0 && x != null && r.s[q] != null) { nb++; if (x > r.s[q]) ab++; } });
+    return bars + phr + '<p class="fc3-phr fc3-mut">Sur ' + nb + ' mois, la catégorie est au-dessus ' + (r.reseau ? 'du réseau' : (vue === 'int' ? 'de sa moyenne' : 'de votre moyenne')) + ' ' + ab + ' fois sur ' + nb + '.</p>';
+  }
+  function fc3ProduitsHtml(c) {
+    var P = (c.top || []).slice(0, 5), per = cl1PerA(FC3.A);
+    if (!P.length) return '<p class="fc3-phr fc3-mut">Aucun produit à montrer pour cette ligne.</p>';
+    var mx = P[0].ca || 1, T = c.ca || 0;
+    return '<p class="fc3-phr fc3-mut" style="margin:0 0 6px">Les ' + P.length + ' produits les plus achetés sur toute la période (' + esc(per) + '), pas sur le seul mois lu.</p>' +
+      '<ul class="fc3-dl">' + P.map(function (p, i) {
+        return '<li><span class="rk">' + (i + 1) + '</span><span class="dn">' + esc(p.designation) + '<small>' + V2.fmtNum(p.qte) + FC3_NB + (p.qte > 1 ? 'boîtes' : 'boîte') + ' sur la période</small><span class="db"><i style="width:' + (Math.max(0, p.ca) / mx * 100).toFixed(1) + '%;background:' + c.color + '"></i></span></span>' +
+          '<span class="dv"><b>' + V2.fmtEur(p.ca) + '</b>' + (T > 0 ? '<small>' + fmtPart(p.ca / T * 100) + FC3_NB + '% de la catégorie</small>' : '') + '</span></li>';
+      }).join('') + '</ul>';
+  }
+  function fc3PanHtml(c) {
+    return '<p class="fc3-k">Catégorie' + (c.sub ? ' · ' + esc(c.sub) : '') + '</p>' +
+      '<h2 class="fc3-pn" id="fc3-t"><i class="fc3-dot fc3-dot-g" style="background:' + c.color + '"></i>' + esc(c.label) + '</h2>' +
+      '<div id="fc3-p-tete"></div>' +
+      '<section class="fc3-part"><h3 class="fc3-h"><span>1</span>Mois par mois</h3><div class="fc3-stp-l">' + fc3Pas() + '</div>' +
+        '<div class="fc3-chart" id="fc3-p-chart"></div><div class="fc3-read" id="fc3-p-lect" aria-live="polite"></div><div class="fc3-leg" id="fc3-p-leg"></div>' +
+        '<p class="fc3-hint">Touchez une barre, ou glissez le doigt, pour lire un autre mois.</p></section>' +
+      '<section class="fc3-part"><h3 class="fc3-h"><span>2</span><b id="fc3-p-h2"></b></h3><div id="fc3-p-duel"></div></section>' +
+      '<section class="fc3-part"><h3 class="fc3-h"><span>3</span>Ses premiers produits</h3>' + fc3ProduitsHtml(c) + '</section>';
+  }
+  function fc3PanMaj() {
+    var c = fc3Cat(FC3.sel), ov = document.getElementById('fc3-ov'); if (!c || !ov) return;
+    var u = FC3.unit, vue = fc3Vue(), r = fc3Ref(c, u, vue), set = function (id, h) { var e = document.getElementById(id); if (e) e.innerHTML = h; };
+    set('fc3-p-tete', fc3TeteHtml(c)); set('fc3-p-lect', fc3LectureHtml(c)); set('fc3-p-leg', fc3LegendeHtml(c)); set('fc3-p-duel', fc3DuelHtml(c));
+    set('fc3-p-h2', r ? (r.reseau ? 'Face à la moyenne du réseau' : (vue === 'int' ? 'Face à sa moyenne' : 'Face à votre moyenne')) : 'Face à sa moyenne');
+    var h = document.getElementById('fc3-p-chart'); if (h) fc3Dessine(h, c);
+    fc3MajPas();
+  }
+  function fc3Ecoute() {
+    if (FC3.ecoute) return; FC3.ecoute = true;
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && FC3.sel) V2.fdrC3Ferme(); });
+    // la bascule « Vue pharmacien / Vue Intégral » change l'attribut de la fiche sans la redessiner : le panneau ouvert se met à jour
+    document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('.vv-b') : null; if (b && FC3.sel) fc3PanMaj(); });
+    window.addEventListener('hashchange', function () { var h = (location.hash || '').replace(/^#/, '').split('/'); if (h[0] !== 'pharma' || h[1] !== FC3.pid) fc3Detruit(); });   // quitter la fiche (autre écran, liste, autre officine) retire le détail de <body>
+    window.addEventListener('resize', function () { if (FC3.sel) { var c = fc3Cat(FC3.sel), h = document.getElementById('fc3-p-chart'); if (c && h) fc3Dessine(h, c); } });
+  }
+  // La feuille / le panneau vit dans <body>, jamais dans la fiche : un élément fixe placé dans #v2-root se caleraient sur la page
+  function fc3Hote() {
+    var ov = document.getElementById('fc3-ov'); if (ov) return ov;
+    ov = document.createElement('div'); ov.id = 'fc3-ov'; ov.className = 'fc3-ov'; ov.hidden = true;
+    ov.innerHTML = '<div class="fc3-scrim" onclick="V2.fdrC3Ferme()"></div><div class="fc3-sc" role="dialog" aria-modal="true" aria-labelledby="fc3-t" tabindex="-1">' +
+      '<button type="button" class="fc3-x" aria-label="Fermer" onclick="V2.fdrC3Ferme()"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="#3A4256" stroke-width="2" stroke-linecap="round"/></svg></button>' +
+      '<div id="fc3-in"></div></div>';
+    document.body.appendChild(ov); fc3Ecoute(); return ov;
+  }
+  function fc3Detruit() {
+    var ov = document.getElementById('fc3-ov'); if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+    document.documentElement.classList.remove('fc3-noscroll'); FC3.sel = null; FC3.retour = null;
+  }
+  V2.fdrC3Ouvre = function (k) {
+    var c = fc3Cat(k); if (!c) return;
+    var ov = fc3Hote(), y = window.scrollY, ouvert = !!FC3.sel;
+    FC3.sel = k; FC3.retour = k;
+    document.getElementById('fc3-in').innerHTML = fc3PanHtml(c);
+    ov.hidden = false; document.documentElement.classList.add('fc3-noscroll');
+    fc3Lie(document.getElementById('fc3-p-chart')); fc3PanMaj();
+    var l = document.getElementById('fc3-list'); if (l) l.innerHTML = fc3ListeHtml();
+    void ov.offsetWidth; ov.classList.add('in');
+    if (!ouvert) setTimeout(function () { var x = ov.querySelector('.fc3-x'); if (x && FC3.sel) x.focus({ preventScroll: true }); }, 60);
+    if (window.scrollY !== y) window.scrollTo(0, y);
+  };
+  V2.fdrC3Ferme = function () {
+    var ov = document.getElementById('fc3-ov'); if (!ov || !FC3.sel) return;
+    FC3.sel = null; ov.classList.remove('in'); ov.hidden = true; document.documentElement.classList.remove('fc3-noscroll');
+    var l = document.getElementById('fc3-list'); if (l) l.innerHTML = fc3ListeHtml();
+    var b = FC3.retour && document.querySelector('.fc3-row[data-k="' + FC3.retour + '"]'); if (b) b.focus({ preventScroll: true });
+  };
+
   function fdrPage(c) {
     var vues ='<div class="fdr-sw vv-sel vv-ui" role="group" aria-label="Vue de la fiche">' + viBouton('pharmacien', 'Vue pharmacien') + viBouton('integral', 'Vue Intégral') + '</div>';
     var pt = '<span class="fdr-pt" aria-hidden="true"> · </span>';
@@ -4832,9 +5145,8 @@
     if (pli && fdrPliEtat.pid !== String(c.pid)) fdrPliEtat = { pid: String(c.pid), o: {} };
     h += fdrChapitre(1, '<div class="fdr-c1">' + fdrMontants(A, c.nbRefs) + fdrOffilog(c.pid) + fdrCourbe(A) + '</div>', '', '', '', pli && pli[1]);   // Offilog sous les montants, dans les deux vues (24/11/2026)
     h += fdrChapitre(2, c.nePlus || '<p class="fdr-leg">Rien à signaler.</p>', '', '', '', pli && pli[2]);
-    // 03/12/2026 — Will : « onglet 3 par catégories : mettre mensuellement ». Le mois par mois passe en tête, ouvert ; le cumul de la période ensuite.
-    var parMois = analyseParts(A, true);
-    h += fdrChapitre(3, (parMois ? '<div class="fdr-bloc fdr-mois"><h3 class="fdr-mois-t">Par catégorie, mois par mois</h3>' + parMois + '</div>' : '') + c.tranches + '<div class="fdr-bloc fdr-rep">' + m5Replie('fdr-top5', 'Top 10 par catégorie', c.top5) + '</div>', '', '', '', pli && pli[3]);
+    // 03/12/2026 — chapitre 3 en lignes (maquette v1 « Pilotage à la lettre ») : le cumul par tranche de prix et le Top 10 n'y sont plus (décision de Will).
+    h += fdrChapitre(3, fdrCategories(c), c.voitVentes && c.A ? fc3Sous(c.A) : '', '', '', pli && pli[3]);
     h += fdrChapitre(4, c.generiqueurs || '<p class="fdr-leg">Aucun génériqueur ni biosimilaire enregistré.</p>', '', '', '', pli && pli[4]);
     // ── 5. Côté Intégral : tout l'interne, dans un seul chapitre (jamais d'élément interne au-dessus)
     var int = fdrInterne(c);
@@ -5317,7 +5629,7 @@
       pid: pid, pidSafe: pidSafe, pharma: pharma, nom: nameOf(pid, pharma.name), badges: ficheBadge + repriseBadge, comms: comms, loc: loc, lieu: V2.officineSous('', villeV, cpV), titLisible: titLisible(titulaire || dirigeantsDe(oi)),
       grp: (pharma.groupement && pharma.groupement !== '—') ? canonG(pharma.groupement) : '', titulaire: titulaire || dirigeantsDe(oi),
       tel: tel, mail: mail, adresse: adresse, voitVentes: voitVentes, A: A, S: S, marge: marge, nbRefs: nbRefs,
-      proposer: proposerFdr, nePlus: analyseNePlus(pid), tranches: analyseTranches(A, true), top5: analyseTop5(A), generiqueurs: generiqueurSec,
+      proposer: proposerFdr, nePlus: analyseNePlus(pid), generiqueurs: generiqueurSec,
       decrochage: (voitVentes && !isOpso() && V2.decrochageUI) ? V2.decrochageUI.bandeau(pid) : '',
       kvHtml: kvHtml, kvPh: kvPh, fe: fe, infos: infos, notes: notes, briefOff: briefOff, listing: listing,
       reserve: '<div class="v2-card pha-card"><div class="pha-sub" style="padding:16px 18px">Les chiffres de vente de cette officine sont réservés à son commercial' + (pharma.comms && pharma.comms.length ? ' (' + esc(pharma.comms.join(', ')) + ')' : '') + '.</div></div>'

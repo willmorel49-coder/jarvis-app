@@ -28,7 +28,7 @@ test('fiche : chapitres dans l ordre du rendez-vous, l interne en dernier', () =
   assert.ok(m, 'FDR_CH introuvable');
   const titres = JSON.parse(m[1].replace(/'/g, '"')).map((c) => c[1]);
   assert.deepEqual(titres, ['Chiffres', 'Produits qui ne sont plus commandés',
-    'Par catégorie et tranche de prix', 'Génériqueurs et biosimilaires', 'Côté Intégral']);
+    'Par catégorie, mois par mois', 'Génériqueurs et biosimilaires', 'Côté Intégral']);
   const page = corps('fdrPage');
   const ordre = [1, 2, 3, 4, 5].map((n) => page.indexOf('fdrChapitre(' + n + ','));
   ordre.forEach((p, k) => assert.ok(p > 0 && (k === 0 || p > ordre[k - 1]), 'chapitre ' + (k + 1) + ' hors ordre'));
