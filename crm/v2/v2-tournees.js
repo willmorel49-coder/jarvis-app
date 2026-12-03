@@ -695,8 +695,7 @@
       'html[data-hab] .trn-hd,html[data-hab] .trn-tb-top{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--sh-2);padding:14px 18px}',
       '.trn-hd h1{font-size:28px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:0}',
       '.trn-hd p{color:var(--muted);font-size:14px;margin:4px 0 0}',
-      '.trn-bil{display:flex;gap:28px}',
-      '.trn-bil div{text-align:right}.trn-bil b{display:block;font-size:22px;letter-spacing:-.02em}.trn-bil span{font-size:12px;color:var(--muted)}',
+      '.trn-hd p.trn-bil{color:var(--ip-ink-2)}.trn-bil b{color:var(--ip-ink);font-weight:800}',
       '.trn-note{display:flex;gap:8px;align-items:flex-start;margin:0 0 14px;padding:10px 14px;border-radius:var(--r-md);background:#E9F0FF;border:1px solid #C6D6F8;color:#0034A0;font-size:13px;font-weight:500;line-height:1.4}',
       '.trn-etabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:6px 8px 14px;margin:-6px -8px -14px}',
       '.trn-etabs::-webkit-scrollbar{display:none}',
@@ -767,11 +766,6 @@
       '.trn-tb-hd h1{font-size:28px;font-weight:800;letter-spacing:-.03em;line-height:1.15;margin:4px 0 6px;overflow-wrap:anywhere}',
       '.trn-meta{font-size:13.5px;color:var(--ip-ink-2);margin:0;line-height:1.45}.trn-meta b{font-weight:700;color:var(--ip-ink)}',
       '.trn-per{font-size:13px;color:var(--muted);margin:2px 0 0;line-height:1.45}',
-      '.trn-tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:14px}',
-      '.trn-tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--sh-2);padding:14px 16px;min-width:0}',
-      '.trn-tile .l{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}',
-      '.trn-tile .v{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.2;margin:4px 0 2px;white-space:nowrap}',
-      '.trn-tile .s{font-size:12px;color:var(--muted);line-height:1.35}.trn-tile .s b{color:var(--ip-ink-2);font-weight:700}',
       '.trn-g2,.trn-g3{display:grid;gap:14px;margin-bottom:14px;align-items:start}',
       '.trn-g2{grid-template-columns:minmax(0,2.6fr) minmax(0,1fr)}.trn-g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}',
       '.trn-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--sh-2);padding:16px 18px;min-width:0;margin-bottom:14px}',
@@ -790,25 +784,10 @@
       '.trn-cmd{fill:none;stroke:var(--ip-ink-2);stroke-width:2;stroke-linejoin:round}',
       '.trn-dot{fill:var(--card);stroke:var(--ip-ink-2);stroke-width:1.5}',
       '.trn-dl{font-weight:800;fill:var(--ip-ink);text-anchor:middle}',
-      '.trn-hit{cursor:pointer}.trn-hit .bg{fill:transparent}@media (hover:hover){.trn-hit:hover .bg{fill:var(--surf-sunken)}}',
-      '.trn-hit.sel .bg{fill:var(--ip-blue);fill-opacity:.12}.trn-hit .ring{visibility:hidden;fill:none;stroke:var(--ip-ink);stroke-width:2}.trn-hit.sel .ring{visibility:visible}',
-      '.trn-hit:focus{outline:none}.trn-hit:focus-visible .bg{stroke:var(--ip-blue);stroke-width:1.5}',
-      '.trn-rl{font-size:11.5px;fill:var(--ip-ink-2);font-weight:600}.trn-rn{fill:var(--muted)}',
-      '.trn-rv{font-size:11.5px;font-weight:700;fill:var(--ip-ink);text-anchor:end}.trn-rv.n{fill:var(--c-rose-txt)}',
-      '.trn-pos{fill:var(--ip-blue)}.trn-negf{fill:var(--c-rose)}',
-      '.trn-zone{fill:var(--c-rose);fill-opacity:.12}.trn-medl{stroke:var(--ip-ink-2);stroke-dasharray:4 3}',
-      '.trn-pt-b{fill:var(--ip-blue);fill-opacity:.85;stroke:var(--card);stroke-width:1.5}.trn-pt-r{fill:var(--c-rose);fill-opacity:.9;stroke:var(--card);stroke-width:1.5}',
       '.trn-lg{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:12px;color:var(--ip-ink-2);margin-top:8px;line-height:1.4}',
       '.trn-lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px;background:var(--ip-blue)}',
       '.trn-lg i.l{height:0;border-top:2px solid var(--ip-ink-2);border-radius:0;width:14px;vertical-align:3px;background:none}',
       '.trn-lg i.h{background:repeating-linear-gradient(45deg,rgba(0,80,230,.55) 0 2px,rgba(0,80,230,.16) 2px 5px)}',
-      '.trn-lg i.z{background:rgba(224,85,110,.22);border:1px solid var(--c-rose)}',
-      '.trn-lg i.r{background:var(--c-rose);border-radius:50%}.trn-lg i.b{border-radius:50%}',
-      '.trn-quad{font-size:12.5px;color:var(--c-rose-txt);font-weight:600;line-height:1.45;margin:8px 0 0}',
-      '.trn-fam{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(60px,1fr) 78px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line-2);font-size:12.5px}',
-      '.trn-fam:last-child{border-bottom:0}.trn-fam .t{line-height:1.25}.trn-fam .p{text-align:right;white-space:nowrap}.trn-fam .p small{display:block;color:var(--muted);font-size:11px}',
-      '.trn-fam .bar{height:10px;border-radius:5px;background:var(--surf-sunken);overflow:hidden}.trn-fam .bar i{display:block;height:100%;border-radius:5px;background:var(--ip-blue)}',
-      '.trn-fam .bar i.n{background:var(--c-rose)}',
       '.trn-scr{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:12px}',
       '.trn-mt,.trn-lst,.trn-mc{border-collapse:separate;border-spacing:0;width:100%;font-size:12px}.trn-mt{font-size:11px}',
       '.trn-mt th,.trn-mt td,.trn-lst>thead>tr>th,.trn-lst>tbody>tr>td,.trn-lst>tfoot>tr>td,.trn-mc th,.trn-mc td{padding:0 6px;height:34px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line-2);background:var(--card)}',
@@ -831,9 +810,6 @@
       '.trn-chip{background:var(--surf-sunken);border-radius:var(--r-md);padding:12px 14px;margin-top:12px}',
       '.trn-chip h3,.trn-x-in h3{font-size:14px;font-weight:800;line-height:1.25;margin:0}',
       '.trn-chip .trn-sub,.trn-x-in .trn-sub{margin:2px 0 8px}',
-      '.trn-dl6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;margin:0}',
-      '.trn-dl6 dt{font-size:10.5px;color:var(--muted);line-height:1.25}',
-      '.trn-dl6 dd{font-size:14px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;margin:0}',
       '.trn-mc{font-size:11.5px}.trn-mc th,.trn-mc td{height:30px;background:transparent}.trn-mc th{background:transparent}',
       '.trn-mc th:first-child,.trn-mc td:first-child{background:var(--surf-sunken)}',
       '.trn-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}',
@@ -862,8 +838,6 @@
       '.trn-in:focus{outline:2px solid var(--ip-blue);outline-offset:1px}',
       '.trn-lien.p{min-height:36px;padding:0 12px;font-size:12.5px}',
       '.trn-res{background:var(--surf-sunken);border-radius:var(--r-md);padding:12px 14px;margin-top:12px}',
-      '.trn-res dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin:0;font-size:13px}',
-      '.trn-res dt{color:var(--ip-ink-2)}.trn-res dd{margin:0;text-align:right;font-weight:800;white-space:nowrap}',
       '.trn-res p{font-size:12.5px;color:var(--ip-ink-2);margin:8px 0 0;line-height:1.45}',
       '.trn-hyp{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.45}',
       '.trn-cmpt{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px}',
@@ -871,32 +845,33 @@
       '.trn-cmpt th:first-child,.trn-cmpt td:first-child{text-align:left;white-space:normal;color:var(--ip-ink-2)}',
       '.trn-cmpt thead th{font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}',
       '.trn-cmpt .trn-mieux{color:var(--ip-blue);font-weight:800}',
+      // 03/12/2026 — une seule mise en forme : tous les petits tableaux de la fiche (essentiel, familles, souvent pour peu de marge, détail d'une cliente, Et si) prennent ce dessin
+      '.trn-cmpt thead th{white-space:normal;vertical-align:bottom;line-height:1.2}',   // titres de colonnes sur deux lignes au téléphone (390 px : le tableau « souvent pour peu de marge » dépassait de 18 px)
+      '.trn-cmpt td.trn-tot-s{white-space:normal;text-align:left;color:var(--muted);font-size:12px}.trn-cmpt th.trn-tot-s{text-align:left}.trn-c3{margin-top:0}.trn-c3 td{font-weight:800}',
+      '.trn-souv tr[data-p]{cursor:pointer}.trn-souv tbody th{font-weight:600}@media (hover:hover){.trn-souv tr[data-p]:hover>*{background:var(--card-2)}}',
+      '.trn-souv tr.sel>*{background:#E9F0FF}.trn-souv tr:focus-visible{outline:2px solid var(--ip-blue);outline-offset:-2px}',
+      '@media (pointer:coarse){.trn-souv th,.trn-souv td{height:44px;padding-top:0;padding-bottom:0}}',
       '.trn-notes{font-size:12px;color:var(--muted);line-height:1.5;margin:6px 2px 0}.trn-notes p{margin:0 0 6px}',
       '.trn-notes summary{cursor:pointer;font-weight:700;color:var(--ip-ink-2);min-height:var(--tap-min);display:flex;align-items:center}',
       '.trn-notes ul{margin:0;padding-left:18px}.trn-notes li{margin:0 0 4px}',
       '@container (max-width:1000px){',
-        '.trn-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}',
         '.trn-g2,.trn-g3{grid-template-columns:minmax(0,1fr)}',
         '.trn-route{grid-template-columns:1fr 1fr}.trn-route>div:first-child{grid-column:1/3}',
       '}',
       '@container (max-width:640px){',
-        '.trn-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}',
-        '.trn-tile{padding:12px}.trn-tile .v{font-size:20px}',
         '.trn-card{padding:14px}',
         '.trn-route{grid-template-columns:1fr}.trn-route>div:first-child{grid-column:auto}',
         '.trn-route .trn-mp{height:340px}.trn-route .trn-col{max-height:none}',
-        '.trn-fam{grid-template-columns:minmax(0,1.2fr) minmax(40px,.8fr) 70px;gap:8px}',
         '.trn-lst>tbody>tr>td:first-child,.trn-lst>tfoot>tr>td:first-child{min-width:132px;max-width:132px;white-space:normal;line-height:1.25;padding-top:4px;padding-bottom:4px}',   // 360 px : nom sur deux lignes plutôt qu'une colonne figée à moitié d'écran
         '.trn-lst>tbody>tr>td{height:44px}.trn-lst>thead>tr>th button{min-height:44px;min-width:44px;width:100%}',   // lignes et titres de tri touchables, même sans écran tactile détecté
         '.trn-sel-l{width:100%;min-width:0}.trn-sel{flex:1;min-width:0;width:100%;font-size:16px}',
         '.trn-seg button{min-height:var(--tap-min)}',
         '.trn-tb-hd h1{font-size:23px}',
-        '.trn-dl6{grid-template-columns:repeat(2,minmax(0,1fr))}',
         '.trn-x-in{max-width:calc(100vw - 64px);max-width:calc(100cqw - 30px)}',
       '}',
       '@media (max-width:900px){',
         '.trn-page{padding:14px 16px 96px}',
-        '.trn-hd h1{font-size:23px}.trn-bil{gap:16px}.trn-bil b{font-size:18px}.trn-bil div{text-align:left}',
+        '.trn-hd h1{font-size:23px}',
         '.trn-row{grid-template-columns:34px 1fr auto;gap:4px 10px;padding:8px 14px}',
         '.trn-th{display:none}',
         '.trn-row .trn-nm{grid-column:2}.trn-row .trn-rk{grid-row:span 2;align-self:start;padding-top:6px}',
@@ -953,8 +928,8 @@
       '@media (pointer:coarse) and (max-width:900px){.trn-page{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}}',
       '@supports not (container-type:inline-size){',
         '@media (max-width:672px){'+HZ_M+'}',
-        '@media (max-width:1048px){.trn-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.trn-g2,.trn-g3{grid-template-columns:minmax(0,1fr)}.trn-route{grid-template-columns:1fr 1fr}.trn-route>div:first-child{grid-column:1/3}}',
-        '@media (max-width:672px){.trn-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.trn-tile .v{font-size:20px}.trn-route{grid-template-columns:1fr}.trn-route>div:first-child{grid-column:auto}.trn-sel-l{width:100%}.trn-sel{flex:1;min-width:0;width:100%;font-size:16px}.trn-dl6{grid-template-columns:repeat(2,minmax(0,1fr))}}',
+        '@media (max-width:1048px){.trn-g2,.trn-g3{grid-template-columns:minmax(0,1fr)}.trn-route{grid-template-columns:1fr 1fr}.trn-route>div:first-child{grid-column:1/3}}',
+        '@media (max-width:672px){.trn-route{grid-template-columns:1fr}.trn-route>div:first-child{grid-column:auto}.trn-sel-l{width:100%}.trn-sel{flex:1;min-width:0;width:100%;font-size:16px}}',
       '}'
     ].join('\n');
     document.head.appendChild(s);
@@ -1010,8 +985,9 @@
     }
     demonterCarte();
     h += '<div class="trn-page" id="trn-page"><div class="trn-hd"><div><h1>Quelle tournée travailler en premier&nbsp;?</h1>' +
-      '<p>' + (e ? esc(e.nom) + ' · ' : '') + (actif ? b.n + ' tournées classées. Cliquez une ligne pour ouvrir le tableau de bord de la tournée : CA, Notre marge et commandes de chaque cliente, mois par mois, carte et prospects.' : 'Tournées à recevoir.') + '</p></div>' +
-      (actif ? '<div class="trn-bil"><div><b>' + eur(b.rentabilite_mois) + '</b><span>rentabilité par mois, ' + b.n + ' tournées</span></div><div><b>' + eurSigne(b.potentiel) + '</b><span>potentiel par mois</span></div></div>' : '') + '</div>';
+      '<p>' + (e ? esc(e.nom) + ' · ' : '') + (actif ? b.n + ' tournées classées. Cliquez une ligne pour ouvrir le tableau de bord de la tournée : CA, Notre marge et commandes de chaque cliente, mois par mois, carte et prospects.' : 'Tournées à recevoir.') + '</p>' +
+      // 03/12/2026 — « une seule mise en forme par onglet » (Will, 02/12) : les 2 gros chiffres de droite deviennent une phrase sous le titre
+      (actif ? '<p class="trn-bil" id="trn-bil">Les ' + b.n + ' tournées ensemble : <b>' + eur(b.rentabilite_mois) + '</b> de rentabilité par mois · <b>' + eurSigne(b.potentiel) + '</b> de potentiel par mois.</p>' : '') + '</div></div>';
     if (actif) h += '<div class="trn-note" role="note"><span>' + esc(noteJours()) + (S.d.periode ? ' Chiffres : ' + esc(S.d.periode) + ', une livraison comptée ' + eur(S.d.cout_livraison) + '.' : '') + '</span></div>';
     if (actif) h += bascule();
     h += '<div class="trn-etabs" id="trn-etabs"></div><div id="trn-corps"></div></div>';
@@ -1092,17 +1068,18 @@
       root.innerHTML = h + '<div class="trn-err"><b>Détail mois par mois non disponible</b><p>Le fichier des tournées reçu ne porte pas encore les mois de chaque cliente. Rien n’est affiché plutôt que des chiffres faux.</p></div></div>';
       return;
     }
-    h += '<section class="trn-tiles" aria-label="Totaux de la tournée">' + tuiles(tb) + '</section>' +
+    // 03/12/2026 — « une seule mise en forme par onglet » (Will, 02/12) : tous les chiffres de la fiche en tableaux. Les 6 tuiles → tableau « L'essentiel » ;
+    // le nuage « Commandes par mois × marge par commande » → tableau des clientes qui commandent souvent pour peu de marge (choix cliqué de Will) ;
+    // « Où part la rentabilité » (barres) retiré, doublon de la colonne « Rentabilité par mois » de la liste des clientes (choix cliqué de Will) ;
+    // « Répartition par famille » en tableau. #trn-tot : le bloc des Essentiels de la T10 se pose juste après.
+    h += '<div class="trn-g3" id="trn-tot"><section class="trn-card" aria-labelledby="trn-h-tot"><h2 id="trn-h-tot">L’essentiel de la tournée</h2>' +
+        '<table class="trn-cmpt" id="trn-tot-t">' + totaux(tb) + '</table></section>' +
+      '<section class="trn-card" aria-labelledby="trn-h-souvent"><h2 id="trn-h-souvent">Commandent souvent, pour peu de marge</h2><div id="trn-souvent"></div>' +
+        '<div class="trn-chip" id="trn-chip" aria-live="polite"></div></section></div>' +
       '<div class="trn-g2"><section class="trn-card" aria-labelledby="trn-h-mois"><div class="trn-ch"><h2 id="trn-h-mois">La tournée mois par mois</h2>' +
         '<span class="trn-seg" role="group" aria-label="Mesure du graphique" id="trn-seg"></span></div><div id="trn-pli-mois-r"></div><div id="trn-pli-mois"><p class="trn-sub" id="trn-sub-mois"></p>' +
         '<div class="trn-chart" id="trn-ch-mois"></div><div class="trn-lg" id="trn-lg-mois"></div><div class="trn-scr"><table class="trn-mt" id="trn-mt"></table></div></div></section>' +
       '<section class="trn-card" aria-labelledby="trn-h-fam"><h2 id="trn-h-fam">Répartition par famille</h2><p class="trn-sub">Part de Notre marge de la tournée, par famille de produits, ' + esc(S.d.periode || '') + '.</p><div id="trn-fams"></div></section></div>' +
-      '<div class="trn-g3"><section class="trn-card" aria-labelledby="trn-h-renta"><h2 id="trn-h-renta">Où part la rentabilité</h2>' +
-        '<p class="trn-sub">Rentabilité par mois de chaque cliente (Notre marge − livraisons, sur les mois où elle a été livrée). Pertes à gauche du zéro, en rouge ; gains à droite. Touchez une barre pour voir la cliente.</p><div class="trn-chart" id="trn-ch-renta"></div></section>' +
-      '<section class="trn-card" aria-labelledby="trn-h-nuage"><h2 id="trn-h-nuage">Commandes par mois × marge par commande</h2>' +
-        '<div id="trn-pli-nuage"><p class="trn-sub">Un point = une cliente. Les lignes pointillées sont les médianes de la tournée. Touchez un point pour voir la cliente.</p><div class="trn-chart" id="trn-ch-nuage"></div>' +
-        '<div class="trn-lg"><span><i class="b"></i>Cliente</span><span><i class="z"></i>Commandent souvent, pour peu de marge (plus de commandes par mois et moins de marge par commande que la médiane)</span></div></div>' +
-        '<p class="trn-quad" id="trn-quad"></p><div id="trn-pli-nuage-r"></div><div class="trn-chip" id="trn-chip" aria-live="polite"></div></section></div>' +
       '<section class="trn-card" aria-labelledby="trn-h-route"><h2 id="trn-h-route">Sur la route</h2><p class="trn-sub">Carte de la tournée (couleur = rentabilité par mois de la cliente), prospects à voir en priorité et clientes à faire grossir. Touchez une cliente pour la voir.' + (tactile() ? ' Deux doigts pour déplacer ou zoomer la carte.' : '') + '</p><div class="trn-route" id="trn-route"></div><div class="trn-hz" id="trn-hz"></div></section>' +
       '<div class="trn-g3"><section class="trn-card" aria-labelledby="trn-h-sim" id="trn-sim"></section><section class="trn-card" aria-labelledby="trn-h-cmp" id="trn-cmp"></section></div>' +
       '<section class="trn-card" aria-labelledby="trn-h-liste" id="trn-liste-c"><h2 id="trn-h-liste">Les clientes de la tournée</h2>' +
@@ -1138,16 +1115,18 @@
   }
   function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
 
-  function tuiles(tb) {
+  // 03/12/2026 : les 6 anciennes tuiles, en lignes du tableau « L'essentiel » (mêmes chiffres, mêmes repères data-chk)
+  function totaux(tb) {
     var x = tb.tot, c = tb.code;
-    function tile(l, v, key, fm, s) { return '<div class="trn-tile"><div class="l">' + l + '</div><div class="v ' + negc(v) + '" data-chk="t.' + c + '.' + key + '">' + fm(v) + '</div><div class="s">' + s + '</div></div>'; }
-    return tile('CA', x.ca, 'ca', eurF, '<b data-chk="t.' + c + '.ca_mois">' + eurF(x.ca_mois) + '</b> par mois') +
-      tile('Notre marge', x.marge, 'marge', eurF, 'Taux de marge <b data-chk="t.' + c + '.taux">' + C.pct(x.taux) + '</b>') +
-      tile('Commandes', x.cmd, 'cmd', C.ent, '<b data-chk="t.' + c + '.cmd_mois">' + C.dec1(x.cmd_mois) + '</b> par mois') +
-      tile('Marge par commande', x.marge_cmd, 'marge_cmd', eurF, 'Notre marge ÷ commandes') +
-      tile('Coût des livraisons', x.cout, 'cout', eurF, C.ent(x.cmd) + ' commandes × ' + eurF(tb.cout)) +
-      tile('Rentabilité', x.renta, 'renta', eurF, '<b class="' + negc(x.renta_mois) + '" data-chk="t.' + c + '.renta_mois">' + eurF(x.renta_mois) + '</b> par mois · <b data-chk="t.' + c + '.nb_perte">' + x.nb_perte + '</b> ' +
-        (x.nb_perte > 1 ? 'clientes' : 'cliente') + ' en perte sur ' + x.nb_ventes);
+    function ligne(l, v, key, fm, s) { return '<tr><th scope="row">' + l + '</th><td class="' + negc(v) + '" data-chk="t.' + c + '.' + key + '"><b>' + fm(v) + '</b></td><td class="trn-tot-s">' + s + '</td></tr>'; }
+    return '<thead><tr><th scope="col"><span class="sr-only">Mesure</span></th><th scope="col">Sur la période</th><th scope="col" class="trn-tot-s">Détail</th></tr></thead><tbody>' +
+      ligne('CA', x.ca, 'ca', eurF, '<span data-chk="t.' + c + '.ca_mois">' + eurF(x.ca_mois) + '</span> par mois') +
+      ligne('Notre marge', x.marge, 'marge', eurF, 'taux de marge <span data-chk="t.' + c + '.taux">' + C.pct(x.taux) + '</span>') +
+      ligne('Commandes', x.cmd, 'cmd', C.ent, '<span data-chk="t.' + c + '.cmd_mois">' + C.dec1(x.cmd_mois) + '</span> par mois') +
+      ligne('Marge par commande', x.marge_cmd, 'marge_cmd', eurF, 'Notre marge ÷ commandes') +
+      ligne('Coût des livraisons', x.cout, 'cout', eurF, C.ent(x.cmd) + ' commandes × ' + eurF(tb.cout)) +
+      ligne('Rentabilité', x.renta, 'renta', eurF, '<span class="' + negc(x.renta_mois) + '" data-chk="t.' + c + '.renta_mois">' + eurF(x.renta_mois) + '</span> par mois · <span data-chk="t.' + c + '.nb_perte">' + x.nb_perte + '</span> ' +
+        (x.nb_perte > 1 ? 'clientes' : 'cliente') + ' en perte sur ' + x.nb_ventes) + '</tbody>';
   }
   function segs() {
     var el = document.getElementById('trn-seg'); if (!el) return;
@@ -1202,94 +1181,37 @@
 
   function familles(tb) {
     var el = document.getElementById('trn-fams'); if (!el) return;
-    var fs = C.familles(tb.tot.fam), mx = 0;
-    fs.forEach(function (f) { if (Math.abs(f.v) > mx) mx = Math.abs(f.v); });
-    el.innerHTML = fs.map(function (f, i) {
-      var w = mx > 0 ? Math.abs(f.v) / mx * 100 : 0;
-      return '<div class="trn-fam"><span class="t">' + esc(f.l) + '</span><span class="bar" aria-hidden="true"><i class="' + (f.v < 0 ? 'n' : '') + '" style="width:' + w.toFixed(1) + '%;opacity:' + (f.v < 0 ? 1 : Math.max(0.35, 0.95 - i * 0.14)).toFixed(2) + '"></i></span>' +
-        '<span class="p"><b class="' + negc(f.v) + '" data-chk="t.' + tb.code + '.fam.' + f.k + '">' + eurF(f.v) + '</b><small>' + C.pct(f.part) + '</small></span></div>';
-    }).join('') + (tb.tot.gen > 0 ? '<p class="trn-ghost" style="margin-top:8px">Génériques comptés à zéro dans Notre marge, comme sur la fiche officine.</p>' : '') ||
+    var fs = C.familles(tb.tot.fam);
+    // 03/12/2026 : en tableau (famille · Notre marge · part), les barres sont retirées — une seule mise en forme sur l'onglet
+    el.innerHTML = fs.length ? '<table class="trn-cmpt" id="trn-fam-t"><thead><tr><th scope="col">Famille</th><th scope="col">Notre marge</th><th scope="col">Part</th></tr></thead><tbody>' + fs.map(function (f) {
+      return '<tr><th scope="row">' + esc(f.l) + '</th><td class="' + negc(f.v) + '" data-chk="t.' + tb.code + '.fam.' + f.k + '"><b>' + eurF(f.v) + '</b></td><td>' + C.pct(f.part) + '</td></tr>';
+    }).join('') + '</tbody></table>' + (tb.tot.gen > 0 ? '<p class="trn-ghost" style="margin-top:8px">Génériques comptés à zéro dans Notre marge, comme sur la fiche officine.</p>' : '') :
       '<p class="trn-ghost">Aucune famille renseignée.</p>';
   }
 
-  function avecVentes() { return S.tb.clientes.filter(function (c) { return c.tot; }); }
-
-  // « Où part la rentabilité » : une barre par cliente, de la plus rentable à la plus en perte
-  function chRenta() {
-    var el = document.getElementById('trn-ch-renta'); if (!S.tb || !el) return;
-    var tous = avecVentes().sort(function (a, b) { return b.tot.renta_mois - a.tot.renta_mois; }), mob = mobile();
-    // 27/11/2026 (audit, page de 5 à 11 écrans) : les 5 plus rentables et les 5 plus en perte ; le milieu sur demande (S.plus.renta).
-    // La cliente choisie ailleurs (liste, carte) reste toujours visible. L'échelle reste celle de toutes les clientes.
-    var PLI = 5, cache = !S.plus.renta && tous.length > 2 * PLI + 2;
-    var cl = cache ? tous.filter(function (c, i) { return i < PLI || i >= tous.length - PLI || c.id === S.pid; }) : tous;
-    var nCache = tous.length - cl.length;
-    // 27/11/2026 (audit) : au téléphone, le nom s'écrit SUR sa ligne, au-dessus de la barre (à côté, il était coupé par « … »)
-    var W = Math.max(280, el.clientWidth || 520), rh = mob ? 50 : tactile() ? 44 : 26, lw = mob ? 4 : 200, vw = mob ? 4 : 80, H = cl.length * rh + 22;
-    var mn = 0, mx = 0;
-    tous.forEach(function (c) { var v = c.tot.renta_mois; if (v < mn) mn = v; if (v > mx) mx = v; });
-    var aw = W - lw - vw - 8, sc = aw / ((mx - mn) || 1), x0 = lw + (-mn) * sc;
-    var o = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="Rentabilité par mois de chaque cliente de la tournée">';
-    o += '<line class="trn-gl0" x1="' + x0.toFixed(1) + '" x2="' + x0.toFixed(1) + '" y1="0" y2="' + (H - 22) + '"/>';
-    cl.forEach(function (c, i) {
-      var v = c.tot.renta_mois, y = i * rh, bw = Math.abs(v) * sc, bx = v < 0 ? x0 - bw : x0, bhh = rh > 30 ? 14 : 12;
-      var yt = mob ? y + 17 : y + rh / 2 + 4, yb = mob ? y + 26 : y + rh / 2 - bhh / 2;   // téléphone : texte en haut, barre dessous
-      o += '<g class="trn-hit" data-p="' + esc(c.id) + '" tabindex="0" role="button" aria-label="' + esc(joli(c.nom)) + ' : rentabilité par mois ' + eurF(v) + '"><rect class="bg" x="0" y="' + y + '" width="' + W + '" height="' + rh + '" rx="6"/>' +
-        '<text class="trn-rl" x="4" y="' + yt + '"><tspan class="trn-rn">' + C.num(c) + ' · </tspan>' + esc(court(c.nom, mob ? Math.max(18, Math.floor((W - 96) / 6.6)) : 26)) + '</text>' +
-        '<rect class="' + (v < 0 ? 'trn-negf' : 'trn-pos') + '" x="' + bx.toFixed(1) + '" y="' + yb + '" width="' + Math.max(bw, 1.5).toFixed(1) + '" height="' + bhh + '" rx="3"/>' +
-        '<text class="trn-rv' + (v < 0 ? ' n' : '') + '" x="' + (W - 2) + '" y="' + yt + '" data-chk="c.' + esc(c.id) + '.renta_mois">' + eurF(v) + '</text></g>';
-    });
-    el.innerHTML = o + '<text class="trn-ax" x="' + x0.toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">0 €</text></svg>' +
-      (tous.length > 2 * PLI + 2 ? '<div class="trn-plus">' + (cache
-        ? '<span>Les ' + PLI + ' plus rentables et les ' + PLI + ' plus en perte.</span><button type="button" class="trn-lien" data-act="plus-renta">Voir les ' + nCache + ' autres clientes</button>'
-        : '<button type="button" class="trn-lien" data-act="moins-renta">Garder les ' + PLI + ' premières et les ' + PLI + ' dernières</button>') + '</div>' : '');
-  }
-
-  // nuage : commandes par mois (x) × marge par commande (y), médianes de la tournée en pointillés, zone « souvent pour peu de marge » en rose
-  function chNuage() {
-    var tb = S.tb, el = document.getElementById('trn-ch-nuage'); if (!tb || !el) return;
-    var cl = avecVentes(), mob = mobile(), med = tb.med; if (!med) { el.innerHTML = '<p class="trn-ghost">Aucune cliente avec des ventes.</p>'; return; }
-    var W = Math.max(280, el.clientWidth || 520), H = mob ? 310 : 370, L = mob ? 44 : 50, R = 16, Tp = 24, B = 36, iw = W - L - R, ih = H - Tp - B;
-    var xs = cl.map(function (c) { return c.tot.cmd_mois; }).sort(function (a, b) { return a - b; }), n = xs.length;
-    var xcap = (n > 2 && xs[n - 1] > xs[n - 2] * 1.8) ? xs[n - 2] * 1.15 : xs[n - 1] * 1.05;   // une valeur très à part ne doit pas écraser toutes les autres : elle sort du cadre, fléchée
-    var ymax = 0, ymin = 0;
-    cl.forEach(function (c) { if (c.tot.marge_cmd > ymax) ymax = c.tot.marge_cmd; if (c.tot.marge_cmd < ymin) ymin = c.tot.marge_cmd; });
-    var haut = Math.max(ymax * 1.04, med.marge_cmd * 1.3), nx = C.pas(Math.max(xcap, med.cmd_mois * 1.3)), ny = C.pas(haut - ymin), y0 = 0;
-    if (ymin < 0) { y0 = -Math.ceil(-ymin / ny.step - 1e-9) * ny.step; ny = { max: Math.ceil((haut - y0) / ny.step - 1e-9) * ny.step, step: ny.step }; }   // marge par commande négative : l'axe descend sous zéro
-    var yspan = ny.max;
-    function X(v) { return L + Math.max(0, Math.min(v, nx.max)) / nx.max * iw; }
-    function Y(v) { return Tp + ih - (Math.max(y0, Math.min(v, y0 + yspan)) - y0) / yspan * ih; }
-    var mxp = X(med.cmd_mois), myp = Y(med.marge_cmd), g;
-    var o = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="Commandes par mois et marge par commande de chaque cliente de la tournée">';
-    o += '<rect class="trn-zone" x="' + mxp.toFixed(1) + '" y="' + myp.toFixed(1) + '" width="' + Math.max(0, L + iw - mxp).toFixed(1) + '" height="' + Math.max(0, Y(y0) - myp).toFixed(1) + '"/>';
-    for (g = 0; g <= Math.round(yspan / ny.step); g++) { var yv = y0 + g * ny.step, gy = Y(yv); o += '<line class="' + (yv === 0 ? 'trn-gl0' : 'trn-gl') + '" x1="' + L + '" x2="' + (L + iw) + '" y1="' + gy.toFixed(1) + '" y2="' + gy.toFixed(1) + '"/><text class="trn-ax" x="' + (L - 6) + '" y="' + (gy + 3.5).toFixed(1) + '" text-anchor="end">' + C.kEur(yv, 0) + '</text>'; }
-    for (g = 0; g <= Math.round(nx.max / nx.step); g++) { var gx = X(g * nx.step); o += '<line class="trn-glv" x1="' + gx.toFixed(1) + '" x2="' + gx.toFixed(1) + '" y1="' + Tp + '" y2="' + (Tp + ih) + '"/><text class="trn-ax" x="' + gx.toFixed(1) + '" y="' + (Tp + ih + 14) + '" text-anchor="middle">' + C.grad(g * nx.step) + '</text>'; }
-    o += '<text class="trn-ax" x="' + (L + iw / 2) + '" y="' + (H - 4) + '" text-anchor="middle">Commandes par mois</text>';
-    o += '<text class="trn-ax" x="2" y="10">↑ Marge par commande</text>';   // titre de l'axe à l'horizontale, au-dessus des graduations (le titre tourné les chevauchait au téléphone)
-    o += '<line class="trn-medl" x1="' + mxp.toFixed(1) + '" x2="' + mxp.toFixed(1) + '" y1="' + Tp + '" y2="' + (Tp + ih) + '"/><line class="trn-medl" x1="' + L + '" x2="' + (L + iw) + '" y1="' + myp.toFixed(1) + '" y2="' + myp.toFixed(1) + '"/>';
-    o += '<text class="trn-ax" x="' + (mxp + 4).toFixed(1) + '" y="' + (Tp - 4) + '">médiane ' + C.dec1(med.cmd_mois) + ' par mois</text><text class="trn-ax" x="' + (L + iw - 2) + '" y="' + (myp - 5).toFixed(1) + '" text-anchor="end">médiane ' + eurF(med.marge_cmd) + '</text>';
-    var q = C.souventPeu(tb), qset = {}, out = [];
-    q.forEach(function (c) { qset[c.id] = 1; });
-    cl.forEach(function (c) {
-      var inq = !!qset[c.id], cut = c.tot.cmd_mois > nx.max, px = X(c.tot.cmd_mois), py = Y(c.tot.marge_cmd);
-      if (cut) out.push(c);
-      o += '<g class="trn-hit" data-p="' + esc(c.id) + '" tabindex="0" role="button" aria-label="' + esc(joli(c.nom)) + ' : ' + C.dec1(c.tot.cmd_mois) + ' commandes par mois, ' + eurF(c.tot.marge_cmd) + ' par commande">' +
-        '<circle class="bg" cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="' + (tactile() ? 22 : 13) + '"/><circle class="ring" cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="10"/>' +
-        (cut ? '<path class="trn-negf" d="M' + (px - 9).toFixed(1) + ' ' + py.toFixed(1) + ' l-8 -5 v10 z"/>' : '') +
-        '<circle class="' + (inq ? 'trn-pt-r' : 'trn-pt-b') + '" cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="6"/></g>';
-    });
-    el.innerHTML = o + '</svg>';
-    var qt = '<b data-chk="t.' + esc(tb.code) + '.nb_souvent">' + q.length + '</b>' + (q.length > 1 ? ' clientes commandent' : ' cliente commande') + ' souvent pour peu de marge.';
-    if (out.length) qt += ' Hors du cadre (flèche) : ' + out.map(function (c) { return esc(joli(c.nom)) + ', ' + C.dec1(c.tot.cmd_mois) + ' commandes par mois'; }).join(' ; ') + '.';
-    var qe = document.getElementById('trn-quad'); if (qe) qe.innerHTML = qt;
+  // 03/12/2026 (choix cliqué de Will) : le nuage de points devient ce tableau. Les clientes qui commandent plus souvent ET pour moins de marge par
+  // commande que la médiane de la tournée (même règle qu'avant, C.souventPeu), de la plus petite marge par commande à la plus grande.
+  function souvent() {
+    var tb = S.tb, el = document.getElementById('trn-souvent'); if (!tb || !el) return;
+    var med = tb.med; if (!med) { el.innerHTML = '<p class="trn-ghost">Aucune cliente avec des ventes.</p>'; return; }
+    var q = C.souventPeu(tb).slice().sort(function (a, b) { return a.tot.marge_cmd - b.tot.marge_cmd; });
+    var h = '<p class="trn-sub">Plus de commandes par mois que la médiane de la tournée (<b>' + C.dec1(med.cmd_mois) + '</b>) et moins de marge par commande (<b>' + eurF(med.marge_cmd) + '</b>). Touchez une ligne pour voir la cliente.</p>' +
+      '<p class="trn-tdl" id="trn-quad"><b data-chk="t.' + esc(tb.code) + '.nb_souvent">' + q.length + '</b>' + (q.length > 1 ? ' clientes commandent' : ' cliente commande') + ' souvent pour peu de marge.</p>';
+    if (q.length) h += '<table class="trn-cmpt trn-souv" id="trn-souv-t"><thead><tr><th scope="col">Cliente</th><th scope="col">Commandes par mois</th><th scope="col">Marge par commande</th></tr></thead><tbody>' +
+      q.map(function (c) {
+        return '<tr data-p="' + esc(c.id) + '" tabindex="0" aria-selected="false"><th scope="row">' + C.num(c) + ' · ' + esc(court(c.nom, 40)) + '</th><td data-chk="c.' + esc(c.id) + '.cmd_mois">' + C.dec1(c.tot.cmd_mois) + '</td>' +
+          '<td class="' + negc(c.tot.marge_cmd) + '" data-chk="c.' + esc(c.id) + '.marge_cmd">' + eurF(c.tot.marge_cmd) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    el.innerHTML = h;
   }
 
   // détail mois par mois d'une cliente (dans la fiche courte et sous sa ligne de la liste)
   function moisCliente(c) {
     var tb = S.tb, x = c.tot;
     if (!x) return '<p class="trn-ghost">Aucune commande ' + esc(S.d.periode || 'sur la période') + '.</p>';
-    function dd(l, v, fm, k) { return '<div><dt>' + l + '</dt><dd class="' + negc(v) + '"' + (k ? ' data-chk="c.' + esc(c.id) + '.' + k + '"' : '') + '>' + fm(v) + '</dd></div>'; }
-    var h = '<dl class="trn-dl6">' + dd('CA', x.ca, eurF) + dd('Notre marge', x.marge, eurF) + dd('Commandes', x.cmd, C.ent) + dd('Commandes par mois', x.cmd_mois, C.dec1) +
-      dd('Marge par commande', x.marge_cmd, eurF) + dd('Rentabilité par mois', x.renta_mois, eurF) + '</dl>';
+    // 03/12/2026 : en lignes de tableau ; CA, Notre marge et Commandes retirés d'ici, ce sont les totaux du tableau mois par mois juste dessous
+    function dd(l, v, fm) { return '<tr><th scope="row">' + l + '</th><td class="' + negc(v) + '"><b>' + fm(v) + '</b></td></tr>'; }
+    var h = '<table class="trn-cmpt trn-c3"><tbody>' + dd('Commandes par mois', x.cmd_mois, C.dec1) + dd('Marge par commande', x.marge_cmd, eurF) + dd('Rentabilité par mois', x.renta_mois, eurF) + '</tbody></table>';
     var t = c.tend;
     if (t && t.sens !== 'aucune') h += '<p class="trn-tdl">Tendance <b class="' + clTend(t) + '" data-chk="c.' + esc(c.id) + '.tend.x">' + esc(C.texteTendance(t)) + '</b> : Notre marge par mois <b>' + eurF(t.marge_avant) + '</b> sur les mois complets d’avant, <b>' + eurF(t.marge_recent) + '</b> sur les 3 derniers mois complets (commandes par mois : ' + C.dec1(t.cmd_avant) + ' puis ' + C.dec1(t.cmd_recent) + ').</p>';
     var R = [['Commandes', function (m) { return m ? C.ent(m[2]) : '—'; }, C.ent(x.cmd)], ['CA', function (m) { return m ? eurF(m[0]) : '—'; }, eurF(x.ca)],
@@ -1305,7 +1227,7 @@
   function chip() {
     var el = document.getElementById('trn-chip'); if (!el) return;
     var c = S.pid && cliente(S.pid);
-    if (!c) { el.innerHTML = '<p class="trn-ghost">Touchez un point, une barre, un arrêt de la carte ou une ligne de la liste : la cliente est surlignée partout, avec son détail mois par mois.</p>'; return; }
+    if (!c) { el.innerHTML = '<p class="trn-ghost">Touchez une ligne de ce tableau, un arrêt de la carte ou une ligne de la liste : la cliente est surlignée partout, avec son détail mois par mois.</p>'; return; }
     var f = ficheDe(c);
     el.innerHTML = '<h3>' + C.num(c) + ' · ' + esc(joli(c.nom)) + '</h3><p class="trn-sub">' + esc(joli(c.ville)) + ' · arrêt n°' + NB + C.num(c) + ' de la tournée' + (c.com ? ' · commercial ' + esc(c.com) : '') + '</p>' + moisCliente(c) +
       '<div class="trn-act"><button type="button" class="trn-btn" data-act="voir-ligne" data-id="' + esc(c.id) + '">Voir sa ligne dans la liste</button>' +
@@ -1566,11 +1488,12 @@
     if (!r) { el.innerHTML = '<p style="margin:0">Saisissez un coût d’une livraison en euros (0 ou plus).</p>'; return; }
     var c0 = esc(tb.code), sg = function (v) { return (v > 0 ? '+' : '') + eurF(v); };
     var quoi = 'livraison à ' + eurF(r.cout) + (r.reduc ? ', ' + Math.round(r.reduc * 100) + NB + '% de livraisons en moins pour les clientes en perte' : '');
-    var h = '<dl><dt>Rentabilité par mois aujourd’hui (livraison à ' + eurF(r.actuel.cout) + ')</dt><dd class="' + negc(r.actuel.renta_mois) + '" data-chk="sim.' + c0 + '.actuel">' + eurF(r.actuel.renta_mois) + '</dd>' +
-      '<dt>Rentabilité par mois simulée (' + quoi + ')</dt><dd class="' + negc(r.simule.renta_mois) + '" data-chk="sim.' + c0 + '.simule">' + eurF(r.simule.renta_mois) + '</dd>' +
-      '<dt>Écart par mois</dt><dd class="' + negc(r.ecart_mois) + '" data-chk="sim.' + c0 + '.ecart">' + sg(r.ecart_mois) + '</dd>' +
-      '<dt>Clientes en perte</dt><dd data-chk="sim.' + c0 + '.perte">' + r.actuel.nb_perte + ' → ' + r.simule.nb_perte + '</dd>' +
-      (r.reduc ? '<dt>Commandes sur la période</dt><dd data-chk="sim.' + c0 + '.cmd">' + C.ent(r.actuel.cmd) + ' → ' + C.ent(r.simule.cmd) + '</dd>' : '') + '</dl>';
+    // 03/12/2026 : résultat en lignes de tableau (même dessin que le reste de la fiche)
+    var h = '<table class="trn-cmpt trn-c3"><tbody><tr><th scope="row">Rentabilité par mois aujourd’hui (livraison à ' + eurF(r.actuel.cout) + ')</th><td class="' + negc(r.actuel.renta_mois) + '" data-chk="sim.' + c0 + '.actuel">' + eurF(r.actuel.renta_mois) + '</td></tr>' +
+      '<tr><th scope="row">Rentabilité par mois simulée (' + quoi + ')</th><td class="' + negc(r.simule.renta_mois) + '" data-chk="sim.' + c0 + '.simule">' + eurF(r.simule.renta_mois) + '</td></tr>' +
+      '<tr><th scope="row">Écart par mois</th><td class="' + negc(r.ecart_mois) + '" data-chk="sim.' + c0 + '.ecart">' + sg(r.ecart_mois) + '</td></tr>' +
+      '<tr><th scope="row">Clientes en perte</th><td data-chk="sim.' + c0 + '.perte">' + r.actuel.nb_perte + ' → ' + r.simule.nb_perte + '</td></tr>' +
+      (r.reduc ? '<tr><th scope="row">Commandes sur la période</th><td data-chk="sim.' + c0 + '.cmd">' + C.ent(r.actuel.cmd) + ' → ' + C.ent(r.simule.cmd) + '</td></tr>' : '') + '</tbody></table>';
     if (r.reduc) h += '<p>' + (r.visees ? r.visees + (r.visees > 1 ? ' clientes en perte' : ' cliente en perte') + ' à ' + eurF(r.cout) + ' la livraison ' + (r.visees > 1 ? 'sont livrées' : 'est livrée') + ' ' + Math.round(r.reduc * 100) + NB + '% moins souvent.' : 'Aucune cliente en perte à ' + eurF(r.cout) + ' la livraison : rien à réduire.') + '</p>';
     if (typeof r.seuil === 'number') h += '<p>Seuil : au-delà de <b data-chk="sim.' + c0 + '.seuil">' + eurF(r.seuil) + '</b> par livraison (la marge par commande de la tournée), la tournée entière perd de l’argent.</p>';
     if (r.cout !== tb.cout) h += '<div class="trn-act"><button type="button" class="trn-lien p" data-act="sim-cout">Revenir au coût du fichier (' + eurF(tb.cout) + ')</button></div>';
@@ -1622,12 +1545,12 @@
       (rs.length ? '<details><summary>Réserves de prix, mois par mois</summary><ul>' + rs.map(function (k) { return '<li><b>' + esc(cap(C.moisLong(k))) + '</b> : ' + esc(R[k]) + '</li>'; }).join('') + '</ul></details>' : '') + '</footer>';
   }
 
-  function graphiques() { plis(); chMois(); chRenta(); chNuage(); surligner(); }
-  // 27/11/2026 (choix de Will) : au téléphone, « La tournée mois par mois » et « Commandes × marge » se replient sur une phrase et un bouton,
+  function graphiques() { plis(); chMois(); souvent(); surligner(); }
+  // 27/11/2026 (choix de Will) : au téléphone, « La tournée mois par mois » se replie sur une phrase et un bouton (le nuage, replié de même, est retiré le 03/12),
   // comme « Et si » et « Comparer » ; à l'ordinateur, rien ne change. Le détail de la cliente choisie (#trn-chip) reste toujours visible.
   function plie(k) { return mobile() && !S.ouvert[k]; }
   function plis() {
-    ['mois', 'nuage'].forEach(function (k) {
+    ['mois'].forEach(function (k) {
       var p = plie(k), z = document.getElementById('trn-pli-' + k), r = document.getElementById('trn-pli-' + k + '-r');
       if (z) z.classList.toggle('trn-cache', p);
       if (k === 'mois') { var sg = document.getElementById('trn-seg'); if (sg) sg.classList.toggle('trn-cache', p); }
@@ -1635,7 +1558,6 @@
     });
   }
   function resumePli(k) {
-    if (k === 'nuage') return '<div class="trn-act"><button type="button" class="trn-lien" data-act="ouvrir-nuage">Voir le graphique</button></div>';   // la phrase = #trn-quad, toujours affichée
     var R = C.resumeMois(S.tb, S.d.couv);
     return (R ? '<p class="trn-res1">Notre marge : meilleur mois complet <b>' + esc(C.moisLong(R.haut.k)) + '</b> (' + eurF(R.haut.v) + '), le plus faible <b>' + esc(C.moisLong(R.bas.k)) + '</b> (' + eurF(R.bas.v) + ').</p>' : '') +
       '<div class="trn-act"><button type="button" class="trn-lien" data-act="ouvrir-mois">Voir le graphique mois par mois</button></div>';
@@ -1651,7 +1573,7 @@
   }
   function choisir(pid) {
     S.pid = (pid && S.pid !== pid) ? pid : null;
-    liste(); if (!S.plus.renta) chRenta(); surligner(); chip();
+    liste(); surligner(); chip();
   }
 
   function brancher(root) {
@@ -1675,7 +1597,6 @@
         else if (a === 'fiche' && id) V2.go('pharma', id);
         else if (a === 'fermer') choisir(null);
         else if (a === 'excel') exporter();
-        else if (a === 'plus-renta' || a === 'moins-renta') { S.plus.renta = a === 'plus-renta'; chRenta(); surligner(); }
         else if (a === 'plus-liste' || a === 'moins-liste') {
           S.plus.liste = a === 'plus-liste'; liste(); surligner();
           if (a === 'moins-liste') { var lc = document.getElementById('trn-liste-c'); if (lc && lc.scrollIntoView) lc.scrollIntoView({ block: 'start' }); }
@@ -1683,7 +1604,6 @@
         else if (a === 'ouvrir-sim') { S.ouvert.sim = true; simCarte(); var ic2 = document.getElementById('trn-sim-cout'); if (ic2 && !tactile()) ic2.focus(); }
         else if (a === 'ouvrir-cmp') { S.ouvert.cmp = true; cmpCarte(); }
         else if (a === 'ouvrir-mois') { S.ouvert.mois = true; plis(); chMois(); }
-        else if (a === 'ouvrir-nuage') { S.ouvert.nuage = true; plis(); chNuage(); surligner(); }
         else if (a === 'sim-cout') { S.simCout = null; var ic = document.getElementById('trn-sim-cout'); if (ic) ic.value = String(S.tb ? S.tb.cout : ''); simResultat(); }
         else if (a === 'voir-ligne') {
           var r = document.querySelector('#trn-lst tr[data-p="' + (glob.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
@@ -1712,7 +1632,7 @@
       simResultat();
     };
     root.onkeydown = function (ev) {
-      var g = ev.target && ev.target.closest && ev.target.closest('g.trn-hit, #trn-lst tr[data-p]');
+      var g = ev.target && ev.target.closest && ev.target.closest('#trn-souv-t tr[data-p], #trn-lst tr[data-p]');
       if (g && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); choisir(g.getAttribute('data-p')); }
     };
   }

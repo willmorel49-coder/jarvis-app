@@ -212,7 +212,7 @@
   // Point d'entrée : appelé par v2-tournees.js juste après le dessin du détail d'une tournée, quand elle est la T10.
   // d = fichier des tournées de l'écran, leaflet = chargeur de Leaflet de l'écran (pas de second chargement).
   E.monter = function (root, ensureLeaflet) {
-    var tiles = root && root.querySelector('.trn-tiles');
+    var tiles = root && root.querySelector('#trn-tot');   // 03/12/2026 : #trn-tot (« L'essentiel de la tournée »), qui remplace les tuiles
     if (!tiles || root.querySelector('#ess-root')) return;
     css();
     var box = document.createElement('div'); box.id = 'ess-root';
