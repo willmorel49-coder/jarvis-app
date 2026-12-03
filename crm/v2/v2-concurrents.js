@@ -769,6 +769,7 @@
     var l = [];
     if (V2.pages.offilog) l.push('<button type="button" class="cc-lien" onclick="V2.go(\'offilog\')">' + ICO('froid', 14, 2) + 'Offilog face aux concurrents</button>');
     if (V2.d2pRender && V2.d2pDisponible && V2.d2pDisponible()) l.push('<button type="button" class="cc-lien" onclick="V2.go(\'concurrents\',\'d2p\')">' + ICO('cat', 14, 2) + 'D2P Pharma face à Intégral</button>');
+    if (V2.ocpRender && V2.ocpDisponible && V2.ocpDisponible()) l.push('<button type="button" class="cc-lien" onclick="V2.go(\'concurrents\',\'ocp\')">' + ICO('cat', 14, 2) + 'OCP face à Intégral</button>');
     return l.length ? '<div class="cc-liens">' + l.join('') + '</div>' : '';
   }
   function comptoirBar(geant) {
@@ -1370,6 +1371,12 @@
       if (/^(d2p(\/|$)|face\/)/.test(p) && V2.d2pRender) {
         fermerTout(); S.src = '';
         V2.d2pRender(root, p, '<div class="cc-tete-d2p">' + kickerHtml('prix', true) + '</div>');
+        return;
+      }
+      // 03/12/2026 : #concurrents/ocp (réseau, interne) et #concurrents/ocp/<code> (vue d'une pharmacie) — v2-concurrents-ocp.js.
+      if (/^ocp(\/|$)/.test(p) && V2.ocpRender) {
+        fermerTout(); S.src = '';
+        V2.ocpRender(root, p, '<div class="cc-tete-d2p">' + kickerHtml('prix', true) + '</div>');
         return;
       }
       var lstK = /^listing\//.test(p) ? p.slice(8) : '';

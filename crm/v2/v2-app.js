@@ -92,7 +92,7 @@
     concsagitta: 'la fiche concurrent Sagitta', concocp: 'la fiche concurrent OCP', concetudes: 'les études concurrents',
     conccooper: 'la fiche concurrent Cooper', concfarmaline: 'la fiche concurrent Farmaline', concetradi: 'la fiche concurrent e-Tradi',
     concalliance: 'la fiche concurrent Alliance', concpharmafit: 'la fiche concurrent Pharmafit', conccerp: 'la fiche concurrent CERP',
-    concd2p: 'la fiche concurrent D2P', concepsilon: 'la fiche concurrent Epsilon', concgroupements: 'les groupements concurrents',
+    concd2p: 'la fiche concurrent D2P', concfaceocp: 'le face-à-face OCP', concepsilon: 'la fiche concurrent Epsilon', concgroupements: 'les groupements concurrents',
     drakkars: 'les prix Drakkars', cap3000: 'les prix Cap 3000', leclercpub: 'les prix publics Leclerc', drakkarspub: 'les prix publics Drakkars',
     farmalinepub: 'les prix publics Farmaline', maxiparapub: 'les prix publics Maxipara', cap3000pub: 'les prix publics Cap 3000',
     citypharmapub: 'les prix publics Citypharma',

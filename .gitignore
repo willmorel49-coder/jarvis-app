@@ -234,6 +234,8 @@ crm/v2/concurrents-pharmafit-data.js
 crm/v2/concurrents-cerp-data.js
 # 09/11/2026 — dossier « D2P Pharma » (conditions d'un tiers) : même traitement, jamais côté OPSO.
 crm/v2/concurrents-d2p-data.js
+# 03/12/2026 — dossier « Face à OCP » (conditions d'un tiers) : même traitement, jamais côté OPSO. Nom distinct de concurrents-ocp-data.js (promos OCP).
+crm/v2/concurrents-face-ocp-data.js
 
 # 03/09/2026 — grande passe « conditions commerciales » : ces fichiers portent
 # nos prix nets, remises, CA par pharmacie ou par établissement. Ils vivent

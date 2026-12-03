@@ -1107,6 +1107,7 @@
     concpharmafit: 'v2/concurrents-pharmafit-data.js',
     conccerp: 'v2/concurrents-cerp-data.js',
     concd2p: 'v2/concurrents-d2p-data.js',
+    concfaceocp: 'v2/concurrents-face-ocp-data.js',
     concepsilon: 'v2/concurrents-epsilon-data.js',
     concgroupements: 'v2/concurrents-groupements-data.js',
     // Prix PUBLICS E.Leclerc (TTC) et rayons fins Offilog : données publiques.
@@ -1265,6 +1266,7 @@
     concpharmafit: 'concurrents-pharmafit-data.js',
     conccerp: 'concurrents-cerp-data.js',
     concd2p: 'concurrents-d2p-data.js',
+    concfaceocp: 'concurrents-face-ocp-data.js',
     concepsilon: 'concurrents-epsilon-data.js',
     concgroupements: 'concurrents-groupements-data.js',
     // 29/09/2026 — prix B2B du catalogue Offilog complet (id: prix), conditions
@@ -2021,6 +2023,7 @@
     concpharmafit: 'CONCURRENTS_PHARMAFIT',
     conccerp: 'CONCURRENTS_CERP',
     concd2p: 'D2P_DATA',
+    concfaceocp: 'OCP_DATA',
     concepsilon: 'CONCURRENTS_EPSILON',
     concgroupements: 'CONCURRENTS_GROUPEMENTS',
     leclercpub: 'LECLERC_PUB',
