@@ -362,7 +362,8 @@ ul.fbs-pl{display:flex;flex-direction:column;border-radius:18px;border:1px solid
   .fc3-row>.fc3-t{grid-area:t}
   .fc3-v{grid-area:v;grid-column:auto;grid-row:auto}
   .fc3-row .fc3-chev{grid-area:c;grid-column:auto;grid-row:auto}
-  .fc3-r2{grid-area:r;display:flex;align-items:center;gap:12px}
+  .fc3-r2{grid-area:r;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+  .fc3-r2 .fc3-s{flex:1 1 100%}
   .fc3-s{grid-column:auto;grid-row:auto}
   .fc3-ps{display:flex;gap:10px;flex-wrap:wrap}
   .fc3-ps .fc3-e:nth-child(n){grid-column:auto;grid-row:auto}
