@@ -131,7 +131,9 @@
   }
   // 20/11/2026 — `cible` = le concurrent affiché ('d2p' ou une colonne du comparateur), `courant` = la pharmacie : changer l'un garde l'autre.
   var cible = 'd2p', courant = '';
-  function adresse(code, k) { return k === 'd2p' ? 'd2p/' + code : 'face/' + code + '/' + k; }
+  // 03/12/2026 (choix de Will) : le segment « OCP » ouvre le face-à-face OCP (ce qu'Intégral a rendu / ce qu'OCP aurait rendu) quand il est là ;
+  // sinon l'ancienne comparaison prix par prix (face/<code>/ocp), qui reste joignable par son adresse.
+  function adresse(code, k) { if (k === 'ocp' && V2.ocpRender && V2.ocpDisponible && V2.ocpDisponible()) return 'ocp/' + code; return k === 'd2p' ? 'd2p/' + code : 'face/' + code + '/' + k; }
   V2.d2pChoisir = function (id) { if (id) V2.go('concurrents', adresse(id, cible)); else V2.go('concurrents', 'd2p'); };
   V2.d2pComparer = function (k) { if (courant) V2.go('concurrents', adresse(courant, k)); };
   // Ordre donné par Will le 20/11 : D2P · OCP · Alliance · CERP · Sagitta · Pharmafit · Pharmazon.
@@ -143,6 +145,8 @@
       return '<button type="button" class="v2-seg' + (k === actif ? ' on' : '') + '" aria-pressed="' + (k === actif) + '" data-k="' + k + '" onclick="V2.d2pComparer(\'' + k + '\')">' + esc(k === 'd2p' ? 'D2P' : P.nom[k]) + '</button>';
     }).join('') + '</div></div>';
   }
+  // Même rangée « Comparer à » dans la vue OCP d'une pharmacie (v2-concurrents-ocp.js) : `code` devient la pharmacie courante.
+  V2.d2pChoixHtml = function (actif, code) { injectCss(); courant = String(code || ''); cible = actif; return choixHtml(actif); };
 
   // ── Écran réseau (interne) ───────────────────────────────────────────
   function reseauHtml(D) {

@@ -172,8 +172,10 @@
     var lignes = voit ? ventesDe(code) : [];
     var h = '<section class="cc-fiche"><div class="cc-head"><div><span class="cc-eyebrow"><i class="dot"></i>Face à OCP</span><h1 class="v2-page-title">' + esc(nom) + '</h1>' +
       '<p class="v2-page-sub">Ce que vos achats vous ont rendu chez Intégral, et ce qu\'OCP vous aurait rendu sur les mêmes boîtes.</p></div></div>';
-    h += selecteur(code);
-    if (V2.d2pRender && V2.d2pDisponible && V2.d2pDisponible()) h += '<p class="ocp-note" style="margin:-8px 0 14px"><a href="javascript:void(0)" onclick="V2.go(\'concurrents\',\'d2p/' + esc(String(code).replace(/[\\\'"<>&]/g, '')) + '\')">Voir aussi : face à D2P Pharma</a></p>';
+    // 03/12/2026 : la rangée « Comparer à » de la fiche (D2P · OCP · Alliance…), OCP allumé ; à défaut, le seul lien vers D2P.
+    var choix = V2.d2pChoixHtml ? V2.d2pChoixHtml('ocp', code) : '';
+    h += choix + selecteur(code);
+    if (!choix && V2.d2pRender && V2.d2pDisponible && V2.d2pDisponible()) h += '<p class="ocp-note" style="margin:-8px 0 14px"><a href="javascript:void(0)" onclick="V2.go(\'concurrents\',\'d2p/' + esc(String(code).replace(/[\\\'"<>&]/g, '')) + '\')">Voir aussi : face à D2P Pharma</a></p>';
     if (!voit || !lignes.length) return h + etat('Aucune vente à montrer', voit ? 'Aucun achat n\'est chargé pour cette pharmacie.' : 'Cette pharmacie n\'est pas dans votre secteur.') + '</section>';
     var C = V2.ocpCalcul(lignes, D), T = C.T, TF = C.TF, TN = C.TN, per = periodeDe(lignes);
     h += '<p class="ocp-note" style="margin:0 0 14px">Période : <b>' + esc(per) + '</b> (' + C.nbMois + ' mois) · ' + fr(T.boites + TF.boites) + ' boîtes remboursables comparées.</p>';

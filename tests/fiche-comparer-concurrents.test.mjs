@@ -101,3 +101,19 @@ test('le rond de la fiche s\'appelle « Comparer » et l\'aiguillage connaît fa
   assert.match(cc, /\/\^\(d2p\(\\\/\|\$\)\|face\\\/\)\/\.test\(p\) && V2\.d2pRender/);
   assert.match(cc, /V2\.ccPrixOfficine = \{/);
 });
+
+test('03/12/2026 — segment « OCP » : ouvre le face-à-face OCP quand il est là, la rangée y revient et garde la pharmacie', () => {
+  const { V2, appels } = monde([v('A', 1)], PRIX);
+  V2.ocpRender = noop; V2.ocpDisponible = () => true;
+  const root = { innerHTML: '' };
+  V2.d2pRender(root, 'd2p/F1', '');
+  V2.d2pComparer('ocp');
+  const h = V2.d2pChoixHtml('ocp', 'F2');             // la vue OCP de la pharmacie F2 emprunte la rangée
+  assert.match(h, /class="v2-seg on" aria-pressed="true" data-k="ocp"/);
+  V2.d2pChoisir('F3');                                 // changer de pharmacie depuis la vue OCP reste sur OCP
+  V2.d2pComparer('alliance');
+  assert.deepEqual(appels, ['ocp/F1', 'ocp/F3', 'face/F2/alliance']);
+  V2.ocpDisponible = () => false;                      // écran OCP absent : l'ancienne comparaison prix par prix
+  V2.d2pComparer('ocp');
+  assert.equal(appels.at(-1), 'face/F2/ocp');
+});
