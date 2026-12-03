@@ -477,6 +477,15 @@
     return '<span class="ap-cov ' + cls + '">' + lab + '</span>';
   }
 
+  // 03/12/2026 — « une seule mise en forme par onglet » (consigne de Will du 02/12) : un chiffre
+  // de l'écran Appro se lit sur une LIGNE `ap-row` (ce qu'il compte + sa précision à gauche, la
+  // valeur à droite), comme les listes de l'onglet. Plus de tuiles. `nom` et `sous` sont du HTML
+  // déjà échappé par l'appelant ; `col` teinte la valeur (facultatif).
+  function chLigne(nom, sous, val, col) {
+    return '<div class="ap-row ap-ch"><div class="ap-nm">' + nom + (sous ? '<small>' + sous + '</small>' : '') + '</div>' +
+      '<div class="ap-chv"' + (col ? ' style="color:' + col + '"' : '') + '>' + val + '</div></div>';
+  }
+
   // ═══ RADAR D'ANTICIPATION : événements marché datés (curés + auto à venir) ═══
   var TCOL = { remb: '#0050E6', gen: '#6D5AE6', bio: '#0E7C86', prix: '#C98A1A', sais: '#1E9E6A', rup: '#D2384D', vig: '#6B7280' };
   // Événements réels 2026-2027 (sourcés HAS/ANSM/Légifrance/Le Moniteur). À terme alimentés par robots.
@@ -1095,11 +1104,9 @@
     if (!p) return '';
     var pc = function (x) { return (x * 100).toFixed(x < 0.01 ? 3 : 2).replace('.', ','); };
 
-    var kpi = '<div class="pm-kpi">' +
-      '<div class="pm-k"><b>' + fmt(Math.round(p.nat / 1e6)) + ' M</b><span>boîtes/an — le besoin France sur les produits que vous distribuez</span></div>' +
-      '<div class="pm-k"><b>' + fmt(Math.round(p.ip / 1e3)) + ' k</b><span>boîtes/an — ce que vous fournissez</span></div>' +
-      '<div class="pm-k"><b style="color:var(--ip-blue)">' + pc(p.part) + ' %</b><span>votre part du marché français</span></div>' +
-      '</div>';
+    var kpi = chLigne('Le besoin France', 'boîtes par an, sur les produits que vous distribuez', fmt(Math.round(p.nat / 1e6)) + ' M') +
+      chLigne('Ce que vous fournissez', 'boîtes par an', fmt(Math.round(p.ip / 1e3)) + ' k') +
+      chLigne('Votre part du marché français', 'ce que vous fournissez ÷ le besoin France', pc(p.part) + ' %', 'var(--ip-blue)');
 
     // Le chiffre qui parle : chez nos PROPRES clients, quelle part de leurs besoins ?
     var couv = '';
@@ -1772,23 +1779,23 @@
           ? 'stock inconnu — écart non calculable'
           : (ecart > 0 ? 'il manquerait ' + fmt(ecart) + ' u' : 'vous êtes au-dessus de la cible');
         marcheLine = '<div class="tk-h">Ce que dit le marché France</div>' +
-          '<div class="tk-nat"><div><b>' + fmt(cb.unites) + ' u</b><span>cible pour ce mois</span></div>' +
-          '<div><b>' + fmt(o.st || 0) + ' u</b><span>votre stock</span></div>' +
-          '<div><b style="color:' + teinte + '">' + verdict + '</b><span>part utilisée : ' +
-          (cb.part * 100).toFixed(2).replace('.', ',') + ' % (' + esc(cb.libelle) + ')' +
-          (cb.indice >= 1.15 ? ' · saison ×' + cb.indice.toFixed(2).replace('.', ',') : '') +
-          '</span></div></div>' +
+          // 03/12/2026 : « votre stock » retiré d'ici — il est déjà la ligne « En stock » juste au-dessus.
+          '<div class="ap-lst">' +
+          chLigne('Cible pour ce mois', 'part utilisée : ' + (cb.part * 100).toFixed(2).replace('.', ',') + ' % (' + esc(cb.libelle) + ')' +
+            (cb.indice >= 1.15 ? ' · saison ×' + cb.indice.toFixed(2).replace('.', ',') : ''), fmt(cb.unites) + ' u') +
+          chLigne('Écart à la cible', 'face à votre stock', verdict, teinte) +
+          '</div>' +
           '<div class="tk-natf">Calculé sans vos données, sauf le stock. <b>Indicatif</b> : la quantité ' +
           'proposée plus haut reste celle de vos ventes réelles.</div>';
       }
     } catch (e) { marcheLine = ''; }
 
     var net = p ? p.net : o.ppht, rpct = p ? p.rpct : 0;
-    var kpis = '<div class="tk-kpis">' +
-      '<div class="tk-kpi"><b>' + (o.cov >= 9999 ? 'jamais' : Math.round(o.cov) + ' j') + '</b><span>couverture</span></div>' +
-      '<div class="tk-kpi"><b>' + fmt(Math.round(o.vM)) + '</b><span>ventes/mois</span></div>' +
-      '<div class="tk-kpi"><b>' + fmt(o.st) + '</b><span>en stock</span></div>' +
-      '<div class="tk-kpi"><b style="color:var(--c-opp)">' + (o.qcmd > 0 ? '+' + fmt(o.qcmd) : '—') + '</b><span>à commander</span></div>' +
+    var kpis = '<div class="ap-lst">' +
+      chLigne('Couverture', 'stock ÷ vitesse de vente du réseau', (o.cov >= 9999 ? 'jamais' : Math.round(o.cov) + ' j')) +
+      chLigne('Ventes par mois', 'réseau, mois retenus', fmt(Math.round(o.vM))) +
+      chLigne('En stock', 'dernier inventaire', fmt(o.st)) +
+      chLigne('À commander', 'pour revenir à la couverture cible', (o.qcmd > 0 ? '+' + fmt(o.qcmd) : '—'), 'var(--c-opp)') +
       '</div>';
     var profilHtml = '';
     try { profilHtml = profilLigne(o.c); } catch (e) { profilHtml = ''; }
@@ -1888,11 +1895,12 @@
       else if (z === 'a') { nAmbre += b[i].refs.length; eurAmbre += b[i].eur; }
       else { nBleu += b[i].refs.length; eurBleu += b[i].eur; }
     }
+    // 03/12/2026 : les quatre zones en lignes (format de l'onglet), plus en tuiles. La pastille
+    // de couleur garde le lien avec la frise juste dessous.
     function tuile(n, t, s, col, cls) {
-      return '<div class="axk' + (cls ? ' ' + cls : '') + '" style="--k:' + col + '"><div class="axk-n">' + n + '</div>' +
-        '<div class="axk-t">' + t + '</div><div class="axk-s">' + s + '</div></div>';
+      return chLigne('<i class="ax-pt" style="background:' + col + '"></i>' + t, s, n, cls ? 'var(--txt-2,#454B5C)' : '');
     }
-    var kpis = '<div class="axkpis">' +
+    var kpis = '<div class="v2-card ap-card axlst">' +
       tuile(fmt(nRouge), 'références en rupture sous ' + AM.DELAI + ' jours (zone rouge)',
         'même une commande express (livrée en ' + AM.DELAI + ' jours) arrive trop tard — ' + EUR(eurRouge) + ' en jeu', '#D2384D') +
       tuile(fmt(nAmbre), 'références en rupture entre ' + AM.DELAI + ' et ' + (AM.REVUE + AM.DELAI - 1) + ' jours (zone turquoise)',
@@ -1962,23 +1970,19 @@
       var tags = (x.tension ? '<span class="axtag t-tens">tension</span>' : '') +
                  (isMitm(x.c) ? '<span class="axtag t-mitm">MITM</span>' : '') +
                  (estFroidCip(x.c) ? '<span class="axtag t-froid">froid</span>' : '');
-      return '<tr><td><div class="axr-d">' + esc(cap((x.d || '').toLowerCase())) + '</div>' +
-        '<div class="axr-c">CIP ' + esc(x.c) + '</div></td>' +
-        '<td class="axnum">' + Math.round(x.cov) + ' j</td>' +
-        '<td class="axnum">' + fmt(x.st) + '</td>' +
-        '<td class="axnum">' + fmt(x.qcmd) + ' u · ' + EUR(x.eurCmd) + '</td>' +
-        '<td>' + (tags || '<span class="axr-c">—</span>') + '</td></tr>';
+      // 03/12/2026 : une ligne `ap-row` par référence (format de l'onglet), plus un tableau à faire glisser.
+      return '<div class="ap-row"><div class="ap-nm">' + esc(cap((x.d || '').toLowerCase())) + (tags ? ' ' + tags : '') +
+        '<small>CIP ' + esc(x.c) + ' · stock ' + fmt(x.st) + ' · ' + EUR(x.eurCmd) + '</small></div>' +
+        '<div class="ap-covwrap">' + covBadge(x.cov) + '</div>' +
+        '<div class="ap-cmd">commander<b>' + fmt(x.qcmd) + ' u</b></div></div>';
     }).join('');
     var tableau = '<div class="v2-card axcard">' +
       '<h3 class="axh">' + fmt(jb.refs.length) + ' référence' + (jb.refs.length > 1 ? 's' : '') + ' à ce stade</h3>' +
       '<p class="axsub">' + EUR(jb.eur) + ' à engager pour tenir la date, triées par montant.' +
       (jb.refs.length > 40 ? ' Les 40 plus grosses sont affichées.' : '') + '</p>' +
       (jb.refs.length
-        ? '<div class="axtblw"><table class="axtbl"><thead><tr><th>Référence</th><th class="axnum">Couverture</th>' +
-          '<th class="axnum">Stock</th><th class="axnum">À commander</th><th>État</th></tr></thead><tbody>' +
-          lignes + '</tbody></table></div>' +
-          '<span class="axastuce-t">Faites glisser le tableau pour voir le stock et le montant.</span>'
-        : '<p class="axvide">Rien ne tombe en rupture ce jour-là. C’est une bonne nouvelle, pas un écran vide.</p>') +
+        ? '<div class="axlignes">' + lignes + '</div>'
+        :'<p class="axvide">Rien ne tombe en rupture ce jour-là. C’est une bonne nouvelle, pas un écran vide.</p>') +
       '</div>';
 
     var note = '<div class="v2-card axnote"><b>Ce que cet axe ne montre pas.</b> Chaque référence est ' +
@@ -2948,7 +2952,7 @@
       ensureEmaPen(); // charge les pénuries européennes (EMA, robot quotidien)
       ensureEmaGx(); // charge les génériques/biosimilaires en approche (EMA, robot quotidien)
       // ── Cockpit réassort (crash-safe : ne casse jamais la page si un flux manque) ──
-      var kpiBand = '', reaCard = '', rosCard = '', radarHtml = '', etabHtml = '', basculesHtml = '', ansmHtml = '', epiHtml = '', hasHtml = '', saiCipHtml = '', carnetHtml = '', carnetCounts = null;
+      var reaCard = '', rosCard = '', radarHtml = '', etabHtml = '', basculesHtml = '', ansmHtml = '', epiHtml = '', hasHtml = '', saiCipHtml = '', carnetHtml = '', carnetCounts = null;
       try {
         if (window.WML_SALES && window.STOCK_IP) {
           var cb = carnet();
@@ -2979,12 +2983,10 @@
         saiCipHtml = saisonCipCard();
         if (window.WML_SALES && window.STOCK_IP) {
           var h = stockHealth();
-          kpiBand = '<div class="ap-kpis">' +
-            '<div class="ap-kpi ko"><div class="ap-kv">' + fmt(h.tension) + '</div><div class="ap-kl">en tension &lt; 7 j</div></div>' +
-            '<div class="ap-kpi wa"><div class="ap-kv">' + fmt(h.acmd) + '</div><div class="ap-kl">à commander (7–21 j)</div></div>' +
-            '<div class="ap-kpi"><div class="ap-kv">' + fmt(h.ross) + '</div><div class="ap-kl">rossignols / dormants</div></div>' +
-            '<div class="ap-kpi eu"><div class="ap-kv mono">' + (V2.fmtEur ? V2.fmtEur(h.cap) : fmt(h.cap)) + '</div><div class="ap-kl">capital dormant</div></div>' +
-            '</div>';
+          // 03/12/2026 — le bandeau de 4 tuiles (en tension, à commander, rossignols, capital
+          // dormant) est RETIRÉ : chacun de ses chiffres est déjà sur l'écran (les 4 chiffres du
+          // haut, les indicateurs de la grille, la carte « Rossignols »), avec un seuil différent
+          // à chaque fois — trois « capital dormant » de valeurs différentes sur le même onglet.
 
           var reaRows = reassort().map(function (o) {
             return '<div class="ap-row"><div class="ap-nm">' + esc(cap(o.d)) + (o.rupt ? ' <span class="ap-tag ru">ANSM</span>' : '') +
@@ -3008,7 +3010,7 @@
             '<div><h3>Rossignols — stock dormant</h3><div class="ap-sub">capital immobilisé à écouler, à ne plus commander — top 16 par € dormant</div></div></div>' +
             rosRows + '</div>';
         }
-      } catch (e) { kpiBand = ''; reaCard = ''; rosCard = ''; }
+      } catch (e) { reaCard = ''; rosCard = ''; }
 
       var ris = rising(), rup = ruptToSecure(), nouv = nouveautes(), sai = saisonNext(), neg = negoLabos();
 
@@ -3107,7 +3109,7 @@
         // correctif 3 du 27/09/2026 : le travail commençait à 574 px, puis 702 px avec un
         // intertitre. L'écran d'arbitrage passe DEVANT les compteurs, et sans intertitre :
         // sa propre en-tête dit déjà ce qu'il fait, et les compteurs se lisent après.
-        content = grilleH + kpiBand +
+        content = grilleH +
           secHead('Pour qui — qui va vraiment consommer', 'un volume réseau ne dit pas comment commander : ce que prend une pharmacie type, et la densité de chaque secteur') + reaCard + etabHtml + basculesHtml + rosCard;
       } else {
         var horsH = '';
@@ -3165,13 +3167,10 @@
       '.ap-empty{padding:16px 18px;font-size:13px;color:var(--txt-2,#454B5C)}' +
       '.ap-grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}' +
       '.ap-foot{font-size:13px;color:var(--txt-2,#454B5C);margin-top:4px;line-height:1.5}' +
-      '.ap-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}' +
-      '.ap-kpi{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px 14px}' +
-      '.ap-kpi.ko{border-color:#F3B0BC;background:#FFF0F2}.ap-kpi.wa{border-color:#F0C98A;background:#FFF8EC}' +
-      '.ap-kv{font-size:24px;font-weight:800;color:var(--ip-ink);font-family:inherit;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1}' +
-      '.ap-kpi.ko .ap-kv{color:#C0561A}.ap-kpi.wa .ap-kv{color:#8A5415}' +
-      '.ap-kl{font-size:13px;color:var(--txt-2,#454B5C);font-weight:600;margin-top:3px}' +
       '.ap-covwrap{flex:none;min-width:66px;text-align:right}' +
+      '.ap-chv{flex:none;font-size:15px;font-weight:800;color:var(--ip-ink);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}' +
+      '.ap-lst{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:2px 0 12px;background:var(--card)}' +
+      '.ap-lst .ap-row{padding:9px 14px}' +
       '.ap-cov{font-size:13px;font-weight:800;border-radius:999px;padding:3px 9px;white-space:nowrap}' +
       '.ap-cov.ko{color:#C0561A;background:#FFECEC;border:1px solid #F3B0BC}.ap-cov.wa{color:#8A5415;background:#FFF1DB;border:1px solid #F0C98A}.ap-cov.ok{color:var(--c-opp);background:#E7F5EC;border:1px solid #BFE6CF}' +
       '.ap-cmd{flex:none;font-size:13px;color:var(--txt-2,#454B5C);font-weight:600;text-align:right;min-width:78px;line-height:1.25}.ap-cmd b{display:block;font-size:15px;font-weight:800;color:var(--ip-ink);font-family:inherit;font-variant-numeric:tabular-nums}' +
@@ -3205,9 +3204,6 @@
       '.tk-title{font-size:17px;font-weight:800;color:var(--ip-ink);padding-right:34px;line-height:1.2}' +
       '.tk-cip{font-size:13px;color:var(--txt-2,#454B5C);font-weight:600;font-family:inherit;font-variant-numeric:tabular-nums;margin:3px 0 10px}' +
       '.tk-sig{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}' +
-      '.tk-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}' +
-      '.tk-kpi{background:var(--card-2,#F6F8FB);border:1px solid var(--line);border-radius:11px;padding:10px 8px;text-align:center}' +
-      '.tk-kpi b{display:block;font-size:17px;font-weight:800;font-family:inherit;font-variant-numeric:tabular-nums;color:var(--ip-ink)}.tk-kpi span{font-size:13px;color:var(--txt-2,#454B5C);font-weight:600}' +
       '.tk-price{font-size:13px;color:var(--txt-2,#454B5C);background:var(--card-2,#F6F8FB);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:14px}.rb{background:var(--ip-ink);border-radius:14px;overflow:hidden;margin:0 0 16px;box-shadow:var(--sh-1)}.rb-in{display:flex;gap:30px;padding:9px 16px;white-space:normal;flex-wrap:wrap;gap:6px 24px;color:#EAEEF6;font-family:inherit;font-variant-numeric:tabular-nums;font-size:13px;width:auto}.rb-t{font-weight:700;color:#fff}.rb:hover .rb-in{animation-play-state:paused}.rb-in b{font-weight:600;color:#fff}.rb-in em{font-style:normal}.rb-up{color:#3FD69A}.rb-dn{color:#FF8DA1}.rb-j0{color:#FF8DA1;font-weight:600}.rb-fl{color:#98A2B8}@keyframes rbDef{from{transform:translateX(0)}to{transform:translateX(-50%)}}@media (prefers-reduced-motion:reduce){.rb-in{animation:none;flex-wrap:wrap;white-space:normal;width:auto}}.pv-hd{padding:13px 18px 0}.pv-hd b{font-size:14px;font-weight:800;display:block}.pv-hd span{font-size:13px;color:var(--txt-2,#454B5C);display:block;margin-top:2px}.pv-gr{padding:8px 18px 0}.pv-gr svg{width:100%;height:132px;display:block}.pv-ax{display:flex;justify-content:space-between;font-size:13px;color:var(--txt-2,#454B5C);margin-top:2px}.pv-ax span:first-child{margin-left:38%}.pv-lg{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--txt-2,#454B5C);padding:9px 0 4px}.pv-lg i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}.pv-note{flex:1;min-width:180px}@media(max-width:600px){.pv-ax span:first-child{margin-left:30%}}.sec-bar{height:5px;border-radius:99px;background:var(--line);margin-top:6px;max-width:320px}.sec-bar i{display:block;height:100%;border-radius:99px;background:#0E7C86}.tk-warn{font-size:13px;color:#8A5415;background:#FFF6E8;border:1px solid #F0C98A;border-radius:9px;padding:7px 11px;margin:-8px 0 14px;line-height:1.45}.tk-price b{color:var(--ip-ink);font-family:inherit;font-variant-numeric:tabular-nums}' +
       '.tk-h{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--txt-2,#454B5C);margin:6px 0 8px}' +
       '.tk-proj{border:1px solid var(--line);border-radius:10px;background:var(--card-2,#F6F8FB);padding:6px 8px;margin-bottom:4px}.tk-proj svg{width:100%;height:82px;display:block}' +
@@ -3228,10 +3224,6 @@
       '.ap-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;position:sticky;top:0;z-index:10;background:var(--bg,#EEF1F6);padding:8px 0}' +
       // Vue macro « Besoins & offre » — fonds opaques uniquement, aucun effet de flou
       // ni de transparence calculée (règle Safari §5 : le Mac de Will fige).
-      '.pm-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:2px 0 12px}' +
-      '.pm-k{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 13px}' +
-      '.pm-k b{display:block;font-size:23px;font-weight:900;line-height:1.15;letter-spacing:-.4px}' +
-      '.pm-k span{display:block;margin-top:4px;font-size:13px;color:var(--txt-2,#454B5C);line-height:1.35}' +
       '.pm-hl{background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--ip-blue);' +
         'border-radius:10px;padding:12px 14px;margin:0 0 14px}' +
       // `>b` et non `b` : sinon un <b> de mise en valeur DANS le texte passe en bloc et
@@ -3241,14 +3233,8 @@
       '.pm-hl small b{font-weight:800;color:var(--text,#111)}' +
       '.pm-sub{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;' +
         'color:var(--txt-2,#454B5C);margin:14px 0 6px;padding-top:11px;border-top:1px solid var(--line)}' +
-      '@media(max-width:640px){.pm-kpi{grid-template-columns:1fr}.pm-k b{font-size:20px}}' +
       // Avis du marché dans le ticket de commande — fonds pleins, cohérent avec .tk-*
-      '.tk-nat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0 6px}' +
-      '.tk-nat>div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px}' +
-      '.tk-nat b{display:block;font-size:15px;font-weight:900;line-height:1.25}' +
-      '.tk-nat span{display:block;margin-top:3px;font-size:13px;color:var(--txt-2,#454B5C);line-height:1.35}' +
       '.tk-natf{font-size:13px;color:var(--txt-2,#454B5C);line-height:1.45;margin:0 0 10px}' +
-      '@media(max-width:640px){.tk-nat{grid-template-columns:1fr}}' +
       '.ap-navb{flex:1;min-width:120px;font-size:13.5px;font-weight:800;color:var(--txt-2,#454B5C);background:var(--card);border:1px solid var(--line);border-radius:11px;padding:10px 8px;cursor:pointer;transition:.15s}' +
       '.ap-navb:hover{border-color:#C9D2E0}.ap-navb.on{background:var(--ip-blue);color:#fff;border-color:var(--ip-blue)}' +
       '@media(max-width:640px){.ap-hero{grid-template-columns:1fr 1fr}.ap-hbig{font-size:20px}.ap-navb{flex:1 1 30%;min-width:0;font-size:13px;padding:9px 4px}}' +
@@ -3256,13 +3242,8 @@
          Aucun backdrop-filter, aucun filter:blur, aucun background-clip:text : le Mac
          de Will fige sous Safari, et un hook refuse l'écriture de ces quatre effets. */
       '.axe30{margin-bottom:18px}' +
-      '.ap-hdate{margin:-4px 2px 14px;font-size:13px;line-height:1.45;color:var(--txt-2,#454B5C)}.axmax{margin:2px 0 8px;font-size:13px;line-height:1.45;color:var(--txt-2,#454B5C)}.axk-hors .axk-n{font-size:19px;color:var(--txt-2,#454B5C)}' +
-      '.axkpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}' +
-      '.axk{background:var(--card);border:1px solid var(--line);' +
-        'border-radius:14px;padding:13px 15px}' +
-      '.axk-n{font-size:27px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}' +
-      '.axk-t{font-size:13px;font-weight:700;color:var(--ip-ink);margin-top:2px}' +
-      '.axk-s{font-size:13px;color:var(--txt-2,#454B5C);margin-top:3px;line-height:1.4}' +
+      '.ap-hdate{margin:-4px 2px 14px;font-size:13px;line-height:1.45;color:var(--txt-2,#454B5C)}.axmax{margin:2px 0 8px;font-size:13px;line-height:1.45;color:var(--txt-2,#454B5C)}' +
+      '.axlst{margin-bottom:16px}.ax-pt{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:0}' +
       '.axsec{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--txt-2,#454B5C);margin:0 0 8px}' +
       '.axshell{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 14px 8px}' +
       '.axzones{position:absolute;left:14px;right:14px;top:14px;bottom:36px;display:flex;' +
@@ -3281,7 +3262,7 @@
       '.axlabels{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;' +
         'margin-top:6px;font-size:13px;color:var(--txt-2,#454B5C);font-variant-numeric:tabular-nums;text-align:center;height:18px}' +
       '.axlabels .axl0{color:var(--ip-blue);font-weight:700}' +
-      '.axastuce,.axastuce-t{display:none}' +
+      '.axastuce{display:none}' +
       '.axleg{display:flex;flex-wrap:wrap;gap:14px;margin:12px 0 0;font-size:13px;color:var(--txt-2,#454B5C)}' +
       '.axleg span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}' +
       '.axleg .l-r::before{background:#D2384D}.axleg .l-a::before{background:#00A9B5}.axleg .l-n::before{background:var(--ip-blue)}' +
@@ -3296,14 +3277,7 @@
       '.axh{margin:0;font-size:18px;font-weight:800;letter-spacing:-.01em}' +
       '.axsub{margin:4px 0 14px;font-size:13px;color:var(--txt-2,#454B5C)}' +
       '.axvide{margin:0;font-size:14px;color:var(--txt-2,#454B5C)}' +
-      '.axtblw{overflow-x:auto}' +
-      '.axtbl{width:100%;border-collapse:collapse;font-size:13.5px}' +
-      '.axtbl th{text-align:left;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;' +
-        'color:var(--txt-2,#454B5C);padding:0 10px 8px 0;border-bottom:1px solid var(--line)}' +
-      '.axtbl td{padding:9px 10px 9px 0;border-bottom:1px solid var(--line-2);vertical-align:top}' +
-      '.axtbl .axnum{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}' +
-      '.axr-d{font-weight:700;color:var(--ip-ink)}' +
-      '.axr-c{font-size:13px;color:var(--txt-2,#454B5C)}' +
+      '.axlignes{margin:0 -20px -18px;border-top:1px solid var(--line)}' +
       '.axtag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:999px;margin-right:5px}' +
       '.axtag.t-tens{background:rgba(213,87,59,.10);color:#B02A37}' +
       '.axtag.t-froid{background:rgba(0,181,216,.12);color:#076577}' +
@@ -3315,13 +3289,11 @@
          barres (meme conteneur) : un axe fixe au-dessus d'une bande qui bouge designe le
          mauvais jour. overflow-x:auto ici, jamais clip : on veut justement faire defiler. */
       '@media(max-width:760px){' +
-        '.axkpis{grid-template-columns:1fr}' +
         '.axshell{padding-left:0;padding-right:0}' +
         '.axzones{display:none}' +
         '.axdefile{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding:0 14px}' +
         '.axdefile .axfrise,.axdefile .axlabels{grid-auto-columns:44px;min-width:max-content}' +
         '.axastuce{display:block;padding:8px 14px 0;font-size:13px;color:var(--txt-2,#454B5C)}' +
-        '.axastuce-t{display:block;margin-top:8px;font-size:13px;color:var(--txt-2,#454B5C)}' +
         '.axnav{display:grid;grid-template-columns:44px 1fr 44px;gap:8px 12px}' +
         '.axnav>div{grid-column:2}' +
         '.axret{grid-column:1 / -1;margin-left:0;width:100%}' +
@@ -3426,7 +3398,7 @@
       '.neg-nums{font-size:13px;color:var(--ip-ink);margin-top:5px;font-family:inherit;font-variant-numeric:tabular-nums}.neg-nums b{font-weight:800}' +
       '.neg-tops{font-size:13px;color:var(--txt-2,#454B5C);margin-top:3px}' +
       '.neg-line{font-size:13px;font-weight:700;color:#0E7C86;margin-top:6px;line-height:1.4}' +
-      '@media(max-width:720px){.ap-grid2{grid-template-columns:1fr}.ap-kpis{grid-template-columns:1fr 1fr}.rad{grid-template-columns:1fr}}';
+      '@media(max-width:720px){.ap-grid2{grid-template-columns:1fr}.rad{grid-template-columns:1fr}}';
     document.head.appendChild(st);
   }
 })();

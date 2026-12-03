@@ -402,12 +402,11 @@
       '<h4 class="g5-nom">' + C.esc(C.cap(o.d)) + '</h4>' +
       '<div class="g5-tags">' + tags + '</div>' +
       '<p class="g5-geste" style="color:' + acc + '">' + V.g + '</p><p class="g5-pour">' + V.p + '</p>' +
-      '<div class="g5-chif">' +
-        '<div><b>' + M.jours(o.cov) + '</b><span>couverture réseau</span></div>' +
-        '<div><b>' + C.fmt(o.st) + '</b><span>unités en stock</span></div>' +
-        '<div><b>' + C.fmt(Math.round(o.vM)) + '</b><span>vendues par mois</span></div>' +
-        '<div><b>' + eur(q * (o.ppht || 0)) + '</b><span>montant à engager</span></div>' +
-      '</div>' + gestes +
+      /* 03/12/2026 — « une seule mise en forme par onglet » : les 4 tuiles de chiffres sont
+         retirées. Stock, ventes par mois et montant à engager sont déjà des lignes de « D’où
+         sort la quantité » (et le montant est sur le bouton Commander) ; seule la couverture
+         n'était nulle part ailleurs : elle devient une ligne, au même dessin que le calcul. */
+      '<div class="g5-repart g5-cov">' + ligne('Couverture réseau', M.jours(o.cov), 'au rythme de vente du réseau') + '</div>' + gestes +
       '<div class="g5-bloc"><p class="g5-t">Où est le stock</p><div class="g5-repart">' + repart + '</div>' +
         (mv.length
           ? '<p class="g5-ok">Transferts internes possibles : ' + mv.map(function (m) { return m.de + ' → ' + m.vers + ' (' + C.fmt(m.q) + ' u)'; }).join(' · ') +
@@ -436,8 +435,10 @@
     for (i = 0; i < ks.length; i++) list.push(idx[ks[i]]);
     var s = M.service(list);
     if (!s.n) return '';
-    function bloc(t, v, sub) { return '<div class="g5-kpi"><span class="v">' + v + '</span><span class="t">' + t + '</span><span class="s">' + sub + '</span></div>'; }
-    return '<div class="g5-kpis">' +
+    /* 03/12/2026 : en lignes (format de l'onglet), plus en tuiles. « Capital qui dort » est
+       retiré : c'est déjà le 4e chiffre du haut de l'écran (« de stock qui dort »). */
+    function bloc(t, v, sub) { return '<div class="l calc"><span>' + t + '</span><span class="n">' + v + (sub ? '<em>' + sub + '</em>' : '') + '</span></div>'; }
+    return '<div class="g5-repart g5-kpis">' +
       bloc('Servable depuis le stock', (s.taux == null ? '—' : Math.round(s.taux * 100) + ' %'),
            'sur un mois de demande réseau') +
       bloc('Références à sec', (s.rupture == null ? '—' : (Math.round(s.rupture * 1000) / 10).toString().replace('.', ',') + ' %'),
@@ -445,7 +446,6 @@
       bloc('Rotation du stock', (s.rotation == null ? '—' : (Math.round(s.rotation * 10) / 10).toString().replace('.', ',') + ' tours/an'),
            (s.jStock == null ? '' : Math.round(s.jStock) + ' jours de stock')) +
       bloc('Ventes à risque', eur(s.euroRisque), 'si personne ne touche à rien d’ici ' + (M.DELAI + M.REVUE) + ' jours') +
-      bloc('Capital qui dort', eur(s.euroDormant), 'plus de ' + M.DORMANT + ' jours de couverture') +
       '</div>';
   }
 
@@ -609,11 +609,7 @@
       '.g5-lede{margin:0 0 10px;font-size:13px;color:var(--txt-2,#454B5C);line-height:1.5;max-width:96ch;font-weight:500}' +
       /* indicateurs de service — `auto-fit` plutôt qu'un nombre de colonnes fixe : à 390 px
          les cinq blocs se replient d'eux-mêmes, sans requête de média ni débordement. */
-      '.g5-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:8px;margin:0 0 12px}' +
-      '.g5-kpi{border:1px solid var(--line);border-radius:11px;background:var(--card);padding:9px 11px 8px;min-width:0}' +
-      '.g5-kpi .v{display:block;font-family:inherit;font-variant-numeric:tabular-nums;font-size:17px;font-weight:800;line-height:1.15;color:var(--ink,#152130)}' +
-      '.g5-kpi .t{display:block;font-size:13px;font-weight:800;margin-top:2px}' +
-      '.g5-kpi .s{display:block;font-size:13px;color:var(--txt-2,#454B5C);font-weight:500;line-height:1.35;margin-top:1px}' +
+      '.g5-kpis{border:1px solid var(--line);border-radius:11px;background:var(--card);padding:2px 12px;margin:0 0 12px}' +
       /* case ABC×XYZ et euros à risque, dans la colonne « Réseau » */
       '.g5-cel{display:inline-block !important;font-family:inherit;font-variant-numeric:tabular-nums;font-size:10.5px;font-weight:800;' +
         'letter-spacing:.3px;border:1px solid var(--line);border-radius:6px;padding:1px 5px;margin-top:3px;color:var(--txt-2,#454B5C)}' +
@@ -687,9 +683,6 @@
       '.g5-b.f{border-color:#A8D4E0;color:#0E6F80;background:#EDF8FB}' +
       '.g5-geste{margin:12px 0 0;font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.15}' +
       '.g5-pour{margin:6px 0 0;font-size:13px;color:var(--txt-2,#454B5C);line-height:1.5;font-weight:500}' +
-      '.g5-chif{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;padding-top:13px;border-top:1px solid var(--line)}' +
-      '.g5-chif b{display:block;font-family:inherit;font-variant-numeric:tabular-nums;font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1;color:var(--ip-ink)}' +
-      '.g5-chif span{display:block;margin-top:3px;font-size:13px;color:var(--txt-2,#454B5C);font-weight:500}' +
       '.g5-gestes{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}' +
       '.g5-btn{min-height:44px;padding:0 15px;border-radius:10px;border:1px solid var(--line);background:var(--card);' +
         'font-size:13px;font-weight:800;color:var(--ip-ink);cursor:pointer;flex:1 1 auto}' +
@@ -710,6 +703,7 @@
         'padding:6px 0;border-bottom:1px solid var(--line)}' +
       '.g5-repart .l:last-child{border-bottom:0}' +
       '.g5-repart .l.calc{grid-template-columns:minmax(0,1fr) auto}' +
+      '.g5-cov{margin-top:14px;padding-top:6px;border-top:1px solid var(--line)}' +
       '.g5-repart .l.tot{border-top:1px solid var(--line);border-bottom:0;padding-top:9px;font-weight:800}' +
       '.g5-repart .s{font-family:inherit;font-variant-numeric:tabular-nums;font-size:13px;font-weight:800;color:#0E6F80;letter-spacing:.06em}' +
       '.g5-repart .j{display:block;height:7px;border-radius:4px;background:#E9EDF3;overflow:hidden}' +
@@ -737,7 +731,7 @@
       /* les requêtes média viennent APRÈS les règles qu'elles corrigent : à spécificité
          égale, la dernière gagne — piège payé le 27/09/2026 */
       '@media(max-width:1060px){.g5-duo{grid-template-columns:minmax(0,1fr)}}' +
-      '@media(max-width:860px){.g5-chif{grid-template-columns:1fr}.g5-btn{flex:1 1 100%}}';
+      '@media(max-width:860px){.g5-btn{flex:1 1 100%}}';
     document.head.appendChild(st);
   }
 
