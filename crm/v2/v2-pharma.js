@@ -8793,6 +8793,8 @@
       }
       if (param) { renderDetail(root, param); return; }
       if (pharmaView === 'groupements') {
+        // 03/12/2026 — espace Escale : classement + carte des groupements Escale (v2-grp-escale.js, choix de Will V1 + V2).
+        if (!selGroup && window.V2_BRAND && window.V2_BRAND.escale && V2.pages.grpEscale) { V2.pages.grpEscale.render(root); return; }
         if (selGroup) renderGroupementDetail(root, selGroup);
         else renderGroupementsList(root);
         return;
