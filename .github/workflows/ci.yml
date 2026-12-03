@@ -323,33 +323,3 @@ jobs:
           for id in $(gh api "repos/$DEPOT/actions/runs/$RUN/artifacts" --jq '.artifacts[] | select(.name=="github-pages") | .id' || true); do
             gh api --method DELETE "repos/$DEPOT/actions/artifacts/$id" && echo "paquet $id retiré" || echo "::warning::paquet $id non retiré"
           done
-
-  # ESSAI À BLANC 03/12/2026 — à retirer avant main : fabrique le paquet sur le Mac et le retire, sans publier.
-  essai-paquet:
-    if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
-    runs-on: ${{ inputs.machine == 'mac' && fromJSON('["self-hosted","jarvis-mac"]') || 'ubuntu-latest' }}
-    permissions:
-      contents: read
-      actions: write
-    steps:
-      - name: Garder le Mac éveillé (essai)
-        if: runner.os == 'macOS'
-        run: |
-          w=$(pgrep -n -f "bin/Runner.Worker" || echo "$PPID")
-          caffeinate -is -w "$w" -t 900 >/dev/null 2>&1 &
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with:
-          path: '.'
-          include-hidden-files: true
-      - name: Retirer le paquet (essai)
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-          DEPOT: ${{ github.repository }}
-          RUN: ${{ github.run_id }}
-        run: |
-          sleep 5
-          for id in $(gh api "repos/$DEPOT/actions/runs/$RUN/artifacts" --jq '.artifacts[] | select(.name=="github-pages") | .id' || true); do
-            gh api --method DELETE "repos/$DEPOT/actions/artifacts/$id" && echo "paquet $id retiré" || echo "::warning::paquet $id non retiré"
-          done
