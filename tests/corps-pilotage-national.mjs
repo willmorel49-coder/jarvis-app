@@ -233,7 +233,15 @@ function avecVentes(ventes, f) {
 // 21/11/2026 : JARVIS remis comme le 16/11 au matin (5f4a8fe7, 17/11) = note « pa-note cl1-note », période dans « pa-hl » (« Chiffre d’affaires · Septembre 2026 ») ;
 // la refonte d4 retirée écrivait « dkp-note » et « dk-eyebrow ». Les deux lectures acceptent les deux rendus.
 const noteDe = (h) => (h.match(/class="(?:pa|dkp)-note(?: [^"]*)?"[^>]*>([^<]*)</) || [])[1] || '';
-const oeilDe = (h) => (h.match(/class="(?:dk-eyebrow|pa-hl)"[^>]*>([^<]*)</) || [])[1] || '';
+// 03/12/2026 : l'écran uniforme v3 (dde999f40, 02/12) n'a plus de bandeau « pa-hl » ; la période est écrite en tête du panneau
+// de droite (« pa-pper » : « Octobre 2026 · hors taxes »). Les trois rendus sont acceptés.
+const oeilDe = (h) => (h.match(/class="(?:dk-eyebrow|pa-hl|pa-pper)"[^>]*>([^<]*)</) || [])[1] || '';
+// 03/12/2026 — BLOCS RETIRÉS DE L'ÉCRAN par la refonte du 02/12/2026 (dde999f40 « écran uniforme v3 », d2672c843 « plus de
+// section Autres outils », choix de Will : « pas 2 mises en forme différentes sur un onglet »). Le Pilotage Intégral ne rend
+// plus « Répartition de mon chiffre d'affaires », « Mes produits » ni « Le marché France » (PA_VAR fixé à v3 ; en espace
+// groupement, produitsCard et marcheFr valent ''). Rien à lire : ces tests sont SAUTÉS et le disent, jamais remplacés par un
+// faux. Ils restent écrits tels quels, à réactiver le jour où un de ces blocs revient à l'écran.
+const retire = (bloc) => `bloc « ${bloc} » retiré de l écran Pilotage le 02/12/2026 (dde999f40, d2672c843) — à réactiver s il revient`;
 const MOIS_LONGS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 
 test('un fichier qui MANQUE ecarte le mois ; le reseau complet ne l ecarte pas', () => {
@@ -308,13 +316,13 @@ function rendreTranches(commercial) {
 }
 const reperesMois = (h) => [...h.matchAll(/vs mois préc\. · réseau ([\d,]+) %/g)].map((m) => m[1]);
 
-test('avec un commercial, chaque tranche porte le repere du reseau', () => {
+test('avec un commercial, chaque tranche porte le repere du reseau', { skip: retire('Répartition de mon chiffre d’affaires') }, () => {
   const h = rendreTranches(SECTEUR);
   const reperes = reperesMois(h).length;
   assert.ok(reperes >= 4, `seulement ${reperes} reperes : les 4 tranches ne sont pas couvertes`);
 });
 
-test('le repere vaut bien la repartition RESEAU, recalculee a part', () => {
+test('le repere vaut bien la repartition RESEAU, recalculee a part', { skip: retire('Répartition de mon chiffre d’affaires') }, () => {
   const h = rendreTranches(SECTEUR);
   // Le repere porte sur un mois ou le reseau est AU COMPLET, pas sur la
   // periode affichee : en juillet, deux secteurs sur huit seulement ont des
@@ -331,7 +339,7 @@ test('le repere vaut bien la repartition RESEAU, recalculee a part', () => {
     'l ecran ne dit pas sur quels mois porte le repere');
 });
 
-test('l ecart en euros se lit bien comme une repartition, pas comme une promesse', () => {
+test('l ecart en euros se lit bien comme une repartition, pas comme une promesse', { skip: retire('Répartition de mon chiffre d’affaires') }, () => {
   // La carte « Mois par mois » ne chiffre plus d ecart en euros face au reseau :
   // en € et en boites, pas de repere (echelles differentes). Si un montant
   // reapparait, il doit revenir avec sa legende « a chiffre d affaires identique ».
@@ -352,14 +360,14 @@ test('l ecart en euros se lit bien comme une repartition, pas comme une promesse
 const PS = win.PROD_STATS, TEND = win.TENDANCE.data, POIDS = win.AMELI_AVG.data;
 const estPrinceps = (f) => f === 'pr_low' || f === 'pr_mid' || f === 'pr_high';
 
-test('le bloc marche France est bien la, et se dit Medic AM', () => {
+test('le bloc marche France est bien la, et se dit Medic AM', { skip: retire('Le marché France') }, () => {
   const h = rendre(SECTEUR);
   assert.ok(/pilo-mf-grid/.test(h), 'le bloc marche France ne se rend pas');
   assert.ok(/Medic'AM/.test(h), 'la source n est pas nommee');
   assert.ok(/Boîtes remboursées en ville/.test(h), 'la nature de la donnee n est pas dite');
 });
 
-test('aucun generique dans la liste : un ±95 % y est un changement de generiqueur', () => {
+test('aucun generique dans la liste : un ±95 % y est un changement de generiqueur', { skip: retire('Le marché France') }, () => {
   const h = rendre(SECTEUR);
   const noms = [...h.matchAll(/class="pilo-mf-nom">([^<]+)</g)].map((m) => m[1]);
   assert.ok(noms.length >= 8, `seulement ${noms.length} produits listes`);
@@ -370,7 +378,7 @@ test('aucun generique dans la liste : un ±95 % y est un changement de generique
   }
 });
 
-test('aucun « petit truc » : tout produit liste pese au-dessus du plancher', () => {
+test('aucun « petit truc » : tout produit liste pese au-dessus du plancher', { skip: retire('Le marché France') }, () => {
   const h = rendre(SECTEUR);
   const noms = [...h.matchAll(/class="pilo-mf-nom">([^<]+)</g)].map((m) => m[1]);
   const cipParNom = {};
@@ -381,7 +389,7 @@ test('aucun « petit truc » : tout produit liste pese au-dessus du plancher', (
   }
 });
 
-test('le classement suit le POIDS x l AMPLEUR, pas le pourcentage', () => {
+test('le classement suit le POIDS x l AMPLEUR, pas le pourcentage', { skip: retire('Le marché France') }, () => {
   const h = rendre(SECTEUR);
   // Premiere colonne = hausses. Le premier de la liste doit maximiser poids x |%|.
   const bloc = h.slice(h.indexOf('pilo-mf-grid'));
@@ -395,7 +403,7 @@ test('le classement suit le POIDS x l AMPLEUR, pas le pourcentage', () => {
   }
 });
 
-test('« vous : vous n en vendez pas » ne s ecrit que si c est vrai', () => {
+test('« vous : vous n en vendez pas » ne s ecrit que si c est vrai', { skip: retire('Le marché France') }, () => {
   const h = rendre(SECTEUR);
   const lignes = [...h.matchAll(/pilo-mf-nom">([^<]+)<[\s\S]*?pilo-mf-moi mono">([\s\S]*?)<\/span>/g)];
   const cipParNom = {}; for (const r of PS) cipParNom[r.d] = String(r.c);
@@ -415,7 +423,7 @@ test('« vous : vous n en vendez pas » ne s ecrit que si c est vrai', () => {
 // ═══════════════════════════════════════════════════════════════════════════
 // 4. L outil de mesure, sur un cas dont on connait deja la reponse
 // ═══════════════════════════════════════════════════════════════════════════
-test('une valeur BORNEE par le generateur ne s affiche jamais comme une mesure', () => {
+test('une valeur BORNEE par le generateur ne s affiche jamais comme une mesure', { skip: retire('Le marché France') }, () => {
   // generate_tendance.py plafonne a +300 et -95. On fabrique les deux cas.
   const bac = faireFenetre();
   bac.PROD_STATS = [
@@ -467,7 +475,7 @@ test('le lecteur de nombres du test lit juste — sinon tout ce qui suit ment', 
   }
 });
 
-test('le comparatif porte bien TROIS lignes : moi, les autres, la France', () => {
+test('le comparatif porte bien TROIS lignes : moi, les autres, la France', { skip: retire('Mes produits') }, () => {
   // ⚠️ 15/09/2026 (b36db8d9) : « Les autres secteurs » ne compte que sur les
   // mois de la période où le réseau est au complet. Sur « Dernier mois »,
   // SECTEUR (le commercial le plus à jour) n'a justement aucun mois partagé
@@ -482,14 +490,14 @@ test('le comparatif porte bien TROIS lignes : moi, les autres, la France', () =>
     `lignes du comparatif : ${noms.join(' · ')}`);
 });
 
-test('vue reseau : le reseau face a la France, sans ligne « les autres »', () => {
+test('vue reseau : le reseau face a la France, sans ligne « les autres »', { skip: retire('Mes produits') }, () => {
   const h = rendre('');
   const noms = [...h.matchAll(/class="pilo-cmp-hn">([^<]+)</g)].map((m) => m[1]);
   assert.deepEqual(noms, ['Le réseau Intégral', 'La France'],
     `lignes du comparatif : ${noms.join(' · ')}`);
 });
 
-test('les trois lignes comptent le MEME univers de produits', () => {
+test('les trois lignes comptent le MEME univers de produits', { skip: retire('Mes produits') }, () => {
   // C est le coeur de l honnetete du bloc : Medic AM ne connait que le
   // remboursable. Comparer tout mon chiffre a un marche qui ignore les NR
   // fabriquerait un ecart entierement du a la difference de perimetre.
@@ -508,7 +516,7 @@ test('la ligne France DISPARAIT des qu on repasse en vue complete', () => {
   assert.ok(/La ligne France disparaît/.test(src), 'rien n explique la disparition de la ligne France');
 });
 
-test('la France se calcule sur Medic AM valorise au tarif grossiste', () => {
+test('la France se calcule sur Medic AM valorise au tarif grossiste', { skip: retire('Mes produits') }, () => {
   const h = rendre(SECTEUR);
   const parts = [...h.matchAll(/class="pilo-cmp-r fr"[\s\S]*?$/g)];
   assert.ok(/marché remboursable · Medic'AM/.test(h), 'la source de la ligne France n est pas dite');
@@ -527,7 +535,7 @@ test('la France se calcule sur Medic AM valorise au tarif grossiste', () => {
   }
 });
 
-test('mes lignes comptent le MEME univers que la France — recalcul independant', () => {
+test('mes lignes comptent le MEME univers que la France — recalcul independant', { skip: retire('Mes produits') }, () => {
   // ⚠️ Le piege que ce test verrouille : laisser les lignes Integral compter
   // TOUT le chiffre d affaires (NR et parapharmacie comprises) face a un
   // marche France qui ne connait que le remboursable. L ecart affiche serait
@@ -563,7 +571,7 @@ test('mes lignes comptent le MEME univers que la France — recalcul independant
   }
 });
 
-test('les categories de prix sont cliquables, et elles seules', () => {
+test('les categories de prix sont cliquables, et elles seules', { skip: retire('Mes produits') }, () => {
   const h = rendre(SECTEUR);
   const cols = [...h.matchAll(/class="pilo-cmp-ch[^"]*" data-t="(\d)"/g)];
   assert.equal(cols.length, 4, `${cols.length} categories cliquables au lieu de 4`);
@@ -573,7 +581,7 @@ test('les categories de prix sont cliquables, et elles seules', () => {
     'les lignes du comparatif sont cliquables : on exposerait le portefeuille des collegues');
 });
 
-test('l ecart avec la France est affiche en points, sur les lignes Integral seulement', () => {
+test('l ecart avec la France est affiche en points, sur les lignes Integral seulement', { skip: retire('Mes produits') }, () => {
   // ⚠️ 15/09/2026 (b36db8d9) : sur « Dernier mois », « Les autres secteurs » peut
   // manquer (voir le test des trois lignes) — on se place sur « Année » pour
   // compter les écarts des DEUX lignes Integral.
@@ -591,7 +599,7 @@ test('l ecart avec la France est affiche en points, sur les lignes Integral seul
   assert.ok(!/pilo-cmp-e/.test(blocFr), 'la ligne France porte un ecart avec elle-meme');
 });
 
-test('aucune troncature silencieuse : ce qui n est pas liste est DIT', () => {
+test('aucune troncature silencieuse : ce qui n est pas liste est DIT', { skip: retire('Mes produits') }, () => {
   const h = rendre('');
   const nRef = (h.match(/([\d\s  ]+) références ·/) || [])[1];
   assert.ok(nRef && lireEuro(nRef) > 200, `seulement ${nRef} references : le cas de la troncature n est pas represente`);
@@ -601,7 +609,7 @@ test('aucune troncature silencieuse : ce qui n est pas liste est DIT', () => {
     'le poids de ce qui EST liste n est pas dit');
 });
 
-test('un produit sans designation affiche son CIP, jamais un blanc', () => {
+test('un produit sans designation affiche son CIP, jamais un blanc', { skip: retire('Mes produits') }, () => {
   const h = rendre('');
   // ⚠️ On capture le CONTENU du repere, pas un CIP bien forme : sinon, le jour
   // ou le code cesse d ecrire le CIP, la regex ne trouve plus rien, le test se
@@ -620,7 +628,7 @@ test('un produit sans designation affiche son CIP, jamais un blanc', () => {
   assert.ok(/référence non répertoriée/.test(h), 'le CIP nu n est pas signale comme tel');
 });
 
-test('tranche DOMINANTE et prix PONDERE — sur un cas dont on connait la reponse', () => {
+test('tranche DOMINANTE et prix PONDERE — sur un cas dont on connait la reponse', { skip: retire('Mes produits') }, () => {
   // Un produit vendu 2 fois : 1 boîte à 5 000 € et 100 boîtes à 10 €.
   //   → chiffre d'affaires 6 000 €, dont 5 000 € en « > 3 000 € » : tranche dominante
   //   → prix moyen pondéré = 6 000 / 101 = 59,41 €
@@ -666,147 +674,133 @@ test('tranche DOMINANTE et prix PONDERE — sur un cas dont on connait la repons
 // ═══════════════════════════════════════════════════════════════════════════
 const STOCK = win.STOCK_IP && win.STOCK_IP.data ? win.STOCK_IP.data : {};
 
-// ⚠️ Les separateurs de milliers francais sont des espaces FINES INSECABLES
-// (U+202F / U+00A0), jamais l espace ordinaire. Une classe de caracteres qui
-// accepte `\s` avale le texte d avant : « deja pris par 10 · 9 boites » se
-// lisait « 109 boites », et le test denoncait un potentiel douze fois trop
-// grand — alors que l ecran disait juste.
-const NOMBRE = '[\\d\\u202f\\u00a0,]+';
-function nb(txt, apres) {
-  const m = String(txt).match(new RegExp('(' + NOMBRE + ')\\s*' + apres));
-  return m ? lireEuro(m[1]) : null;
+// 03/12/2026 — depuis d2672c843 (02/12), « Le gisement » n'est plus un encart : c'est la ligne « Couverture du marché », dont
+// la partie 3 de la fiche (« Le détail derrière le chiffre ») liste ce qui manque. Chaque ligne y écrit le produit, « N officines
+// sur M ne le prennent pas », le potentiel par an (« 10,67 M€ », « 8 450 € ») et « déjà pris par » (« 11 officines » / « aucune »).
+// Les boîtes France et le prix net ne sont plus écrits : le test les RECALCULE à part (AMELI_AVG, bestPrice du catalogue), ce qui
+// éprouve le potentiel plus fort qu'avant, où il se contentait de remultiplier les chiffres affichés.
+const lireMontant = (t) => {
+  const x = String(t).replace(/[\s  ]/g, '');
+  const m = x.match(/^(-?[\d,]+)(M?)€$/);
+  return m ? parseFloat(m[1].replace(',', '.')) * (m[2] ? 1e6 : 1) : null;
+};
+function lignesGisement(h) {
+  const i = h.indexOf('uni-dt">Ce qui manque à vos officines');
+  if (i < 0) return [];
+  const zone = h.slice(i, h.indexOf('</ol>', i));
+  return [...zone.matchAll(
+    /<li class="uni-dl"><span class="uni-dr">\d+<\/span><span class="uni-dn">([^<]*)<small>([^<]*)<\/small>[\s\S]*?<b class="uni-dv">([^<]+)<\/b><span class="uni-ds[^"]*">([^<]*)<\/span><\/li>/g
+  )].map(([, nom, sub, val, pris]) => ({ nom: nom.trim(), sub, potentiel: lireMontant(val), pris: pris.trim() }));
 }
+function rendreGisement(commercial) {
+  V2.piloChoisir('gis');
+  try { return rendre(commercial); } finally { V2.piloChoisir('ca'); }
+}
+const cipDe = (() => { const o = {}; for (const r of PS) o[r.d] = String(r.c); return (n) => o[n] || (/^\d+$/.test(n) ? n : null); })();
+const BENCH = {};
+for (const b of win.BENCHMARK || []) { const c = String(b.cip13 || '').replace(/\D/g, ''); if (c) BENCH[c] = b; }
+const prixNetDe = (cip) => { const b = BENCH[cip], ip = b ? V2.bestPrice(b).ip : 0; return ip > 0 ? ip : win.PPHT[cip]; };
 
 test('le lecteur de nombres du gisement lit juste — teste sur le VRAI chemin', () => {
-  // ⚠️ La premiere version de ce controle fabriquait sa chaine a la main et
-  // passait au vert, alors que la mesure reelle traversait une normalisation
-  // qui detruisait les separateurs de milliers. Un controle qui ne suit pas le
-  // chemin de la mesure ne controle rien. On fait donc passer l echantillon
-  // par lignesGisement(), comme une vraie ligne.
-  const faux =
-    '<div class="pilo-pr"><span class="mono pilo-rank">1</span><div class="pilo-pr-main">' +
-    '<div class="pilo-pr-n">PRODUIT TEMOIN</div>' +
-    '<div class="pilo-pr-meta mono"><span>468 – 2 000 €</span>' +
-    '<span>47 officines sur 57 ne le prennent pas</span><span>déjà pris par 10</span>' +
-    '<span>' + V2.fmtNum(9) + ' boîtes/pharmacie/an en France</span>' +
-    '<span>' + V2.fmtEur(2646.44) + ' net/boîte</span></div></div>' +
-    '<div class="pilo-vals"><div class="v2-row-val mono">' + V2.fmtEur(1119444) + '</div></div></div>';
-  const [x] = lignesGisement('pilo-gis' + faux);
-  assert.ok(x, 'la ligne temoin n est pas reconnue');
-  assert.equal(nb(x.meta, 'boîtes?/pharmacie'), 9, `boites mal lues dans « ${x.meta} »`);
-  // fmtEur arrondit à l euro au-dessus de 1 000 € : c est 2 646 qui s affiche,
-  // et c est donc 2 646 qu on doit lire. Le test suit l ecran, pas l inverse.
-  assert.equal(nb(x.meta, '€ net/boîte'), 2646, `prix net mal lu dans « ${x.meta} »`);
-  assert.equal(x.potentiel, 1119444, 'potentiel mal lu');
+  // La ligne témoin est écrite comme uniDetailHtml l'écrit (même balisage, mêmes séparateurs que paFmt / PA_NF).
+  const ligne = (nom, sub, val, pris) => '<li class="uni-dl"><span class="uni-dr">1</span><span class="uni-dn">' + nom + '<small>' + sub +
+    '</small><i class="uni-db"><i style="width:100.0%"></i></i></span><b class="uni-dv">' + val + '</b><span class="uni-ds">' + pris + '</span></li>';
+  const h = '<p class="uni-dt">Ce qui manque à vos officines, en stock Intégral</p><ol class="uni-dlist">' +
+    ligne('PRODUIT TEMOIN', '47 officines sur 57 ne le prennent pas', '10,67 M€', '10 officines') +
+    ligne('3400930199190', '57 officines sur 57 ne le prennent pas', '8 450 €', 'aucune') + '</ol>';
+  const [a, b] = lignesGisement(h);
+  assert.ok(a && b, 'les lignes témoins ne sont pas reconnues');
+  assert.equal(a.potentiel, 10670000, 'M€ mal lu');
+  assert.equal(b.potentiel, 8450, 'milliers à espace fine mal lus');
+  assert.equal(a.pris, '10 officines');
+  assert.equal(b.nom, '3400930199190');
 });
 
-function lignesGisement(h) {
-  const bloc = h.slice(h.indexOf('pilo-gis'));
-  const fin = bloc.indexOf('pilo-gis-note');
-  const zone = bloc.slice(0, fin > 0 ? fin : bloc.length);
-  return [...zone.matchAll(
-    /pilo-pr-n">([\s\S]*?)<\/div>[\s\S]*?pilo-pr-meta mono">([\s\S]*?)<\/div>[\s\S]*?v2-row-val mono">([^<]+)</g
-  )].map(([, nom, meta, val]) => ({
-    nom: nom.replace(/<[^>]+>/g, '').replace(/référence non répertoriée/, '').trim(),
-    // ⚠️ `\s+` avale AUSSI les espaces fines insécables (U+202F) qui séparent
-    // les milliers : « 2 646 € » devenait « 2 646 € » avec une espace
-    // ordinaire, et le lecteur de nombres n y voyait plus que « 646 ».
-    // On ne replie que l espace ordinaire, la tabulation et le saut de ligne.
-    meta: meta.replace(/<[^>]+>/g, ' ').replace(/[ \t\n\r]+/g, ' ').trim(),
-    potentiel: lireEuro(val.replace('€', '')),
-  }));
-}
-
 test('le gisement se rend, et il est nomme pour ce qu il est', () => {
-  const h = rendre(SECTEUR);
-  assert.ok(/pilo-gis/.test(h), 'le bloc gisement ne se rend pas');
-  // ⚠️ 15/09/2026 (b36db8d9) : la légende suit désormais la période affichée
-  // (« Ce que la France achète et que vos officines n'ont pas commandé sur
-  // <période> »), au lieu du libellé fixe d'avant cette date.
-  assert.ok(/Ce que la France achète et que vos officines n.ont pas commandé/.test(h),
-    'la carte ne dit pas ce qu elle montre');
+  assert.ok(/<b>Couverture du marché<\/b>/.test(rendre(SECTEUR)), 'la ligne « Couverture du marché » ne se rend pas');
+  const h = rendreGisement(SECTEUR);
+  assert.ok(/Ce qui manque à vos officines, en stock Intégral \(ordre de grandeur par an, pas une prévision\)/.test(h),
+    'le détail ne dit pas ce qu il montre, ni que c est un ordre de grandeur');
+  assert.ok(lignesGisement(h).length >= 5, 'le détail du gisement est vide');
 });
 
 test('il ne propose QUE des produits en stock Integral', () => {
-  // Un produit qu on n a pas n est pas une piste, c est une frustration.
-  const h = rendre(SECTEUR);
-  const noms = lignesGisement(h).map((l) => l.nom);
-  assert.ok(noms.length >= 5, `seulement ${noms.length} lignes`);
-  const cipParNom = {};
-  for (const r of PS) cipParNom[r.d] = String(r.c);
-  for (const n of noms) {
-    const cip = cipParNom[n] || (/^\d+$/.test(n) ? n : null);
-    if (!cip) continue;   // designation absente des referentiels : rien a verifier
-    assert.ok(STOCK[cip] > 0, `« ${n} » est propose sans stock Integral`);
+  const l = lignesGisement(rendreGisement(SECTEUR));
+  assert.ok(l.length >= 5, `seulement ${l.length} lignes`);
+  for (const x of l) {
+    const cip = cipDe(x.nom); if (!cip) continue;
+    assert.ok(STOCK[cip] > 0, `« ${x.nom} » est propose sans stock Integral`);
   }
 });
 
 test('le classement suit les EUROS, pas le nombre de boites', () => {
-  // C est tout l objet de la refonte : classee au volume, la carte ne pouvait
-  // pas montrer le trou sur les produits chers.
-  const h = rendre(SECTEUR);
-  const l = lignesGisement(h);
+  const l = lignesGisement(rendreGisement(SECTEUR));
   for (let i = 1; i < l.length; i++) {
-    assert.ok(l[i].potentiel <= l[i - 1].potentiel + 1,
+    assert.ok(l[i].potentiel <= l[i - 1].potentiel * 1.005 + 1,
       `classement casse a la ligne ${i + 1} : ${l[i].potentiel} apres ${l[i - 1].potentiel}`);
   }
-  // et le premier n est PAS le plus gros volume de boites
-  const boites = l.map((x) => nb(x.meta, 'boîtes?/pharmacie') || 0);
-  const maxB = Math.max(...boites);
-  assert.ok(boites[0] < maxB,
+  const boites = l.map((x) => POIDS[cipDe(x.nom)] || 0);
+  assert.ok(boites[0] < Math.max(...boites),
     'la premiere ligne est aussi le plus gros volume : le classement pourrait etre celui des boites');
 });
 
-test('le potentiel vaut bien manquantes x boites France x prix net', () => {
-  const h = rendre(SECTEUR);
-  const l = lignesGisement(h);
+test('le potentiel vaut bien manquantes x boites France x prix net — recalcul independant', () => {
+  const l = lignesGisement(rendreGisement(SECTEUR));
   let verifiees = 0;
-  for (const x of l.slice(0, 6)) {
-    const m = x.meta.match(/([\d]+) officines? sur (\d+) ne le prennent pas/);
-    const b = nb(x.meta, 'boîtes?/pharmacie/an');
-    const n = nb(x.meta, '€ net/boîte');
-    if (!m || b == null || n == null) continue;
-    const attendu = (+m[1]) * b * n;
-    const ecart = Math.abs(attendu - x.potentiel) / attendu;
-    assert.ok(ecart < 0.02,
-      `« ${x.nom} » : ${x.potentiel} € affiche pour ${Math.round(attendu)} € attendus`);
+  for (const x of l) {
+    const m = x.sub.match(/(\d+) officines? sur (\d+) ne le prennent pas/), cip = cipDe(x.nom);
+    if (!m || !cip || !(POIDS[cip] > 0) || !(prixNetDe(cip) > 0)) continue;
+    const attendu = (+m[1]) * POIDS[cip] * prixNetDe(cip);
+    assert.ok(Math.abs(attendu - x.potentiel) / attendu < 0.01,
+      `« ${x.nom} » : ${x.potentiel} € affiche pour ${Math.round(attendu)} € recalcules`);
     verifiees++;
   }
   assert.ok(verifiees >= 4, `seulement ${verifiees} lignes verifiables`);
 });
 
 test('le potentiel se chiffre au prix NET Integral, pas au tarif grossiste', () => {
-  // ⚠️ Verifier que « potentiel = manquantes x boites x prix affiche » ne
-  // suffit PAS : si le code prend le tarif grossiste des deux cotes, l egalite
-  // tient toujours et le chiffre est faux de 20 a 40 %. Il faut comparer le
-  // prix affiche au prix NET du catalogue.
-  assert.ok(win.BENCHMARK && win.BENCHMARK.length,
-    'le catalogue n est pas charge : ce controle ne prouverait rien');
-  const h = rendre(SECTEUR);
-  const l = lignesGisement(h);
-  const cipParNom = {};
-  for (const r of PS) cipParNom[r.d] = String(r.c);
-  const bench = {};
-  for (const b of win.BENCHMARK) { const c = String(b.cip13 || '').replace(/\D/g, ''); if (c) bench[c] = b; }
-  let differents = 0, verifies = 0;
+  assert.ok(win.BENCHMARK && win.BENCHMARK.length, 'le catalogue n est pas charge : ce controle ne prouverait rien');
+  const l = lignesGisement(rendreGisement(SECTEUR));
+  let discriminants = 0;
   for (const x of l) {
-    const cip = cipParNom[x.nom]; if (!cip || !bench[cip]) continue;
-    const affiche = nb(x.meta, '€ net/boîte'); if (affiche == null) continue;
-    const net = V2.bestPrice(bench[cip]).ip;
-    const ppht = win.PPHT[cip];
-    if (!(net > 0)) continue;
-    verifies++;
-    const arrondi = Math.abs(net) >= 1000 ? Math.round(net) : Math.round(net * 100) / 100;
-    assert.ok(Math.abs(affiche - arrondi) < 0.02,
-      `« ${x.nom} » : ${affiche} € affiche, ${arrondi} € de prix net Integral`);
-    if (ppht > 0 && Math.abs(ppht - net) > 0.01) differents++;
+    const m = x.sub.match(/(\d+) officines? sur (\d+)/), cip = cipDe(x.nom);
+    if (!m || !cip || !BENCH[cip]) continue;
+    const net = V2.bestPrice(BENCH[cip]).ip, ppht = win.PPHT[cip];
+    if (!(net > 0) || !(ppht > 0) || Math.abs(ppht - net) / ppht < 0.02) continue;
+    const auNet = (+m[1]) * POIDS[cip] * net, auTarif = (+m[1]) * POIDS[cip] * ppht;
+    assert.ok(Math.abs(x.potentiel - auNet) < Math.abs(x.potentiel - auTarif),
+      `« ${x.nom} » : ${x.potentiel} € est plus proche du tarif grossiste (${Math.round(auTarif)}) que du net (${Math.round(auNet)})`);
+    discriminants++;
   }
-  assert.ok(verifies >= 3, `seulement ${verifies} lignes verifiables`);
-  assert.ok(differents >= 1,
-    'aucune ligne ou le prix net differe du tarif grossiste : le controle ne discrimine rien');
+  assert.ok(discriminants >= 1, 'aucune ligne ou le prix net differe du tarif grossiste : le controle ne discrimine rien');
 });
 
-test('le total affiche ne somme QUE les lignes montrees', () => {
+test('« deja pris par N » dit vrai, et « aucune » aussi', () => {
+  const l = lignesGisement(rendreGisement(SECTEUR));
+  // « qui prend quoi » se mesure sur la période affichée : par défaut le dernier mois de SECTEUR (voir « son dernier mois n est PAS confisque »).
+  const moisS = [...new Set(VENTES.filter((v) => v.commercial === SECTEUR).map((v) => v.month))].sort((a, b) => a - b);
+  const dernierS = moisS[moisS.length - 1];
+  const mesOff = new Set(), pris = {};
+  for (const v of VENTES) {
+    if (v.commercial !== SECTEUR || !(v.qte > 0) || v.month !== dernierS) continue;
+    mesOff.add(v.pharmacyId);
+    (pris[v.artCode] = pris[v.artCode] || new Set()).add(v.pharmacyId);
+  }
+  let n = 0;
+  for (const x of l) {
+    const cip = cipDe(x.nom); if (!cip) continue;
+    const vrai = (pris[cip] || new Set()).size;
+    if (vrai === 0) assert.equal(x.pris, 'aucune', `« ${x.nom} » : aucune officine ne le prend, l ecran dit « ${x.pris} »`);
+    else assert.equal(x.pris, vrai + ' officine' + (vrai > 1 ? 's' : ''), `« ${x.nom} » : l ecran dit « ${x.pris} » pour ${vrai} preneuses`);
+    const m = x.sub.match(/(\d+) officines? sur (\d+)/);
+    assert.equal(+m[2], mesOff.size, `« ${x.nom} » : ${m[2]} officines annoncees pour ${mesOff.size} actives`);
+    assert.equal(+m[1], mesOff.size - vrai, `« ${x.nom} » : manquantes mal comptees`);
+    n++;
+  }
+  assert.ok(n >= 5, `seulement ${n} lignes verifiees`);
+});
+
+test('le total affiche ne somme QUE les lignes montrees', { skip: retire('Le gisement (total en bas de liste)') }, () => {
   // ⚠️ Additionner le potentiel des 4 000 references donnait 35 M€ pour un
   // seul commercial : le calcul suppose que CHAQUE officine atteint la moyenne
   // France sur CHAQUE produit. Un chiffre absurde discredite le reste.
@@ -824,39 +818,7 @@ test('le total affiche ne somme QUE les lignes montrees', () => {
     'rien n avertit que les montants ne se somment pas');
 });
 
-test('« deja pris par N » dit vrai, et « aucune » aussi', () => {
-  const h = rendre(SECTEUR);
-  const l = lignesGisement(h);
-  const cipParNom = {};
-  for (const r of PS) cipParNom[r.d] = String(r.c);
-  // ⚠️ 15/09/2026 (b36db8d9) : « qui prend quoi » se mesure sur la PÉRIODE
-  // CHOISIE (voir le commentaire dans v2-pilotage.js au-dessus de `pris`), pas
-  // sur tout le fichier — on recalcule donc sur le même mois que l écran rend
-  // par défaut pour SECTEUR (son dernier mois).
-  const moisSecteurTries2 = [...new Set(VENTES.filter((v) => v.commercial === SECTEUR).map((v) => v.month))].sort((a, b) => a - b);
-  const dernierMoisSecteur = moisSecteurTries2[moisSecteurTries2.length - 1];
-  const mesOff = new Set();
-  const pris = {};
-  for (const v of VENTES) {
-    if (v.commercial !== SECTEUR || !(v.qte > 0) || v.month !== dernierMoisSecteur) continue;
-    mesOff.add(v.pharmacyId);
-    (pris[v.artCode] = pris[v.artCode] || new Set()).add(v.pharmacyId);
-  }
-  let n = 0;
-  for (const x of l) {
-    const cip = cipParNom[x.nom] || (/^\d+$/.test(x.nom) ? x.nom : null);
-    if (!cip) continue;
-    const dejaVrai = (pris[cip] || new Set()).size;
-    const dit = x.meta.match(/déjà pris par (\d+)/);
-    const aucune = /aucune ne le prend encore/.test(x.meta);
-    if (dejaVrai === 0) assert.ok(aucune, `« ${x.nom} » : aucune officine ne le prend, l ecran dit autre chose`);
-    else assert.equal(dit && +dit[1], dejaVrai, `« ${x.nom} » : l ecran annonce ${dit && dit[1]} preneuses pour ${dejaVrai}`);
-    n++;
-  }
-  assert.ok(n >= 5, `seulement ${n} lignes verifiees`);
-});
-
-test('les quatre categories de prix sont proposées en filtre', () => {
+test('les quatre categories de prix sont proposées en filtre', { skip: retire('Le gisement (puces de filtre)') }, () => {
   const h = rendre(SECTEUR);
   const chips = [...h.matchAll(/class="pilo-gis-chip[^"]*" data-gt="(\d?)"/g)].map((m) => m[1]);
   assert.equal(chips.length, 5, `${chips.length} puces au lieu de 5 (toutes + 4 categories)`);
