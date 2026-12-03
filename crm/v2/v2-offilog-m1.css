@@ -208,6 +208,12 @@
 .off-insp .olm-f-r.ref{margin:0 -8px 2px;padding:11px 8px;border-radius:10px;background:#EEF3FF;border-bottom:0}
 .off-insp .olm-f-r.ref .olm-f-p{color:var(--ip-blue,#0050E6)}
 .off-insp .olm-f-vide{margin:10px 0 0;font-size:14px;color:#4A5672}
+/* Bloc « Le marché » en lignes (03/12/2026 : une seule mise en forme dans la fiche) */
+.off-insp .off-mkt-lignes{background:#fff;border:1px solid #E6ECF7;border-radius:11px;padding:2px 12px}
+.off-insp .off-mkt-lignes .olm-f-r{grid-template-columns:minmax(0,1fr) auto}
+.off-insp .olm-f-r.up .olm-f-p{color:#0B6B3F}
+.off-insp .olm-f-r.down .olm-f-p{color:var(--o-alerte-t,#A8203A)}
+.off-insp .off-rayon{margin-top:14px}
 
 /* ═══ La barre de sélection (fiche marketing) : champs ≥ 16 px, boutons ≥ 44 px ═══ */
 .off-mktbar .ttl{min-height:44px;font-size:16px}

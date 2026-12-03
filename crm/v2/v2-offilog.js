@@ -375,25 +375,32 @@
     };
   }
 
+  // Un chiffre du bloc « Le marché ». CRM : une LIGNE au dessin de « Les concurrents »
+  // (olm-f-r : nom + précision à gauche, valeur à droite) — une seule mise en forme dans
+  // la fiche (Will, 02/12/2026). OPSO garde ses tuiles.
+  function mktChiffre(nom, val, sous, sens) {
+    if (M1) return '<div class="olm-f-r' + (sens ? ' ' + sens : '') + '"><span class="olm-f-n"><b>' + nom + '</b>' +
+      (sous ? '<i>' + sous + '</i>' : '') + '</span><span class="olm-f-p mono">' + val + '</span></div>';
+    return '<div class="off-mkt-t' + (sens ? ' ' + sens : '') + '"><span>' + nom + '</span><b class="mono">' + val + '</b>' +
+      (sous ? '<i>' + sous + '</i>' : '') + '</div>';
+  }
+  function mktChiffres(html) { return '<div class="' + (M1 ? 'off-mkt-lignes' : 'off-mkt-grid') + '">' + html + '</div>'; }
+
   function marqueBlock(it, datePrec) {
     var q = marqueRayon(it);
     if (!q) return '';
     var pctRef = q.moi.n / q.total * 100;
     var pctTxt = (pctRef < 10 ? pctRef.toFixed(1) : String(Math.round(pctRef))).replace('.', ',');
-    var t = '<div class="off-mkt-t"><span>Part du rayon</span><b class="mono">' + pctTxt + ' %</b>' +
-      '<i>' + q.moi.n + ' r\u00e9f\u00e9rence' + (q.moi.n > 1 ? 's' : '') + ' sur ' + q.total + '</i></div>';
-    t += '<div class="off-mkt-t"><span>Poids de la marque</span><b class="mono">n\u00b0' + q.place + '</b>' +
-      '<i>sur ' + q.marques + ' marque' + (q.marques > 1 ? 's' : '') + ' du rayon</i></div>';
+    var t = mktChiffre('Part du rayon', pctTxt + ' %', q.moi.n + ' r\u00e9f\u00e9rence' + (q.moi.n > 1 ? 's' : '') + ' sur ' + q.total);
+    t += mktChiffre('Poids de la marque', 'n\u00b0' + q.place, 'sur ' + q.marques + ' marque' + (q.marques > 1 ? 's' : '') + ' du rayon');
     if (q.moi.best) {
-      t += '<div class="off-mkt-t"><span>Sa meilleure vente</span><b class="mono">n\u00b0' + q.moi.best + '</b>' +
-        '<i>tous rayons confondus</i></div>';
+      t += mktChiffre('Sa meilleure vente', 'n\u00b0' + q.moi.best, 'tous rayons confondus');
     }
     if (q.mvt !== null && datePrec) {
-      var cls = q.mvt > 0 ? ' up' : (q.mvt < 0 ? ' down' : '');
+      var cls = q.mvt > 0 ? 'up' : (q.mvt < 0 ? 'down' : '');
       var fl = q.mvt > 0 ? '\u25b2 ' : (q.mvt < 0 ? '\u25bc ' : '');
-      t += '<div class="off-mkt-t' + cls + '"><span>Depuis le ' + jourMois(datePrec) + '</span>' +
-        '<b class="mono">' + fl + (q.mvt === 0 ? 'stable' : Math.abs(q.mvt) + ' place' + (Math.abs(q.mvt) > 1 ? 's' : '')) + '</b>' +
-        '<i>en moyenne sur ' + q.moi.nmv + ' r\u00e9f\u00e9rence' + (q.moi.nmv > 1 ? 's' : '') + '</i></div>';
+      t += mktChiffre('Depuis le ' + jourMois(datePrec), fl + (q.mvt === 0 ? 'stable' : Math.abs(q.mvt) + ' place' + (Math.abs(q.mvt) > 1 ? 's' : '')),
+        'en moyenne sur ' + q.moi.nmv + ' r\u00e9f\u00e9rence' + (q.moi.nmv > 1 ? 's' : ''), cls);
     }
     var mx = q.tete[0].n || 1;
     var bars = q.tete.map(function (s) {
@@ -416,7 +423,7 @@
     }
     return '<div class="off-mkt-mq">' +
       '<div class="off-mkt-mq-l">' + esc(q.marque) + ' dans le rayon ' + esc(q.rayon) + '</div>' +
-      '<div class="off-mkt-grid">' + t + '</div>' +
+      mktChiffres(t) +
       '<div class="off-mkt-mq-bars"><div class="off-mkt-mq-bl">Les marques qui tiennent le rayon</div>' + bars + '</div>' +
       '<div class="off-mkt-note">Une part de <b>r\u00e9f\u00e9rences</b> dans ce rayon, pas un pourcentage de ventes : ' +
         'Offilog publie un classement, jamais des quantit\u00e9s. Un mouvement moyen peut aussi refl\u00e9ter la ' +
@@ -430,23 +437,22 @@
     var pod = podiumRayon(it);
     // Percentile : mesuré (rang / nombre de produits classés), pas estimé.
     var pct = m.n > 0 ? Math.max(1, Math.round(m.rang / m.n * 100)) : 0;
-    var tuiles = '<div class="off-mkt-t"><span>Rang de vente</span><b class="mono">n°' + m.rang + '</b>' +
-      (m.n ? '<i>sur ' + V2.fmtNum(m.n) + ' produits</i>' : '') + '</div>';
+    var tuiles = mktChiffre('Rang de vente', 'n°' + m.rang, m.n ? 'sur ' + V2.fmtNum(m.n) + ' produits' : '');
     if (pod && pod.place) {
-      tuiles += '<div class="off-mkt-t"><span>Dans son rayon</span><b class="mono">n°' + pod.place + '</b>' +
-        '<i>' + esc(pod.rayon) + ' · ' + pod.total + ' produits</i></div>';
+      tuiles += mktChiffre('Dans son rayon', 'n°' + pod.place, esc(pod.rayon) + ' · ' + pod.total + ' produits');
+    } else if (M1 && it.sousRayon) {
+      // ex-tuile « Rayon » du haut de la fiche : son nom n'est écrit nulle part ailleurs ici
+      tuiles += mktChiffre('Rayon', esc(it.sousRayon), '');
     }
     if (m.prec) {
       var d = m.prec - m.rang;                       // > 0 = il MONTE (rang plus petit)
-      var cls = d > 0 ? ' up' : (d < 0 ? ' down' : '');
+      var cls = d > 0 ? 'up' : (d < 0 ? 'down' : '');
       var fl = d > 0 ? '▲ ' : (d < 0 ? '▼ ' : '');
-      tuiles += '<div class="off-mkt-t' + cls + '"><span>Depuis le ' + jourMois(m.datePrec) + '</span>' +
-        '<b class="mono">' + fl + (d === 0 ? 'stable' : Math.abs(d) + ' place' + (Math.abs(d) > 1 ? 's' : '')) + '</b>' +
-        '<i>n°' + m.prec + ' → n°' + m.rang + '</i></div>';
+      tuiles += mktChiffre('Depuis le ' + jourMois(m.datePrec), fl + (d === 0 ? 'stable' : Math.abs(d) + ' place' + (Math.abs(d) > 1 ? 's' : '')),
+        'n°' + m.prec + ' → n°' + m.rang, cls);
     }
     if (pct) {
-      tuiles += '<div class="off-mkt-t"><span>Position</span><b class="mono">top ' + pct + ' %</b>' +
-        '<i>du classement des ventes</i></div>';
+      tuiles += mktChiffre('Position', 'top ' + pct + ' %', 'du classement des ventes');
     }
     var podHtml = '';
     if (pod && pod.trois.length >= 2) {
@@ -473,7 +479,7 @@
     return '<div class="off-mkt">' +
       '<div class="off-mkt-h"><span class="off-mkt-l">Le marché</span>' +
         (spark ? '<span class="off-mkt-sp">' + spark + '</span>' : '') + '</div>' +
-      '<div class="off-mkt-grid">' + tuiles + '</div>' +
+      mktChiffres(tuiles) +
       podHtml + marqueBlock(it, m.datePrec) + top + sorti +
       '<div class="off-mkt-note">Ventes réelles du réseau de pharmacies clientes d\'Offilog, relevé le ' +
         jourMois(m.dateRang) + '. Ce n\'est pas la France entière, et Offilog ne publie aucun volume : ' +
@@ -1229,13 +1235,17 @@
       '<div class="off-insp-body">' +
         img +
         '<div class="off-badges">' + badges + '</div>' +
+        // CRM : plus de tuiles ici (03/12/2026). Prix Offilog, notre prix d'achat et chaque
+        // concurrent sont déjà des lignes de « Les concurrents » (concFiche) ; le rayon passe en
+        // ligne du bloc « Le marché », ou seul ci-dessous si le produit n'a pas de relevé.
+        (M1 ? (!it.mkt && it.sousRayon ? '<div class="off-cmp olm-f off-rayon">' + mktChiffre('Rayon', esc(it.sousRayon), '') + '</div>' : '') :
         '<div class="off-kpi-grid">' +
           kpi('Prix Offilog', it.price > 0 ? V2.fmtEur(it.price) : '—', 'color-mix(in srgb,var(--pil-froid) 70%,black)') +
           kpi('Rayon', it.sousRayon ? esc(it.sousRayon) : '—') +
           // « Achat IP » = notre condition interne : jamais côté OPSO (brief §4).
           (OPSO ? '' : kpi('Achat IP (HT)', it.achat > 0 ? V2.fmtEur(it.achat) : '—', it.achat > 0 ? 'var(--ok)' : 'var(--muted-2)')) +
           kpi('Concurrent le moins cher', it.minConc > 0 ? V2.fmtEur(it.minConc) : '—', '') +
-        '</div>' +
+        '</div>') +
         marcheBlock(it) +
         pcatBlock(it) +
         (M1 ? concFiche(it) : pzBlock +
