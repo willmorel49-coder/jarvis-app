@@ -94,21 +94,18 @@
       '.d2p-alerte{border:1px solid rgba(199,121,26,.35);background:#FFF7EA;border-radius:12px;padding:10px 14px;font-size:13px;color:#7A4A0B;margin:0 0 14px;line-height:1.5}',
       '.d2p-choix{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 18px}.d2p-choix label{font-size:13px;font-weight:700;color:var(--ip-ink-2)}',
       '.d2p-choix select{min-height:48px;min-width:0;max-width:100%;flex:1 1 260px;overflow:hidden;text-overflow:ellipsis;border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);padding:0 12px;font:inherit;font-size:16px;color:var(--ip-ink)}',
-      '.d2p-ligne{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line);font-size:14px}.d2p-ligne:first-of-type{border-top:0}.d2p-ligne b{font-size:16px;font-weight:800;white-space:nowrap}.d2p-ligne small{grid-column:1/-1;color:var(--muted);font-size:13px}',
-      '.d2p-jauge{height:10px;border-radius:6px;background:#EEF0F4;overflow:hidden;margin:10px 0 6px}.d2p-jauge i{display:block;height:100%;background:var(--ip-blue);border-radius:6px}',
       '.d2p-tot td{font-weight:800;background:#F4F7FD}',
       '.d2p-win{color:#10915E;font-weight:700}.d2p-lose{color:#C8385A;font-weight:700}',
       '.d2p-cart2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 8px}',
       // 20/11/2026 — WebKit compte dans la page la largeur du plus long nom d'officine du select (560 px) : overflow:hidden (.d2p-choix select) l'empêche de déborder à 390 px.
       '.d2p-cmp{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;margin:0 0 16px}.d2p-cmp-l{font-size:13px;font-weight:700;color:var(--ip-ink-2)}.d2p-cmp .v2-segs{margin:0;gap:8px}.d2p-cmp .v2-seg{min-height:44px;font-weight:700}',
       // 09/11/2026 — sur téléphone chaque ligne devient une fiche (v2-concurrents.js) : une case vide (ligne total) n'y affiche pas son intitulé seul.
-      '@media (max-width:700px){.d2p-cart2{grid-template-columns:1fr 1fr;gap:10px}.d2p-ligne{grid-template-columns:1fr}.d2p-sec h2{font-size:18px}.cc-table td.d2p-vide{display:none}}'
+      '@media (max-width:700px){.d2p-cart2{grid-template-columns:1fr 1fr;gap:10px}.d2p-sec h2{font-size:18px}.cc-table td.d2p-vide{display:none}}'
     ].join('\n');
     document.head.appendChild(s);
   }
 
   // ── Pièces d'écran ───────────────────────────────────────────────────
-  function cart(l, v, s, cls) { return '<div class="cc-c' + (cls ? ' ' + cls : '') + '"><div class="l">' + l + '</div><div class="v num">' + v + '</div><div class="s">' + s + '</div></div>'; }
   // `txt` : indices des colonnes de TEXTE (alignées à gauche, qui passent à la ligne) ; les autres sont des chiffres (à droite).
   function table(cols, lignes, tot, txt) {
     txt = txt || [0];
@@ -155,11 +152,12 @@
       '<div class="cc-meta"><span>Relevé du <b class="num">' + esc(D.maj.split('-').reverse().join('/')) + '</b></span><span><b class="num">' + fr(R.nb_officines) + '</b> pharmacies</span></div></div>' +
       '<div class="d2p-alerte">Écran interne. Les conditions de D2P sont celles d\'un tiers : elles ne se remettent à aucune pharmacie, ne s\'impriment pas et ne se recopient sur aucun support.</div>';
     h += selecteur('');
-    h += '<div class="cc-cart four">' +
-      cart('Rendu par Intégral', eur(R.ip, 0), fr(R.q) + ' boîtes en ' + D.periode.nb_mois + ' mois', 'ok') +
-      cart('D2P, sans escompte', eur(R.d2p, 0), 'paiement au-delà de ' + J().lib20 + '') +
-      cart('D2P, paiement à ' + J().lib20 + '', eur(R.d2p + R.esc20, 0), 'escompte de ' + esc(D.escompte.txt20) + ' : ' + eur(R.esc20, 0)) +
-      cart('D2P, paiement à ' + J().lib10 + '', eur(R.d2p + R.esc10, 0), 'escompte de ' + esc(D.escompte.txt10) + ' : ' + eur(R.esc10, 0)) + '</div>';
+    // 03/12/2026 (« une seule mise en forme par onglet ») : les 4 tuiles deviennent un tableau, du même dessin que la suite de l'écran.
+    h += table(['Ce que la pharmacie récupère', 'Montant', 'Détail'], [
+      ['Rendu par Intégral', '<span class="d2p-win">' + eur(R.ip, 0) + '</span>', fr(R.q) + ' boîtes en ' + D.periode.nb_mois + ' mois'],
+      ['D2P, sans escompte', eur(R.d2p, 0), 'paiement au-delà de ' + J().lib20],
+      ['D2P, paiement à ' + J().lib20, eur(R.d2p + R.esc20, 0), 'escompte de ' + esc(D.escompte.txt20) + ' : ' + eur(R.esc20, 0)],
+      ['D2P, paiement à ' + J().lib10, eur(R.d2p + R.esc10, 0), 'escompte de ' + esc(D.escompte.txt10) + ' : ' + eur(R.esc10, 0)]], null, [0, 2]);
     h += '<p class="d2p-note">Intégral n\'a aucun escompte : nos montants ne changent pas avec le délai de paiement. Sans escompte, Intégral rend plus que D2P à tous les prix.</p>';
 
     h += '<div class="d2p-sec"><h2>Tranche par tranche</h2><p>Ce que la pharmacie récupère sur une boîte, selon son prix fabricant (PFHT).</p></div>' +
@@ -205,17 +203,17 @@
     var C = V2.d2pCalcul(lignes, D), T = C.T, per = periodeDe(lignes);
     var mens = C.moyenneMensuelle, seuil = D.seuil_mensuel, pct = Math.max(0, Math.min(100, Math.round(mens / seuil * 100)));
     h += '<p class="d2p-note" style="margin:0 0 14px">Période : <b>' + esc(per) + '</b> (' + C.nbMois + ' mois) · ' + fr(T.boites) + ' boîtes de princeps remboursables.</p>';
-    h += '<div class="cc-cart four">' +
-      cart('Rendu par Intégral', eur(T.ip), 'sur vos achats de la période', 'ok') +
-      cart('D2P, sans escompte', eur(T.d2p), 'paiement au-delà de ' + J().lib20 + '') +
-      cart('D2P, paiement à ' + J().lib20 + '', eur(T.d2p + T.esc20), 'escompte de ' + esc(D.escompte.txt20) + ' compris') +
-      cart('D2P, paiement à ' + J().lib10 + '', eur(T.d2p + T.esc10), 'escompte de ' + esc(D.escompte.txt10) + ' compris') + '</div>';
+    h += table(['Ce que vos achats vous ont rendu', 'Montant', 'Détail'], [
+      ['Rendu par Intégral', '<span class="d2p-win">' + eur(T.ip) + '</span>', 'sur vos achats de la période'],
+      ['D2P, sans escompte', eur(T.d2p), 'paiement au-delà de ' + J().lib20],
+      ['D2P, paiement à ' + J().lib20, eur(T.d2p + T.esc20), 'escompte de ' + esc(D.escompte.txt20) + ' compris'],
+      ['D2P, paiement à ' + J().lib10, eur(T.d2p + T.esc10), 'escompte de ' + esc(D.escompte.txt10) + ' compris']], null, [0, 2]);
     h += '<p class="d2p-note">Intégral n\'a aucun escompte : le montant ne dépend pas du délai de paiement.</p>';
 
-    h += '<div class="d2p-sec"><h2>Vos achats chaque mois</h2></div><div class="cc-card"><div class="d2p-ligne"><span>Achats de remboursables chez Intégral, en moyenne par mois</span><b class="num">' + eur(mens, 0) + '</b></div>' +
-      '<div class="d2p-jauge" aria-hidden="true"><i style="width:' + pct + '%"></i></div>' +
-      '<div class="d2p-note" style="margin:0">Seuil demandé par D2P pour sa grille : <b>' + eur(seuil, 0) + '</b> par mois. ' +
-      (mens >= seuil ? 'Vous seriez au-dessus du seuil.' : 'Vous seriez en dessous du seuil avec ce volume.') + '</div></div>';
+    // la jauge part : les deux montants sont deux lignes du même tableau, la phrase dit de quel côté du seuil on est.
+    h += '<div class="d2p-sec"><h2>Vos achats chaque mois</h2></div>' +
+      table(['Repère', 'Par mois'], [['Vos achats de remboursables chez Intégral, en moyenne', eur(mens, 0)], ['Seuil demandé par D2P pour sa grille', eur(seuil, 0)]]) +
+      '<p class="d2p-note">' + (mens >= seuil ? 'Vous seriez au-dessus du seuil.' : 'Vous seriez en dessous du seuil avec ce volume (' + pct + ' % du seuil).') + '</p>';
 
     var avec = C.prods.filter(function (x) { return !x.devant10; }).sort(function (a, b) { return b.gain - a.gain; });
     var avecD2p = C.prods.filter(function (x) { return x.devant10; }).sort(function (a, b) { return b.ecart10 - a.ecart10; });
@@ -252,11 +250,11 @@
     h += '<p class="d2p-note d2p-date" style="margin:0 0 14px">Prix de ' + nomC + ' : <b>' + esc(P.source(k)) + '</b>. Ses achats : <b>' + esc(periodeDe(lignes)) + '</b>. Notre net : celui d\'aujourd\'hui. Génériques et biosimilaires hors calcul.</p>';
     if (!C.prods.length) return h + etat('Aucun produit à comparer', 'Aucun des ' + fr(C.achetes) + ' produits qu\'elle achète chez nous n\'a de prix connu chez ' + P.nom[k] + '.') + '</section>';
     var gagne = T.gain >= 0.005, perd = T.gain <= -0.005;
-    h += '<div class="cc-cart four">' +
-      cart('Chez Intégral', eur(T.nous), fr(T.boites) + ' boîtes, à notre net', 'ok') +
-      cart('Chez ' + nomC, eur(T.eux), 'les mêmes boîtes, à son prix') +
-      cart(gagne ? 'Intégral moins cher de' : perd ? nomC + ' moins cher de' : 'Écart', eur(Math.abs(T.gain)), 'sur ces achats', gagne ? 'ok' : (perd ? 'bad' : 'eq')) +
-      cart('Produits comparés', fr(C.prods.length) + ' sur ' + fr(C.achetes), 'achetés chez nous, prix connu chez ' + nomC) + '</div>';
+    h += table(['Sur ses achats comparés', 'Montant', 'Détail'], [
+      ['Chez Intégral', eur(T.nous), fr(T.boites) + ' boîtes, à notre net'],
+      ['Chez ' + nomC, eur(T.eux), 'les mêmes boîtes, à son prix'],
+      [gagne ? 'Intégral moins cher de' : perd ? nomC + ' moins cher de' : 'Écart', '<span class="' + (gagne ? 'd2p-win' : perd ? 'd2p-lose' : '') + '">' + eur(Math.abs(T.gain)) + '</span>', 'sur ces achats'],
+      ['Produits comparés', fr(C.prods.length) + ' sur ' + fr(C.achetes), 'achetés chez nous, prix connu chez ' + nomC]], null, [0, 2]);
 
     var avec = C.prods.filter(function (x) { return x.ecart >= 0.005; }).sort(function (a, b) { return b.gain - a.gain; });
     var contre = C.prods.filter(function (x) { return x.ecart <= -0.005; }).sort(function (a, b) { return a.gain - b.gain; });

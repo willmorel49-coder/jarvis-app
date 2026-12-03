@@ -447,75 +447,39 @@
   }
   function topN(m, n) { return Object.keys(m).sort(function (x, y) { return m[y] - m[x]; }).slice(0, n).map(function (x) { return [x, m[x]]; }); }
 
-  // ── Cartouches ──────────────────────────────────────────────────────
-  function cart(l, v, s, cls) {
-    return '<div class="cc-c' + (cls ? ' ' + cls : '') + '"><div class="l">' + l + '</div><div class="v num">' + v + '</div>' + (s ? '<div class="s">' + s + '</div>' : '') + '</div>';
-  }
-  function cartouchesHtml(k) {
-    var s = SRC[k], a = analyse(k), c = COURT[k], maj = dateFr(s.maj());
-    if (s.net) {
-      var t = a.communes, po = t ? Math.round(a.win / t * 100) : 0, pb = t ? Math.round(a.lose / t * 100) : 0, pe = t ? Math.max(0, 100 - po - pb) : 0;
-      var barre = t ? '<div class="bar"><i class="ok" style="width:' + po + '%"></i><i class="bad" style="width:' + pb + '%"></i><i class="eq" style="width:' + pe + '%"></i></div>' : '';
-      var sansNet = !t && !(window.PROD_STATS || []).length;
-      return '<div class="cc-cart">' +
-        cart('Références chez ' + esc(c), num(a.refs), 'relevé du ' + esc(maj)) +
-        '<div class="cc-c"><div class="l">Aussi chez nous</div><div class="v num">' + (t ? num(t) : '—') + '</div>' + barre + '<div class="s">' + (sansNet ? 'notre net n\'est pas chargé' : 'hors génériques et biosimilaires' + (a.exclus ? ' (' + num(a.exclus) + ' écartés)' : '')) + '</div></div>' +
-        cart('Intégral moins cher', t ? num(a.win) + '<small>' + po + ' %</small>' : '—', 'références gagnées', 'ok') +
-        cart(esc(c) + ' moins cher', t ? num(a.lose) + '<small>' + pb + ' %</small>' : '—', 'références perdues', 'bad') +
-        cart('Écart typique sur les communes', a.ecart == null ? '—' : pct1(a.ecart, true), a.ecart == null ? 'aucune référence commune' : (a.ecart < 0 ? 'en notre faveur' : (a.ecart > 0 ? 'en notre défaveur' : 'à égalité')) + ', médiane prix net à prix net', a.ecart == null ? '' : (a.ecart < 0 ? 'ok' : (a.ecart > 0 ? 'bad' : 'eq'))) +
-      '</div>';
-    }
-    if (k === 'mc') {
-      return '<div class="cc-cart four">' +
-        cart('Références Marque Conseil', num(a.refs), 'relevé du ' + esc(maj)) +
-        cart('Familles couvertes', num(Object.keys(a.familles).length), 'pansements, compression, orthèses, incontinence…') +
-        cart('Avec tarif LPPR', num(a.lppr) + '<small>' + pct0(a.lppr, a.refs) + '</small>', 'dispositifs remboursables') +
-        cart('Coefficient de marge max.', a.coefMax ? '× ' + String(a.coefMax).replace('.', ',') : '—', 'plafond le plus élevé des familles') +
-      '</div>';
-    }
-    if (k === 'farmaline') {
-      return '<div class="cc-cart four">' +
-        cart('Prix publics relevés', num(a.refs), 'relevé du ' + esc(maj)) +
-        cart('Connus de JARVIS', num(a.connus) + '<small>' + pct0(a.connus, a.refs) + '</small>', 'le reste : codes français hors catalogue') +
-        cart('En stock chez Farmaline', num(a.stock) + '<small>' + pct0(a.stock, a.refs) + '</small>', 'au moment du relevé') +
-        cart('Vendus sous le prix barré', num(a.baisses) + '<small>' + pct0(a.baisses, a.refs) + '</small>', 'prix consommateur, pas une condition d\'achat') +
-      '</div>';
-    }
-    if (k === 'epsilon') {
-      return '<div class="cc-cart four">' +
-        cart('Produits relevés', num(a.refs), 'deux factures de démonstration, relevé du ' + esc(maj)) +
-        cart('Abandon de marge moyen', a.remiseMoy == null ? '—' : pct1(a.remiseMoy), 'sur les lignes concernées') +
-        cart('Aussi chez nous', num(a.communs) + '<small>' + pct0(a.communs, a.refs) + '</small>', 'sans verdict : des prix de démonstration') +
-        cart('Codes à vérifier', num(a.aVerifier), 'clé de contrôle du code invalide') +
-      '</div>';
-    }
-    if (k === 'groupements') {
-      return '<div class="cc-cart four">' +
-        cart('Conditions relevées', num(a.refs), 'documents 2025-2026, relevé du ' + esc(maj)) +
-        cart('Groupements', num(Object.keys(a.groupements).length), 'chacun avec ses laboratoires') +
-        cart('Produits distincts', num(a.produits), 'un produit peut figurer chez plusieurs groupements') +
-        cart('Documents lus', num(Object.keys(a.documents).length), 'tarifs, bons de commande, accords') +
-      '</div>';
-    }
-    return '<div class="cc-cart four">' +
-      cart('Observations', num(a.refs), 'relevé du ' + esc(maj)) +
-      cart('Documents cités', num(Object.keys(a.documents).length), 'décisions, rapports, thèses, CGV, factures') +
-      cart('Acteurs cités', num(Object.keys(a.acteurs).length), 'grossistes, laboratoires, groupements') +
-      cart('Avec un chiffre d\'avantage', num(a.chiffres) + '<small>' + pct0(a.chiffres, a.refs) + '</small>', 'le reste décrit sans chiffrer') +
-    '</div>';
+  // ── Résumé d'une source (03/12/2026, « une seule mise en forme par onglet ») ──
+  // Les anciennes tuiles sont parties : le nombre de références et la date sont déjà dans l'en-tête (cc-meta) ;
+  // pour les sources à prix net, gagnées / perdues / écart typique sont dans la phrase de bilan au-dessus du catalogue,
+  // qui suit les filtres. Il ne reste ici qu'une ligne de texte pour les sources descriptives.
+  function resumeHtml(k) {
+    var s = SRC[k], a = analyse(k), t = [];
+    if (s.net) return '';
+    if (k === 'mc') t = [num(Object.keys(a.familles).length) + ' familles couvertes', num(a.lppr) + ' avec tarif LPPR (' + pct0(a.lppr, a.refs) + ')', 'coefficient de marge max. ' + (a.coefMax ? '× ' + String(a.coefMax).replace('.', ',') : '—')];
+    else if (k === 'farmaline') t = [num(a.connus) + ' connus de JARVIS (' + pct0(a.connus, a.refs) + ')', num(a.stock) + ' en stock chez Farmaline au relevé (' + pct0(a.stock, a.refs) + ')', num(a.baisses) + ' vendus sous le prix barré (' + pct0(a.baisses, a.refs) + '), prix consommateur, pas une condition d\'achat'];
+    else if (k === 'epsilon') t = ['deux factures de démonstration', 'abandon de marge moyen ' + (a.remiseMoy == null ? '—' : pct1(a.remiseMoy)) + ' sur les lignes concernées', num(a.communs) + ' aussi chez nous (' + pct0(a.communs, a.refs) + '), sans verdict', num(a.aVerifier) + ' code' + (a.aVerifier > 1 ? 's' : '') + ' à vérifier (clé de contrôle invalide)'];
+    else if (k === 'groupements') t = [num(Object.keys(a.groupements).length) + ' groupements', num(a.produits) + ' produits distincts', num(Object.keys(a.documents).length) + ' documents lus (tarifs, bons de commande, accords 2025-2026)'];
+    else t = [num(Object.keys(a.documents).length) + ' documents cités', num(Object.keys(a.acteurs).length) + ' acteurs cités', num(a.chiffres) + ' observations avec un chiffre d\'avantage (' + pct0(a.chiffres, a.refs) + ')'];
+    return '<p class="cc-resume">' + t.join(' · ') + '</p>';
   }
 
   // ── Nos points forts / leurs points forts ───────────────────────────
+  // 03/12/2026 : des TABLEAUX du même dessin que le catalogue (plus de cartes à barres).
   // Clic sur une ligne = filtre du catalogue (chip si c'est la colonne des
-  // chips, sinon la recherche).
+  // chips, sinon la recherche). Les distributions déjà montrées par les filtres
+  // du catalogue (même colonne, mêmes comptes) ne sont plus répétées ici.
+  function ligneT(onclick, nom, sub, val) {
+    return '<tr class="cc-p" onclick="' + onclick + '"><td class="cc-name"><button type="button" class="cc-fl">' + esc(nom) + '</button>' + (sub ? '<small class="num">' + sub + '</small>' : '') + '</td><td class="num mono">' + val + '</td></tr>';
+  }
   function fortLigne(k, col, val, sub, pctTxt, largeur, aff) {
     var s = SRC[k], fn = (col === s.chipCol) ? 'V2.ccChip' : 'V2.ccQ';
-    return '<button type="button" class="cc-ray" onclick="' + fn + '(\'' + safeArg(val) + '\')"><span class="rn">' + esc(aff || val) + '<small class="num">' + sub + '</small></span>' +
-      '<span class="rp num">' + pctTxt + '</span><span class="rb"><i style="width:' + Math.max(2, Math.min(100, largeur)) + '%"></i></span></button>';
+    return ligneT(fn + '(\'' + safeArg(val) + '\')', aff || val, sub, pctTxt);
   }
   function carteBloc(cls, titre, sub, lead, corps) {
-    return '<div class="cc-card ' + cls + '"><h2>' + titre + ' <span class="sub">' + sub + '</span></h2>' + (lead ? '<p class="lead">' + lead + '</p>' : '') + (corps || '<p class="cc-vide">Rien à montrer pour l\'instant.</p>') + '</div>';
+    if (!corps) return '';
+    return '<div class="cc-forts-b ' + cls + '"><h2>' + titre + ' <span class="sub">' + sub + '</span></h2>' + (lead ? '<p class="lead">' + lead + '</p>' : '') +
+      '<div class="cc-tablewrap"><table class="v2-table cc-table cc-forts-t"><tbody>' + corps + '</tbody></table></div></div>';
   }
+  function fortsBloc(html) { return html ? '<div class="cc-forts">' + html + '</div>' : ''; }
   function fortsHtml(k) {
     var s = SRC[k], a = analyse(k), c = COURT[k];
     if (s.net) {
@@ -524,51 +488,45 @@
       var win = gs.filter(function (x) { return x.o.win > 0; }).sort(function (x, y) { return y.o.win / y.o.n - x.o.win / x.o.n || y.o.win - x.o.win; }).slice(0, 4);
       var lose = gs.filter(function (x) { return x.o.lose > 0; }).sort(function (x, y) { return y.o.lose / y.o.n - x.o.lose / x.o.n || y.o.lose - x.o.lose; }).slice(0, 4);
       var quoi = { gamme: 'gamme', section: 'offre', labo: 'laboratoire', famille: 'famille' }[col] || col;
-      return '<div class="cc-forts">' +
+      return fortsBloc(
         carteBloc('win', 'Nos points forts', 'où Intégral est le plus souvent moins cher', 'Part des références communes gagnées, par ' + quoi + ' (au moins 3 références communes).',
           win.map(function (x) { var p = Math.round(x.o.win / x.o.n * 100); return fortLigne(k, col, lab(x.g), num(x.o.n) + ' références communes', p + ' %', p); }).join('')) +
         carteBloc('lose', 'Leurs points forts', 'où ' + esc(c) + ' est le plus souvent moins cher', 'Part des références communes perdues, par ' + quoi + '.',
-          lose.map(function (x) { var p = Math.round(x.o.lose / x.o.n * 100); return fortLigne(k, col, lab(x.g), num(x.o.n) + ' références communes', p + ' %', p); }).join('')) +
-      '</div>';
+          lose.map(function (x) { var p = Math.round(x.o.lose / x.o.n * 100); return fortLigne(k, col, lab(x.g), num(x.o.n) + ' références communes', p + ' %', p); }).join(''))
+      );
     }
     if (k === 'mc') {
-      var fam = topN(a.familles, 8), maxF = fam.length ? fam[0][1] : 1;
-      return '<div class="cc-forts">' +
-        carteBloc('neutre', 'Les familles', 'références par famille', '', fam.map(function (f) { return fortLigne(k, 'famille', f[0], '', num(f[1]), f[1] / maxF * 100); }).join('')) +
+      return fortsBloc(
         carteBloc('neutre', 'Coefficient de marge maximal', 'plafond appliqué par famille', '', Object.keys(a.coefParFamille).sort(function (x, y) { return a.coefParFamille[y] - a.coefParFamille[x]; }).slice(0, 8)
-          .map(function (f) { var cf = a.coefParFamille[f]; return fortLigne(k, 'famille', f, '', '× ' + String(cf).replace('.', ','), cf / (a.coefMax || 1) * 100); }).join('')) +
-      '</div>';
+          .map(function (f) { var cf = a.coefParFamille[f]; return fortLigne(k, 'famille', f, '', '× ' + String(cf).replace('.', ','), cf / (a.coefMax || 1) * 100); }).join(''))
+      );
     }
     if (k === 'farmaline') {
-      var ray = topN(a.rayons, 6), maxR = ray.length ? ray[0][1] : 1, maxB = a.topBaisses.length ? a.topBaisses[0][1] : 1;
-      return '<div class="cc-forts">' +
+      var ray = topN(a.rayons, 6), maxR = ray.length ? ray[0][1] : 1;
+      return fortsBloc(
         carteBloc('neutre', 'Les rayons les plus relevés', 'références par rayon Farmaline', '', ray.map(function (r) { return fortLigne(k, 'rayon', r[0], '', num(r[1]), r[1] / maxR * 100); }).join('')) +
         carteBloc('lose', 'Où Farmaline vend le plus sous son prix barré', 'les cinq plus fortes baisses', 'Un prix consommateur reste un repère, pas une condition d\'achat.',
-          a.topBaisses.map(function (b) { return '<button type="button" class="cc-ray" onclick="V2.ccOuvrir(\'' + safeArg(b[3]) + '\')"><span class="rn">' + esc(cap(b[0], 48)) + '<small class="num">' + esc(b[2]) + '</small></span><span class="rp num">−' + Math.round(b[1]) + ' %</span><span class="rb"><i style="width:' + Math.max(2, b[1] / maxB * 100) + '%"></i></span></button>'; }).join('')) +
-      '</div>';
+          a.topBaisses.map(function (b) { return ligneT('V2.ccOuvrir(\'' + safeArg(b[3]) + '\')', cap(b[0], 48), esc(b[2]), '−' + Math.round(b[1]) + ' %'); }).join(''))
+      );
     }
     if (k === 'epsilon') {
-      var fac = topN(a.factures, 4), maxFa = fac.length ? fac[0][1] : 1, maxE = a.topRemises.length ? a.topRemises[0][1] : 1;
-      return '<div class="cc-forts">' +
-        carteBloc('neutre', 'Les factures', 'lignes par facture de démonstration', '', fac.map(function (f) { return fortLigne(k, 'facture', f[0], '', num(f[1]), f[1] / maxFa * 100); }).join('')) +
+      return fortsBloc(
         carteBloc('neutre', 'Les abandons de marge les plus forts', 'les cinq premières lignes', 'Un compte de démonstration : un repère, pas un tarif.',
-          a.topRemises.map(function (b) { return '<button type="button" class="cc-ray" onclick="V2.ccOuvrir(\'' + safeArg(b[3]) + '\')"><span class="rn">' + esc(cap(b[0], 48)) + '<small class="num">' + esc(b[2]) + '</small></span><span class="rp num">' + Math.round(b[1]) + ' %</span><span class="rb"><i style="width:' + Math.max(2, b[1] / maxE * 100) + '%"></i></span></button>'; }).join('')) +
-      '</div>';
+          a.topRemises.map(function (b) { return ligneT('V2.ccOuvrir(\'' + safeArg(b[3]) + '\')', cap(b[0], 48), esc(b[2]), '' + Math.round(b[1]) + ' %'); }).join(''))
+      );
     }
     if (k === 'groupements') {
-      var gr = topN(a.groupements, 8), maxG = gr.length ? gr[0][1] : 1, maxM = 1;
+      var maxM = 1;
       Object.keys(a.medianes).forEach(function (g) { if (a.medianes[g] > maxM) maxM = a.medianes[g]; });
-      return '<div class="cc-forts">' +
-        carteBloc('neutre', 'Les groupements', 'conditions relevées par groupement', '', gr.map(function (g) { return fortLigne(k, FORTS[k], g[0], '', num(g[1]), g[1] / maxG * 100); }).join('')) +
+      return fortsBloc(
         carteBloc('neutre', 'Abandon de marge médian par groupement', 'sur les lignes concernées', 'Un repère sur ce que les laboratoires leur consentent, pas une comparaison avec nos prix.',
-          Object.keys(a.medianes).sort(function (x, y) { return a.medianes[y] - a.medianes[x]; }).slice(0, 8).map(function (g) { var m = a.medianes[g]; return fortLigne(k, FORTS[k], g, '', pct1(m), m / maxM * 100); }).join('')) +
-      '</div>';
+          Object.keys(a.medianes).sort(function (x, y) { return a.medianes[y] - a.medianes[x]; }).slice(0, 8).map(function (g) { var m = a.medianes[g]; return fortLigne(k, FORTS[k], g, '', pct1(m), m / maxM * 100); }).join(''))
+      );
     }
-    var flux = topN(a.flux, 8), maxX = flux.length ? flux[0][1] : 1, act = topN(a.acteurs, 8), maxA = act.length ? act[0][1] : 1;
-    return '<div class="cc-forts">' +
-      carteBloc('neutre', 'Qui donne à qui', 'observations par flux', '', flux.map(function (f) { return fortLigne(k, 'flux', f[0], '', num(f[1]), f[1] / maxX * 100, s.chipLabel[f[0]] || f[0]); }).join('')) +
-      carteBloc('neutre', 'Les acteurs les plus cités', 'observations par acteur', '', act.map(function (f) { return fortLigne(k, 'acteur', f[0], '', num(f[1]), f[1] / maxA * 100); }).join('')) +
-    '</div>';
+    var act = topN(a.acteurs, 8), maxA = act.length ? act[0][1] : 1;
+    return fortsBloc(
+      carteBloc('neutre', 'Les acteurs les plus cités', 'observations par acteur', '', act.map(function (f) { return fortLigne(k, 'acteur', f[0], '', num(f[1]), f[1] / maxA * 100); }).join(''))
+    );
   }
 
   // ── Le comptoir : chercher dans toutes les sources chargées ─────────
@@ -761,7 +719,7 @@
       var on = S.sort === c[0];
       return '<th class="' + (c[2] ? 'num' : '') + (on ? ' on' : '') + '" onclick="V2.ccSort(\'' + c[0] + '\')">' + esc(c[1]) + (on ? (S.desc ? ' ↓' : ' ↑') : '') + '</th>';
     }).join('') + (avecNous ? '<th class="num">Notre net</th><th>Verdict</th>' : '');
-    var g = 0, l = 0, e = 0, cmp = 0;
+    var g = 0, l = 0, e = 0, cmp = 0, ex = 0, ecs = [];
     var body = shown.map(function (r) {
       var n = avecNous ? (nous(r[codeI]) || (codeAltI >= 0 ? nous(r[codeAltI]) : null)) : null;
       var v = n ? verdict(r[netI], n) : '';
@@ -782,11 +740,17 @@
     if (avecNous) data.forEach(function (r) {
       var n = nous(r[codeI]) || (codeAltI >= 0 ? nous(r[codeAltI]) : null);
       var v = n ? verdict(r[netI], n) : '';
-      if (v) { cmp++; if (v === 'win') g++; else if (v === 'lose') l++; else e++; }
+      if (n && n.exclu) ex++;
+      if (v) { cmp++; if (v === 'win') g++; else if (v === 'lose') l++; else e++; ecs.push((n.ip - r[netI]) / r[netI]); }
     });
+    // écart typique : même calcul que analyse() (médiane, notre net face au leur, en % du leur), sur la sélection filtrée
+    ecs.sort(function (x, y) { return x - y; });
+    var mi = ecs.length >> 1, med = ecs.length ? (ecs.length % 2 ? ecs[mi] : (ecs[mi - 1] + ecs[mi]) / 2) * 100 : null;
+    var medTxt = med == null ? '' : ' · écart typique <span class="' + (med < 0 ? 'win' : med > 0 ? 'lose' : '') + '">' + pct1(med, true) + '</span> (' + (med < 0 ? 'en notre faveur' : med > 0 ? 'en notre défaveur' : 'à égalité') + ', médiane prix net à prix net)';
     if (!shown.length) body = '<tr><td colspan="' + (s.affiche.length + 2) + '" style="padding:26px;text-align:center;color:var(--txt-2,#454B5C)">Aucune ' + (s.unite || 'référence') + ' ne correspond.</td></tr>';
     if (data.length > LIMIT) body += '<tr class="cc-more"><td colspan="' + (s.affiche.length + 2) + '">' + LIMIT + ' lignes affichées sur ' + num(data.length) + ' — affinez la recherche pour voir les autres.</td></tr>';
-    var bilan = avecNous && cmp ? '<div class="cc-bilan"><b>' + num(cmp) + '</b> références aussi chez nous · <span class="win">' + num(g) + ' où Intégral est moins cher</span> · <span class="lose">' + num(l) + ' où ' + esc(s.nom.split(' ·')[0]) + ' est moins cher</span> · ' + num(e) + ' au même prix · hors génériques et biosimilaires</div>' : '';
+    var bilan = avecNous && cmp ? '<div class="cc-bilan"><b>' + num(cmp) + '</b> références aussi chez nous · <span class="win">' + num(g) + ' où Intégral est moins cher</span> · <span class="lose">' + num(l) + ' où ' + esc(s.nom.split(' ·')[0]) + ' est moins cher</span> · ' + num(e) + ' au même prix' + medTxt + ' · hors génériques et biosimilaires' + (ex ? ' (' + num(ex) + ' écartés)' : '') + '</div>' :
+      (netI >= 0 && !avecNous ? '<div class="cc-bilan">Notre net n\'est pas chargé : la comparaison avec nos prix apparaîtra dès son arrivée.</div>' : '');
     return bilan +
       '<div class="cc-count">' + num(data.length) + ' ' + (s.unite || 'référence') + (data.length > 1 ? 's' : '') + (produitOuvrable ? ' · une ligne s\'ouvre en carte « tous les prix »' : '') + '</div>' +
       '<div class="cc-tablewrap"><table class="v2-table cc-table"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div>';
@@ -845,7 +809,7 @@
       }
       return entete + '<div class="cc-sk" aria-busy="true"><div class="cc-sk-l" style="width:38%"></div><div class="cc-sk-l" style="width:92%"></div><div class="cc-sk-l" style="width:84%"></div><div class="cc-sk-l" style="width:88%"></div><div class="cc-sk-l" style="width:70%"></div></div>';
     }
-    return '<section class="cc-fiche">' + entete + cartouchesHtml(k) + fortsHtml(k) +
+    return '<section class="cc-fiche">' + entete + resumeHtml(k) + fortsHtml(k) +
       '<div class="cc-catalog"><div class="cc-cat-head"><h2>' + (k === 'etudes' ? 'Les observations' : (k === 'groupements' ? 'Les conditions des groupements' : 'Le catalogue ' + esc(COURT[k]))) + '</h2></div>' +
       '<div class="cc-tools"><div class="cc-search">' + ICO('search', 15, 2) + '<input id="cc-q" type="search" placeholder="' + esc(s.placeholder || 'Produit, laboratoire, code…') + '" value="' + esc(S.q) + '" oninput="V2.ccQ(this.value, true)" autocomplete="off"></div>' +
       (S.q || S.chip ? '<button type="button" class="cc-lien" onclick="V2.ccReset()">' + ICO('close', 14, 2) + 'Tout afficher</button>' : '') + '</div>' +
@@ -1524,19 +1488,10 @@
       '.cc-eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ip-blue-d);background:var(--halo);padding:5px 12px;border-radius:20px;margin-bottom:12px}',
       '.cc-eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--ip-blue);box-shadow:0 0 0 3px rgba(0,80,230,.16)}',
       '.cc-meta{display:flex;flex-wrap:wrap;gap:6px 0;font-size:13px;color:var(--ip-ink-2)}.cc-meta>span{display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-right:1px solid var(--line-strong)}.cc-meta>span:first-child{padding-left:0}.cc-meta>span:last-child{border-right:0}.cc-meta b{font-weight:800;color:var(--titre,#0B1F4D)}',
-      '.cc-cart{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:22px}.cc-cart.four{grid-template-columns:repeat(4,1fr)}',
-      '.cc-c{background:var(--card);border:1px solid rgba(11,31,77,.09);border-radius:var(--r-card);padding:16px 18px 14px;box-shadow:var(--sh-2);min-height:104px}',
-      '.cc-c .l{font-size:13px;font-weight:600;color:var(--txt-2,#454B5C);margin-bottom:6px}.cc-c .v{font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--titre,#0B1F4D)}.cc-c .v small{font-size:14px;font-weight:600;color:var(--txt-2,#454B5C);letter-spacing:0;margin-left:4px}.cc-c .s{font-size:13px;color:var(--txt-2,#454B5C);margin-top:8px}',
-      '.cc-c.ok .v{color:#10915E}.cc-c.bad .v{color:#C8385A}.cc-c.eq .v{color:var(--txt-2,#454B5C)}',
-      '.cc-c .bar{display:flex;height:6px;border-radius:4px;overflow:hidden;margin-top:12px;background:#EEF0F4}.cc-c .bar i{display:block;height:100%}.cc-c .bar .ok{background:#10915E}.cc-c .bar .bad{background:#C8385A}.cc-c .bar .eq{background:#B9BFCC}',
-      '.cc-forts{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px}',
-      '.cc-card{background:var(--card);border:1px solid rgba(11,31,77,.09);border-radius:var(--r-card);box-shadow:var(--sh-2);padding:18px 20px}',
-      '.cc-card h2{font-size:15.5px;font-weight:800;letter-spacing:-.02em;color:var(--titre,#0B1F4D);display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;margin:0 0 4px}.cc-card h2 .sub{font-size:13px;font-weight:500;color:var(--txt-2,#454B5C);letter-spacing:0}.cc-card .lead{font-size:13px;color:var(--txt-2,#454B5C);margin:0 0 8px}',
-      '.cc-ray{display:grid;grid-template-columns:1fr 64px 92px;gap:0 12px;align-items:center;width:100%;min-height:44px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;font:inherit;text-align:left;cursor:pointer;color:inherit}.cc-ray:first-of-type{border-top:0}.cc-ray:hover .rn{color:var(--ip-blue)}',
-      '.cc-ray .rn{font-size:13.5px;font-weight:600;color:var(--ip-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.cc-ray .rn small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:500;color:var(--txt-2,#454B5C)}',
-      '.cc-ray .rp{font-size:13px;font-weight:700;text-align:right;white-space:nowrap}.cc-ray .rb{height:8px;border-radius:4px;background:#EEF0F4;overflow:hidden}.cc-ray .rb i{display:block;height:100%;border-radius:4px;transform-origin:left;animation:cc-grow .7s var(--ease) both}',
-      '@keyframes cc-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}',
-      '.cc-card.win .rp,.cc-card.win .rb i{color:#10915E;background:#10915E}.cc-card.win .rp{background:none}.cc-card.lose .rp,.cc-card.lose .rb i{color:#C8385A;background:#C8385A}.cc-card.lose .rp{background:none}.cc-card.neutre .rp{color:var(--ip-ink-2)}.cc-card.neutre .rb i{background:var(--ip-blue)}',
+      '.cc-resume{font-size:13.5px;color:var(--ip-ink-2);margin:0 0 18px;line-height:1.5;font-variant-numeric:tabular-nums}',
+      '.cc-forts{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px;align-items:start}.cc-forts-b:only-child{grid-column:1/-1}',
+      '.cc-forts-b h2{font-size:15.5px;font-weight:800;letter-spacing:-.02em;color:var(--titre,#0B1F4D);display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;margin:0 0 4px}.cc-forts-b h2 .sub{font-size:13px;font-weight:500;color:var(--txt-2,#454B5C);letter-spacing:0}.cc-forts-b .lead{font-size:13px;color:var(--txt-2,#454B5C);margin:0 0 8px}',
+      '.cc-forts-t .cc-fl{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--ip-ink);text-align:left;cursor:pointer}.cc-forts-t tr:hover .cc-fl{color:var(--ip-blue)}.cc-forts-t .cc-name small{display:block;font-size:13px;font-weight:500;color:var(--txt-2,#454B5C)}.cc-forts-t td.num{font-weight:700}.cc-forts-b.win td.num{color:#10915E}.cc-forts-b.lose td.num{color:#C8385A}',
       '.cc-cat-head h2{font-size:20px;font-weight:800;letter-spacing:-.025em;color:var(--titre,#0B1F4D);margin:6px 0 0}',
       '.cc-tools{display:flex;gap:10px;align-items:center;margin:12px 0 12px;flex-wrap:wrap}',
       '.cc-search{flex:1;min-width:240px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);padding:0 14px;min-height:48px;color:var(--ip-blue);box-shadow:var(--sh-1)}.cc-search:focus-within{border-color:rgba(0,80,230,.35);box-shadow:0 0 0 3px rgba(0,80,230,.12),var(--sh-1)}',
@@ -1649,7 +1604,7 @@
       '.cmp-exp{width:100%;justify-content:center}.cmp-pc{display:inline;margin-left:6px}',
       '.cmp-t td.cc-name{display:block}.cmp-t td.cc-name:before{display:none}.cmp-d{min-width:0;max-width:none;font-size:15px}',
       '.cmp-n{flex-direction:row;align-items:center;gap:8px}.cmp-t td.cmp-nous{background:rgba(0,80,230,.05);border-radius:8px}}',
-      '@media (prefers-reduced-motion:reduce){.cc-fiche,.cc-ray .rb i,.cc-veil,.cc-panel,.cc-face,.cc-cres{animation:none !important}.cc-wrap *,.cc-panel *,.cc-face *{transition:none !important}}',
+      '@media (prefers-reduced-motion:reduce){.cc-fiche,.cc-veil,.cc-panel,.cc-face,.cc-cres{animation:none !important}.cc-wrap *,.cc-panel *,.cc-face *{transition:none !important}}',
       /* téléphone */
       '@media (max-width:700px){',
       '.cc-kicker{margin-bottom:10px}',
@@ -1657,8 +1612,7 @@
       '.cc-tabs{margin-left:-14px;margin-right:-14px;border-radius:0;border-left:0;border-right:0;padding:6px 10px}',
       '.cc-head{grid-template-columns:1fr;gap:12px;align-items:start;margin-top:12px}.cc-head .v2-page-title{font-size:28px}',
       '.cc-meta{flex-direction:column;gap:4px}.cc-meta>span{padding:0;border-right:0}',
-      '.cc-cart,.cc-cart.four{grid-template-columns:1fr 1fr;gap:10px}.cc-c{padding:14px 14px 12px;min-height:0}.cc-c .v{font-size:26px}.cc-cart:not(.four) .cc-c:nth-child(5){grid-column:1/-1}',
-      '.cc-forts{grid-template-columns:1fr}.cc-ray{grid-template-columns:1fr 62px 64px}',
+      '.cc-forts{grid-template-columns:1fr}.cc-forts-t tr{display:flex;justify-content:space-between;align-items:center;gap:12px}.cc-forts-t td,.cc-forts-t td.num{display:block;padding:4px 8px}.cc-forts-t td:before{content:none}',
       '.cc-search{min-width:0}',
       '.cc-table thead{display:none}.cc-table tr{display:block;border-top:1px solid var(--line);padding:8px 4px}.cc-table td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 8px;text-align:left}.cc-table td.num{text-align:right}.cc-table td:before{content:attr(data-label);font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--txt-2,#454B5C);font-weight:700;flex:0 0 42%;font-family:var(--font);text-align:left}.cc-table tbody td:first-child{padding-left:14px}.cc-name{max-width:none;min-width:0}.cc-long{min-width:0;max-width:none}',
       '.cc-panel{width:100%;left:0;padding:8px 14px 40px;box-shadow:none;animation:cc-slide-tel .38s var(--ease) both}',
