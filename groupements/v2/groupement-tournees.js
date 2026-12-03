@@ -347,6 +347,10 @@
     var mode = etat.mode, P = C.numeroter(D), carte = null, L = null, lignes = {}, marqs = {}, items = [], sel = null, voisins = null, depotM = null;
     var selT = null, neutre = {}, sansL = {};   // 27/11/2026 : tournée (ou établissement sans tournées) ouverte · sections neutres ouvertes · traits pointillés SOP
     var ACC = couleur('--grp-accent', '#2F7D1A'), GRIS = couleur('--grp-vert-8a91a3', '#8A91A3');
+    // 03/12/2026 — Will : « capter beaucoup plus facilement les adhérents sur la carte ». Avant : 22 adhérentes Essentiels sur 31 réduites à un
+    // petit point à l'ouverture. Choix cliqué entre 4 variantes essayées sur la vraie carte : « grappes comptées » + « pas à pas » (écartées :
+    // l'actuelle, « mise en lumière »). grappes = calque des bulles ; pas = rang de l'adhérente montrée par les flèches.
+    var grappes = null, pas = -1;
     root.innerHTML = '<section class="gtrn" aria-label="' + esc(CFG.titre || 'Nos tournées et les adhérentes') + '">' +
       '<div class="gtrn-hd"><div><div class="gtrn-k">' + esc(CFG.surtitre || 'Nos tournées de livraison') + '</div><h2>' + esc(CFG.sousTitre || 'Où se placeraient les adhérentes sur nos tournées') + '</h2></div>' +
       '<div class="gtrn-seg" role="group" aria-label="Aujourd’hui ou en quotidien" id="gtrn-mode"><button type="button" data-m="auj" aria-pressed="false">Aujourd’hui</button><button type="button" data-m="quot" aria-pressed="false">En quotidien</button></div></div>' +
@@ -430,12 +434,46 @@
     }
     // Étiquettes sans chevauchement (même règle que le bloc T10) : à droite, à gauche, au-dessus, au-dessous ; un badge recouvert,
     // coupé au bord ou sous un bouton ne porte pas son nom en permanence. Garde carte._loaded : Leaflet plante sans vue.
+    // Grappes comptées : les adhérentes dont les pastilles se touchent (visibles, hors sélection) se rangent dans UNE bulle qui dit combien ;
+    // la toucher rapproche la carte sur elles. Recalculé à chaque zoom : en zoomant, la grappe se défait.
+    function grouper() {
+      if (grappes) { carte.removeLayer(grappes); grappes = null; }
+      var cand = items.filter(function (it) { return it.e.cip !== sel && !(selT && codeDe(it.e) !== selT); });
+      var pere = cand.map(function (x, i) { return i; });
+      function f(i) { while (pere[i] !== i) i = pere[i] = pere[pere[i]]; return i; }
+      var gx = tactile() ? 26 : 22;
+      for (var i = 0; i < cand.length; i++) for (var j = i + 1; j < cand.length; j++) {
+        var a = cand[i].p, b = cand[j].p;
+        if (Math.abs(a.x - b.x) < cand[i].hb + cand[j].hb + 2 && Math.abs(a.y - b.y) < Math.max(gx, cand[i].vb + cand[j].vb + 2)) pere[f(i)] = f(j);
+      }
+      var gr = {};
+      cand.forEach(function (it, i) { (gr[f(i)] = gr[f(i)] || []).push(it); });
+      var bulles = [];
+      Object.keys(gr).forEach(function (k) {
+        var l = gr[k]; if (l.length < 2) return;
+        l.forEach(function (it) { it.grappe = true; it.dessous = true; });
+        var lat = 0, lng = 0; l.forEach(function (it) { lat += it.e.lat; lng += it.e.lng; });
+        var cs = {}; l.forEach(function (it) { var c = (D.couleurs || {})[codeDe(it.e)]; if (c) cs[c] = 1; });
+        var c1 = Object.keys(cs).length === 1 ? Object.keys(cs)[0] : '';
+        var w = tactile() ? 48 : 40;
+        bulles.push(L.marker([lat / l.length, lng / l.length], { zIndexOffset: 900, keyboard: true, title: l.length + ' adhérentes · toucher pour les voir',
+          icon: L.divIcon({ className: 'gtrn-ic', iconSize: [w, w], iconAnchor: [w / 2, w / 2],
+            html: '<div class="gtrn-grappe"' + (c1 ? ' style="--gtrn-c:' + esc(c1) + '"' : '') + '><b>' + l.length + '</b><span>adh.</span></div>' }) })
+          .on('click', function (ev) {
+            L.DomEvent.stopPropagation(ev);
+            var bb = L.latLngBounds(l.map(function (it) { return [it.e.lat, it.e.lng]; }));
+            var z = Math.min(carte.getBoundsZoom(bb, false, L.point(120, 120)), 15);
+            carte.setView(bb.getCenter(), Math.max(z, carte.getZoom() + 1), { animate: true });
+          }));
+      });
+      if (bulles.length) grappes = L.layerGroup(bulles).addTo(carte);
+    }
     function placer() {
       if (!carte || !carte._loaded || !items.length) return;
       var sz = carte.getSize(), pris = [], R0 = carte.getContainer().getBoundingClientRect();
       function inter(a, b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; }
       var ovl = [];
-      Array.prototype.forEach.call(carte.getContainer().querySelectorAll('.gtrn-btns, .leaflet-control-zoom, .leaflet-control-attribution, .gtrn-band.on'), function (x) {
+      Array.prototype.forEach.call(carte.getContainer().querySelectorAll('.gtrn-btns, .gtrn-pas, .leaflet-control-zoom, .leaflet-control-attribution, .gtrn-band.on'), function (x) {
         var r = x.getBoundingClientRect(); if (r.width) ovl.push({ x: r.left - R0.left - 4, y: r.top - R0.top - 4, w: r.width + 8, h: r.height + 8 });
       });
       pris = pris.concat(ovl);
@@ -450,10 +488,11 @@
         it.b = { x: p.x - it.hb, y: p.y - it.vb, w: 2 * it.hb, h: 2 * it.vb, no: it.e.no, vw: bb ? bb.offsetWidth : 0, vh: bb ? bb.offsetHeight : 0 }; pris.push(it.b);
       });
       var rec = C.recouverts(items.map(function (it) { return it.b; }), ovl, sz);
-      items.forEach(function (it, i) { it.dessous = rec[i]; });
+      items.forEach(function (it, i) { it.dessous = rec[i]; it.grappe = false; });
+      grouper();
       // 26/11/2026 (passe WebKit : 138 badges en grappes chez OPSO) : un badge recouvert devient un petit point ; il reprend son numéro
       // au survol, à la sélection, ou dès qu'un zoom lui laisse la place.
-      items.forEach(function (it) { var el = it.m.getElement(); if (el) el.classList.toggle('gtrn-petit', !!it.dessous); });
+      items.forEach(function (it) { var el = it.m.getElement(); if (el) { el.classList.toggle('gtrn-petit', !!it.dessous && !it.grappe); el.classList.toggle('gtrn-cache', !!it.grappe); } });
       items.forEach(function (it) {
         var el = it.m.getElement(); if (!el) return; var lab = el.querySelector('.gtrn-lb'); if (!lab) return;
         var lw = lab.offsetWidth, lh = lab.offsetHeight, p = it.p, g = 5, ox = p.x - el.offsetWidth / 2, oy = p.y - el.offsetHeight / 2;
@@ -582,6 +621,17 @@
           L.marker([dp.lat, dp.lng], { icon: L.divIcon({ className: 'gtrn-ic', iconSize: tactile() ? [44, 44] : [22, 22], iconAnchor: tactile() ? [22, 22] : [11, 11], html: '<div class="gtrn-depot"' + (tactile() ? ' style="margin:14px"' : '') + '></div>' }), zIndexOffset: 400, title: 'Dépôt · ' + (dp.nom || '') })
             .addTo(carte).bindTooltip('Dépôt · ' + esc(dp.nom || '') + (dp.ville ? ', ' + esc(dp.ville) : ''));
         });
+        // Pas à pas : « ‹ E2 · 2 sur 31 › », chaque appui ouvre l'adhérente suivante (fiche en bas, carte cadrée sur elle et sa tournée).
+        var pp = document.createElement('div'); pp.className = 'gtrn-pas';
+        pp.innerHTML = '<button type="button" data-p="-1" aria-label="Adhérente précédente">‹</button><span id="gtrn-pas-n">Parcourir les adhérentes</span><button type="button" data-p="1" aria-label="Adhérente suivante">›</button>';
+        el.appendChild(pp); L.DomEvent.disableClickPropagation(pp);
+        pp.onclick = function (ev) {
+          var b = ev.target.closest('button'); if (!b) return;
+          var l = visibles().filter(function (e) { return e.lat != null; }).sort(function (a, b) { return (a.no || 0) - (b.no || 0); }); if (!l.length) return;
+          pas = (pas + +b.getAttribute('data-p') + l.length) % l.length;
+          choisir(l[pas].cip, true);
+          document.getElementById('gtrn-pas-n').textContent = (l[pas].no ? LETTRE + l[pas].no + ' · ' : '') + (pas + 1) + ' sur ' + l.length;
+        };
         var btns = document.createElement('div'); btns.className = 'gtrn-btns';
         btns.innerHTML = '<button type="button" data-z="tout">Toutes les tournées</button><button type="button" data-z="adh">Les adhérentes</button>';
         el.appendChild(btns);

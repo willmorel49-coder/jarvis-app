@@ -1520,3 +1520,16 @@ html .v2-top.gx-top .gx-onglets .tp-m:focus-visible{outline:2px solid var(--grp-
 .gx-vue-doc::after{content:"↗";margin-left:6px;font-weight:700;color:var(--grp-accent-d)}
 @media (max-width:760px){ .gx-vues{padding:12px 12px 0} .gx-vue{padding:0 14px;font-size:14px} }
 @media (prefers-reduced-motion:reduce){ .gx-vue{transition:none} }
+
+/* 03/12/2026 — carte des tournées : adhérentes en grappes comptées (plus de petit point) + flèches pas à pas (choix cliqué de Will) */
+#v2-root .gtrn-cache { display: none; }
+#v2-root .gtrn-cache.gtrn-on { display: block; }
+#v2-root .gtrn-grappe { width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer;
+  background: var(--gtrn-c, var(--grp-accent-d)); color: #fff; box-shadow: 0 0 0 3px #fff, 0 0 0 8px rgba(var(--grp-accent-rgb),.22), 0 6px 14px rgba(var(--grp-ombre-rgb),.35); transition: transform .15s; }
+#v2-root .gtrn-grappe:hover { transform: scale(1.1); }
+#v2-root .gtrn-grappe b { font: 800 16px/1 -apple-system, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+#v2-root .gtrn-grappe span { font: 700 9px/1 -apple-system, system-ui, sans-serif; opacity: .9; margin-top: 1px; }
+#v2-root .gtrn-pas { position: absolute; left: 56px; top: 10px; z-index: 600; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: #fff; box-shadow: 0 6px 18px rgba(var(--grp-ombre-rgb),.3); font: 700 13px/1 -apple-system, system-ui, sans-serif; color: var(--grp-ink); white-space: nowrap; }
+#v2-root .gtrn-pas button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--grp-accent-d); color: #fff; font: 800 22px/1 -apple-system, system-ui, sans-serif; cursor: pointer; }
+#v2-root .gtrn-pas span { padding: 0 10px; font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) { #v2-root .gtrn-pas { top: 60px; } }   /* sous « Toutes les tournées · Les adhérentes », à côté du zoom */

@@ -193,7 +193,7 @@ test('style : toutes les règles gtrn- sont bornées à #v2-root, sans effet int
 });
 
 test('passe WebKit du 26/11 : badge recouvert = petit point (numéro rendu à la sélection) ; établissements à recevoir comptés, pas énumérés', () => {
-  assert.match(MODULE, /classList\.toggle\('gtrn-petit', !!it\.dessous\)/);
+  assert.match(MODULE, /classList\.toggle\('gtrn-petit', !!it\.dessous && !it\.grappe\)/);
   const css = lire('groupements/v2/groupement-ux.css');
   assert.match(css, /#v2-root \.gtrn-petit \.gtrn-mk \.gtrn-b \{[^}]*font-size: 0;/);
   assert.match(css, /#v2-root \.gtrn-petit\.gtrn-on \.gtrn-mk \.gtrn-b \{[^}]*font-size: 12px;/);
@@ -379,4 +379,17 @@ test('adhérente renumérotée : l’arrêt sous son ancien CIP, à la même adr
   assert.notEqual(D2.adh.filter(e => e.cip === '6000002')[0].statut, 'livree', 'un arrêt dont le CIP existe en base est une AUTRE officine');
   const D3 = C.calculer(T2, { p: PF2.p.concat([pf('6000003', 47.0, -0.7, 'VOISINE MEME POINT', 'SUD', '44000')]) }, [{ code: '6000001', name: 'x', inDb: true }], WML);
   assert.notEqual(D3.adh[0].statut, 'livree', 'position partagée (centre de commune) : jamais de rapprochement');
+});
+
+// 03/12/2026 — Will : « capter beaucoup plus facilement les adhérents sur la carte » (choix cliqué : grappes comptées + pas à pas).
+test('carte des tournées : les pastilles qui se touchent forment une bulle comptée, jamais un tas de petits points ; flèches pas à pas', () => {
+  assert.match(MODULE, /function grouper\(\)/);
+  assert.match(MODULE, /it\.grappe = true/, 'une adhérente de grappe est rangée dans la bulle');
+  assert.match(MODULE, /classList\.toggle\('gtrn-cache', !!it\.grappe\)/, 'sa pastille est cachée, la bulle la remplace');
+  assert.match(MODULE, /it\.e\.cip !== sel/, 'l’adhérente choisie reste toujours visible');
+  assert.match(MODULE, /className = 'gtrn-pas'/);
+  assert.match(MODULE, /querySelectorAll\('\.gtrn-btns, \.gtrn-pas,/, 'les noms évitent les flèches');
+  const css = lire('groupements/v2/groupement-ux.css');
+  assert.match(css, /#v2-root \.gtrn-cache\.gtrn-on \{ display: block; \}/, 'survolée depuis la liste, elle ressort de sa grappe');
+  assert.match(css, /#v2-root \.gtrn-pas button \{[^}]*width: 44px; height: 44px;/, 'flèches touchables au doigt');
 });
