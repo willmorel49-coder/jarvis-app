@@ -204,6 +204,8 @@ function arrondiSomme(vals) {
   return fl;
 }
 function pcFin(x, arrondi) { return x > 0 && arrondi === 0 ? 'moins de 1' + NB + '%' : n0(arrondi) + NB + '%'; }
+// 03/12 (choix de Will) : le gain si une voisine fermait se lit en habitants EN PLUS de la zone actuelle, « +111 % », pas « 111 % »
+function pcGain(x) { var r = Math.round(x); return x > 0 && r === 0 ? 'moins de +1' + NB + '%' : '+' + n0(r) + NB + '%'; }
 function lc(s) { s = String(s || ''); return s.charAt(0).toLowerCase() + s.slice(1); }
 
 /* ================================================================ pages ================================================================ */
@@ -474,10 +476,10 @@ function pFermeture(L) {
   var top2 = A.slice(0, 2).reduce(function (s, x) { return s + x.v; }, 0), part = Math.min(100, top2 / n * 100);
   var titre = A.length === 1 ? 'Si vous fermiez, une seule voisine récupérerait vos habitants.' : A.length === 2 ? 'Si vous fermiez, deux voisines récupéreraient vos habitants.' : part >= 70 ? 'Si vous fermiez, deux voisines récupéreraient ' + n0(part) + NB + '% de vos habitants.' : 'Si vous fermiez, ' + mot(A.length) + ' voisines récupéreraient vos habitants.';
   var B = voisines(L).filter(function (p) { var s = p.report && p.report.si_voisine_fermait; return s && nombre(s.habitants_reportes_vers_nous) && s.habitants_reportes_vers_nous > 0; })
-    .map(function (p) { var s = p.report.si_voisine_fermait; return { nom: nomVoisine(p), sub: commune(p.commune), v: s.habitants_reportes_vers_nous, txt: n0(s.habitants_reportes_vers_nous) + ' · ' + pcFin(s.gain_pct_pour_nous || 0, Math.round(s.gain_pct_pour_nous || 0)) }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 5);
+    .map(function (p) { var s = p.report.si_voisine_fermait; return { nom: nomVoisine(p), sub: commune(p.commune), v: s.habitants_reportes_vers_nous, txt: n0(s.habitants_reportes_vers_nous) + ' · ' + pcGain(s.gain_pct_pour_nous || 0) }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 5);
   var mx = Math.max.apply(null, A.concat(B).map(function (x) { return x.v; }));
   var contenus = [{ t: 'hbarres', titre: 'Si vous fermiez : vos ' + n0(n) + ' habitants iraient vers', lignes: A.slice(0, 5), max: mx }];
-  if (B.length) contenus.push({ t: 'hbarres', titre: 'Si une voisine fermait : vous gagneriez (part de votre zone naturelle)', lignes: B, max: mx });
+  if (B.length) contenus.push({ t: 'hbarres', titre: 'Si une voisine fermait : vous gagneriez (en plus de votre zone naturelle)', lignes: B, max: mx });
   var vus = {}; A.slice(0, 5).concat(B).forEach(function (x) { vus[x.nom] = 1; });
   var autresV = voisines(L).filter(function (p) { return nombre(p.zone_min) && p.zone_min <= 15 && !vus[nomVoisine(p)]; }).length;
   contenus.push(note('Calcul théorique : distance à vol d’oiseau seule, ni fidélité des clients, ni médecin prescripteur. Ce n’est pas une prévision.' + (autresV > 0 ? (autresV === 1 ? ' L’autre voisine de la zone de 15 minutes n’est pas concernée' : ' Les autres voisines de la zone de 15 minutes ne sont pas concernées') + (B.length ? ' dans ces deux sens.' : ' par ce calcul.') : '')));

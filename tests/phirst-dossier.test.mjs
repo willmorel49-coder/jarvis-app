@@ -47,6 +47,15 @@ test('échappement : esc neutralise une balise', () => { assert.equal(P.esc('<im
 describe('71 études', { skip: fichiers.length === 0 && 'études d’essai absentes de ce Mac' }, () => {
   const E = fichiers.map((f) => ({ f, e: lire(f) }))
   test('au moins 70 études de l’hexagone (lecture non vide)', () => assert.ok(E.length >= 70, 'lu : ' + E.length))
+  test('« si une voisine fermait » : gain en +N % (habitants en plus), « si vous fermiez » en parts sans signe (Will, 03/12/2026)', () => {
+    let vus = 0
+    for (const { f, e } of E) { const p = P.pages(e, MARQUE).find((q) => q.id === 'fermeture'); if (!p) continue
+      for (const c of p.contenus) { if (!c || c.t !== 'hbarres') continue
+        const gain = /voisine fermait/.test(c.titre)
+        if (gain) assert.match(c.titre, /en plus de votre zone naturelle/, f)
+        for (const l of c.lignes) { if (gain) vus++; assert.ok(gain ? /· (\+\d[\d\s]*|moins de \+1)\s%$/.test(l.txt) : !/\+/.test(l.txt), f + ' : ' + l.txt) } } }
+    assert.ok(vus > 0, 'au moins une ligne de gain vue')
+  })
   test('chaque étude donne des pages, sans erreur, sans mot interdit', () => {
     for (const { f, e } of E) {
       const ps = P.pages(e, MARQUE)
