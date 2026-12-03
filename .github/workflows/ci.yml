@@ -5,15 +5,18 @@ name: CI (contrôle avant prod)
 # « GitHub Actions » : plus de publication directe depuis la branche. Un test rouge
 # = la production reste sur la version d'avant, et GitHub envoie un e-mail d'échec.
 #
-# Trois déclencheurs publient :
-#  - un push sur main (le Mac, les sessions Claude) ;
-#  - la fin d'un robot de données (workflow_run). Les robots poussent avec le
-#    GITHUB_TOKEN, et un push fait avec ce jeton NE DÉCLENCHE AUCUN workflow (règle
-#    GitHub) : sans cette liste, leurs données n'arriveraient plus en ligne ;
-#  - un lancement à la main (workflow_dispatch).
-# ⚠️ Nouveau robot qui pousse sur main = ajouter son `name:` EXACT à la liste
-# workflow_run. Sinon l'étape « Chaque robot qui pousse est dans la liste » échoue,
-# et rien ne se publie tant que ce n'est pas corrigé.
+# Trois déclencheurs publient (03/12/2026, jarvis-app en privé à 0 $, choix cliqués de Will) :
+#  - un push sur main (le Mac, les sessions Claude) : contrôle ET publication tournent
+#    sur le MAC (machine auto-hébergée « jarvis-mac », robot com.will.machine-github,
+#    ~/machine-github) — gratuit. Mac endormi = la mise en ligne attend son réveil ;
+#  - trois horaires (schedule) pour les données des robots GitHub : ils poussent avec
+#    le GITHUB_TOKEN, et un push fait avec ce jeton NE DÉCLENCHE AUCUN workflow (règle
+#    GitHub). Avant le 03/12, chaque robot déclenchait sa propre publication
+#    (workflow_run, ~2 000 min/mois) ; désormais ~8 h 40, 13 h 30, 16 h 45 (heure
+#    d'hiver ; +1 h l'été). La tâche « a-publier » saute tout si main n'a pas bougé
+#    depuis la dernière publication réussie. GitHub lance souvent les horaires en retard ;
+#  - un lancement à la main (workflow_dispatch), sur GitHub, ou sur le Mac avec machine=mac.
+# Un nouveau robot qui pousse sur main n'a plus rien à déclarer ici : le prochain horaire le publie.
 
 on:
   push:
@@ -24,42 +27,16 @@ on:
       - 'crm/**/*.html'
       - 'crm/**/*.css'
       - 'tests/**'
-  workflow_run:
-    types: [completed]
-    branches: [main]
-    workflows:
-      - "Copilote · marché France (Ameli)"
-      - "Veille appro · pourquoi les ruptures arrivent (causes ANSM)"
-      - "Veille appro · ANSM disponibilités + dates de retour"
-      - "Bodacc secteur (Dans ton secteur)"
-      - "L'édition du matin (récap centralisé)"
-      - "Agences des concurrents (carte du secteur)"
-      - "Anticipation · génériques & biosimilaires en approche (EMA)"
-      - "Anticipation · pénuries européennes (EMA)"
-      - "Veille appro · signaux de demande (Sentinelles)"
-      - "Veille appro · génériques BDPM"
-      - "Actualités grossistes (veille concurrents)"
-      - "Veille appro · anticipation HAS (remboursement)"
-      - "Infos du matin (veille)"
-      - "Veille Journal officiel · ce qui touche les marges"
-      - "Veille appro · saison produit (Medic'AM)"
-      - "Veille appro · médicaments critiques (MITM)"
-      - "Marché · modèle national d'anticipation"
-      - "Copilote · nouveautés BDPM"
-      - "Demande · urgences par département (SurSaUD/Odissé)"
-      - "Marché · demande nationale par produit (Open Medic)"
-      - "Le parc bouge (officines · FINESS)"
-      - "Couplage · table pivot CIP13"
-      - "Anticipation · futures baisses de prix (CEPS / JO)"
-      - "Prix · baisses de prix officielles (BDPM)"
-      - "Qualité · rappels de LOTS de médicaments (ANSM)"
-      - "Qualité · rappels de produits (RappelConso)"
-      - "Reprises récentes (FINESS+)"
-      - "Copilote · ruptures ANSM"
-      - "Copilote · saisonnalité"
-      - "Copilote · tendance marché"
-      - "Copilote · potentiel de zone"
+  schedule:
+    - cron: '40 7 * * *'   # ~8 h 40 Paris (hiver)
+    - cron: '30 12 * * *'  # ~13 h 30 Paris (hiver)
+    - cron: '45 15 * * *'  # ~16 h 45 Paris (hiver)
   workflow_dispatch:
+    inputs:
+      machine:
+        description: "Où lancer le contrôle : github, ou mac (gratuit, Mac allumé)"
+        required: false
+        default: github
 
 permissions:
   contents: read
@@ -71,30 +48,71 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  verifier:
+  # Horaires seulement (03/12/2026) : si main est déjà le commit de la dernière publication
+  # réussie, rien à faire (≈ 1 min facturée au lieu de 5). Lecture ratée = on publie quand même.
+  a-publier:
+    if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      deployments: read
+    outputs:
+      changer: ${{ steps.comparer.outputs.changer }}
+    steps:
+      - id: comparer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPOT: ${{ github.repository }}
+          SOMMET: ${{ github.sha }}
+        run: |
+          publie=""
+          for id in $(gh api "repos/$DEPOT/deployments?environment=github-pages&per_page=10" --jq '.[].id' || true); do
+            etat=$(gh api "repos/$DEPOT/deployments/$id/statuses?per_page=1" --jq '.[0].state' || true)
+            if [ "$etat" = success ]; then publie=$(gh api "repos/$DEPOT/deployments/$id" --jq .sha || true); break; fi
+          done
+          if [ -n "$publie" ] && [ "$publie" = "$SOMMET" ]; then
+            echo "main ($SOMMET) est déjà en ligne : rien à publier"
+            echo "changer=non" >> "$GITHUB_OUTPUT"
+          else
+            echo "main = $SOMMET, en ligne = ${publie:-illisible} : publication"
+            echo "changer=oui" >> "$GITHUB_OUTPUT"
+          fi
+
+  verifier:
+    needs: a-publier
+    # a-publier est sauté hors horaires : on vérifie alors toujours. « non » seulement si main est déjà en ligne.
+    if: ${{ !cancelled() && needs.a-publier.outputs.changer != 'non' }}
+    # Envois du Mac (push) et lancement à la main machine=mac : sur le Mac (gratuit). Le reste : GitHub.
+    runs-on: ${{ (github.event_name == 'push' || inputs.machine == 'mac') && fromJSON('["self-hosted","jarvis-mac"]') || 'ubuntu-latest' }}
     # Plafond (26/10/2026) : sans lui, GitHub attend 6 h. Une vérification figée tenait toute la
     # file « publication » : rien d'autre ne se publiait. D'habitude 2 à 3 min.
     timeout-minutes: 30
     steps:
+      # Mac (03/12/2026) : veille bloquée pendant le contrôle (le Mac s'endort au bout d'1 min ;
+      # le processus est arrêté par la machine à la fin de la tâche), place disque contrôlée,
+      # Playwright 1.65.1 dont les navigateurs sont déjà sur le Mac (aucun téléchargement de navigateur).
+      - name: Préparer le Mac (veille, disque, Playwright)
+        if: runner.os == 'macOS'
+        run: |
+          caffeinate -is -t 1800 >/dev/null 2>&1 &
+          libre=$(df -g / | awk 'NR==2 {print $4}')
+          echo "disque libre : ${libre} Go"
+          if [ "${libre:-0}" -lt 2 ]; then echo "::error::Moins de 2 Go libres sur le Mac : contrôle refusé (faire de la place, puis relancer)"; exit 1; fi
+          echo "python3 = $(command -v python3) ($(python3 -V 2>&1)) · node $(node -v)"
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - name: Chaque robot qui pousse est dans la liste workflow_run
+      - name: Les données des robots sont publiées par les horaires
         run: |
-          manque=0
-          for f in .github/workflows/*.yml; do
-            [ "$f" = .github/workflows/ci.yml ] && continue
-            grep -q 'git push' "$f" || continue
-            nom=$(sed -n 's/^name: *//p' "$f" | head -1 | sed 's/^["'"'"']//; s/["'"'"']$//')
-            if ! grep -qF -- "- \"$nom\"" .github/workflows/ci.yml; then
-              echo "::error::$f pousse sur main mais « $nom » manque dans workflow_run de ci.yml : ses données ne seraient jamais publiées"
-              manque=1
-            fi
-          done
-          [ "$manque" = 0 ] && echo "✅ Tous les robots qui poussent déclenchent la publication"
-          exit $manque
+          n=$(grep -cE "^    - cron: '" .github/workflows/ci.yml || true)
+          if [ "${n:-0}" -lt 1 ]; then
+            echo "::error::ci.yml n'a plus d'horaire (schedule) : les données des robots GitHub ne seraient plus jamais publiées"
+            exit 1
+          fi
+          echo "✅ $n horaires de publication pour les robots"
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: runner.os == 'Linux'
         with:
           node-version: '20'
 
@@ -136,13 +154,15 @@ jobs:
       # Ce test lit de vraies pages HTML : beautifulsoup4 est nécessaire (le Python du runner ne l'a pas).
       - name: Test relevé Pharmazon (connexion contrôlée, liste complète, date écrite, aucun prix dans le public)
         run: |
-          python3 -m pip install --quiet --break-system-packages beautifulsoup4
+          # Mac : bs4 déjà dans le Python 3.9 du système (pip de 3.9 ne connaît pas --break-system-packages).
+          [ "$RUNNER_OS" = Linux ] && python3 -m pip install --quiet --break-system-packages beautifulsoup4
           python3 tests/pharmazon-releve.test.py
 
       # Ce test fabrique de vrais .xlsx : openpyxl est nécessaire (le Python du runner ne l'a pas).
       - name: Test ventes par établissement (règle d'export et refus du générateur)
         run: |
-          python3 -m pip install --quiet --break-system-packages openpyxl
+          # Mac : openpyxl déjà dans le Python 3.9 du système.
+          [ "$RUNNER_OS" = Linux ] && python3 -m pip install --quiet --break-system-packages openpyxl
           python3 tests/etab-ventes.test.py
 
       # Les sources de prix sont des fenêtres glissantes (DILA ~20 jours, BDPM sans
@@ -174,7 +194,16 @@ jobs:
         run: node .github/scripts/visiteur-sans-compte.mjs
 
       # Trois essais : un téléchargement raté (npm, navigateur) bloquerait la mise en ligne.
+      - name: Installer Playwright · Mac (version des navigateurs déjà posés)
+        if: runner.os == 'macOS'
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: |
+          npm i --no-save --prefer-offline --no-audit --no-fund playwright@1.65.1
+          ls -d "$HOME/Library/Caches/ms-playwright/chromium_headless_shell-1255" "$HOME/Library/Caches/ms-playwright/webkit-2388"
+
       - name: Installer Playwright (éphémère, non committé)
+        if: runner.os == 'Linux'
         run: |
           # 26/10/2026 : un essai qui s'enlise (14, 43, 45 min) ne rendait jamais la main → coupé à 5 min
           # et relancé (d'habitude moins d'1 min 30). `timeout` vise tout le groupe de processus.
@@ -234,13 +263,14 @@ jobs:
   # les deux jobs extraient github.sha. Copie propre (sans le node_modules du test).
   publier:
     needs: verifier
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    if: ${{ !cancelled() && needs.verifier.result == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    # Même machine que le contrôle (03/12/2026) : sur le Mac pour ses envois (gtar de Homebrew, exigé par upload-pages-artifact).
+    runs-on: ${{ (github.event_name == 'push' || inputs.machine == 'mac') && fromJSON('["self-hosted","jarvis-mac"]') || 'ubuntu-latest' }}
     permissions:
       contents: read
       pages: write
       id-token: write
-      actions: read   # 25/11/2026 : lire la liste des paquets du run (étape « Attendre que GitHub liste le paquet »)
+      actions: write  # 25/11/2026 lire la liste des paquets du run ; 03/12/2026 supprimer le paquet une fois publié
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -270,3 +300,17 @@ jobs:
 
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      # 03/12/2026 — Le stockage se compte heure par heure : chaque paquet (~180 Mo) gardé 24 h faisait
+      # ~4,5 Go en moyenne pour 1 Go compris dans GitHub Pro (budget à 0 $ = dépassement bloqué).
+      # Une fois la publication faite (ou ratée), le paquet ne sert plus : on le retire tout de suite.
+      - name: Retirer le paquet publié (stockage GitHub)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPOT: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: |
+          for id in $(gh api "repos/$DEPOT/actions/runs/$RUN/artifacts" --jq '.artifacts[] | select(.name=="github-pages") | .id' || true); do
+            gh api --method DELETE "repos/$DEPOT/actions/artifacts/$id" && echo "paquet $id retiré" || echo "::warning::paquet $id non retiré"
+          done
