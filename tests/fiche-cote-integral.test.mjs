@@ -97,7 +97,7 @@ test('chapitre interne : alerte de baisse, puis notre marge, puis la comparaison
   assert.ok(!/c\.listing|[Rr]otations/.test(corps('fdrPage')), 'les rotations reviennent dans la page');
 });
 
-// 03/12/2026 (Will, maquette v5) : une seule vue. Outils : Informations, « Actualités du jour » (ex-« Infos du jour »), Documents, Tâche, Catalogue.
+// 03/12/2026 (Will, maquette v5) : une seule vue. Outils : Informations, Documents, Tâche, Catalogue ; « Actualités du jour » est dans le tiroir (directeur, 03/12, fdrStatut).
 // Les notes ne sont plus dans la page (tiroir) ; la fenêtre Informations montre les coordonnées (kvPh), jamais la version interne ni « Modifier »
 // (décision du directeur, 03/12 : interne et « Modifier » dans le tiroir, fdrInfosInternes).
 test('v5 : outils de la fiche, Informations en version pharmacien, aucune note ni « Modifier » dans la page', () => {
@@ -105,7 +105,7 @@ test('v5 : outils de la fiche, Informations en version pharmacien, aucune note n
   const h = ctx.fdrOutils({ pid: 'F1', voitVentes: true, kvHtml: '<i>INTERNE</i>', kvPh: '<i>COORD</i>', fe: { panneau: '' }, infos: '', notes: '<div class="v2-notes-box"></div>', briefOff: '<p>brief</p>' });
   const groupe = h.slice(0, h.indexOf('<dialog'));
   const noms = [...groupe.matchAll(/<button[^>]*>(?:<span[^>]*>)?([^<]+)/g)].map((m) => m[1]);
-  assert.deepEqual(noms, ['Informations', 'Actualités du jour', 'Documents', 'Tâche', 'Catalogue pour son logiciel']);
+  assert.deepEqual(noms, ['Informations', 'Documents', 'Tâche', 'Catalogue pour son logiciel']);
   assert.deepEqual([...h.matchAll(/<dialog class="fdr-dlg" id="(fdr-d-[a-z]+)" aria-labelledby="\1-t">/g)].map((m) => m[1]), ['fdr-d-infos']);
   assert.match(h, /<div class="pha-kv fdr-kv"><i>COORD<\/i><\/div>/, 'les coordonnées');
   assert.ok(!/INTERNE|fdr-modif|fdr-edit|v2-notes-box|Notes et rendez-vous/.test(h), 'ni interne, ni « Modifier », ni notes');

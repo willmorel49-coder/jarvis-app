@@ -4676,7 +4676,8 @@
   // « CLIENTE INTÉGRAL · <commercial> » et les badges (Reprise récente, OPSO), passe en tête du tiroir.
   function fdrStatut(c) {
     return '<div class="fdr-bloc fdr-statut" id="tir-statut"><div class="fdr-eye mono">' + (isEscale() ? 'CLIENTE ESCALE' : 'CLIENTE INTÉGRAL') +
-      (c.comms ? '<span class="fdr-eye-c"><span class="fdr-eye-pt"> · </span>' + esc(c.comms.toUpperCase()) + '</span>' : '') + '</div>' + (c.badges ? '<div class="fdr-statut-b">' + c.badges + '</div>' : '') + '</div>';
+      (c.comms ? '<span class="fdr-eye-c"><span class="fdr-eye-pt"> · </span>' + esc(c.comms.toUpperCase()) + '</span>' : '') + '</div>' + (c.badges ? '<div class="fdr-statut-b">' + c.badges + '</div>' : '') +
+      (c.briefOff ? '<div class="fdr-outils"><button type="button" class="fdr-outil" aria-haspopup="dialog" onclick="V2.tiroir.fermer(true);V2.fdrOuvrir(\'brief\')">Actualités du jour</button></div>' : '') + '</div>';
   }
   // 03/12/2026 — v5 : l'ancienne fenêtre « Informations » en vue Intégral (retraite, procédure collective, annonce légale, offres…) et ses formulaires.
   // Les identifiants (fdr-modif, fdr-edit, pha-fe) sont ceux d'avant : V2.fdrModifier et V2.pharmaFiche les trouvent dans le tiroir ouvert.
@@ -4700,9 +4701,10 @@
   // « Choisir quoi lui transmettre » et « Ouvrir la liste de tâches », que la barre a déjà (Noter, Envoyer, À faire). Sans barre, rien n'est retiré.
   function fdrOutilsBoutons(c, tel) {
     var barre = false;   // 03/12/2026 — v5 : la barre du pouce n'a plus qu'Appeler et Côté Intégral ; la bande du téléphone garde tous les boutons
+    // 03/12/2026 — v5 (décision du directeur) : « Actualités du jour » (annonces légales, interne) est dans le tiroir « Côté Intégral » (fdrStatut)
     var b = function (id, nom, cls) { return '<button type="button" class="fdr-outil' + (cls ? ' ' + cls : '') + '" aria-haspopup="dialog" onclick="V2.fdrOuvrir(\'' + id + '\')">' + esc(nom) + '</button>'; };
     return '<div class="fdr-outils" role="group" aria-label="Outils du rendez-vous">' + b('infos', 'Informations') +
-      (c.briefOff ? b('brief', 'Actualités du jour') : '') + etudeFiche(c.pid, 'fdr-outil vi-int', c.nom) + fdrGrandsBoutons(c.pid, c.voitVentes, barre) + '</div>';
+      etudeFiche(c.pid, 'fdr-outil vi-int', c.nom) + fdrGrandsBoutons(c.pid, c.voitVentes, barre) + '</div>';
   }
   function fdrOutils(c) {
     // 26/11/2026 — vue pharmacien : la fenêtre « Informations » montre ses coordonnées (kvPh : ville, adresse, titulaire, groupement), jamais la version
@@ -5810,13 +5812,14 @@
     if (!mes.some(function (p) { return String(p.id) === id; })) return null;
     return mes.sort(function (a, b) { return String(nameOf(a.id, a.name)).localeCompare(String(nameOf(b.id, b.name)), 'fr'); }).map(function (p) { return String(p.id); });
   }
+  // 03/12/2026 — v5 (décision du directeur) : aucun nom d'une autre officine ne s'affiche avant un clic : plus d'infobulle (title) au survol des flèches
   function fdrFleches(pid) {
     var o = fdrOrdre(pid); if (!o || o.length < 2) return '';
     var i = o.indexOf(String(pid)), n = o.length;
     var nom = function (j) { var p = (V2.pharmacies || []).find(function (x) { return String(x.id) === o[j]; }); return p ? nameOf(p.id, p.name) : ''; };
     var b = function (j, dir, ic, lib) {
       var ok = j >= 0 && j < n;
-      return '<button type="button" class="fdr-fl"' + (ok ? ' onclick="V2.pharmaNav.fleche(' + dir + ')" aria-label="' + esc(lib + ' : ' + nom(j)) + '" title="' + esc(nom(j)) + '"' : ' disabled aria-label="' + lib + '"') + '>' +
+      return '<button type="button" class="fdr-fl"' + (ok ? ' onclick="V2.pharmaNav.fleche(' + dir + ')" aria-label="' + esc(lib + ' : ' + nom(j)) + '"' : ' disabled aria-label="' + lib + '"') + '>' +
         '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="' + ic + '"/></svg></button>';
     };
     return '<div class="fdr-fls" role="group" aria-label="Passer à une autre officine">' + b(i - 1, -1, 'm15 18-6-6 6-6', 'Officine précédente') +
