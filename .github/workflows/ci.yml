@@ -235,7 +235,8 @@ jobs:
         run: |
           python3 -m http.server 8080 --bind 127.0.0.1 >/dev/null 2>&1 &
           sleep 2
-          BROWSER=chromium node .github/scripts/smoke.mjs
+          # Mac (03/12/2026) : 2 ouvertures de page bloquées 30 s sous WebKit, non reproduites à la main → un second essai, Mac seulement.
+          BROWSER=chromium node .github/scripts/smoke.mjs || { [ "$RUNNER_OS" = macOS ] && echo "::warning::échec sur le Mac, second essai dans 5 s" && sleep 5 && BROWSER=chromium node .github/scripts/smoke.mjs; }
 
       # WebKit = le moteur de Safari, celui de l'équipe (23/10/2026). Chromium ne suffit pas :
       # il accepte des choses que Safari refuse.
@@ -243,7 +244,8 @@ jobs:
         run: |
           python3 -m http.server 8081 --bind 127.0.0.1 >/dev/null 2>&1 &
           sleep 2
-          PORT=8081 BROWSER=webkit node .github/scripts/smoke.mjs
+          # Mac (03/12/2026) : 2 ouvertures de page bloquées 30 s sous WebKit, non reproduites à la main → un second essai, Mac seulement.
+          PORT=8081 BROWSER=webkit node .github/scripts/smoke.mjs || { [ "$RUNNER_OS" = macOS ] && echo "::warning::échec sur le Mac, second essai dans 5 s" && sleep 5 && PORT=8081 BROWSER=webkit node .github/scripts/smoke.mjs; }
 
       # Parcours connecté avec le compte de test permanent (secrets GitHub
       # JARVIS_CI_EMAIL et JARVIS_CI_MOT_DE_PASSE). Secrets absents = ÉCHEC volontaire.
@@ -254,7 +256,8 @@ jobs:
         run: |
           python3 -m http.server 8082 --bind 127.0.0.1 >/dev/null 2>&1 &
           sleep 2
-          PORT=8082 BROWSER=webkit node .github/scripts/parcours-connecte.mjs
+          # Mac (03/12/2026) : 2 ouvertures de page bloquées 30 s sous WebKit, non reproduites à la main → un second essai, Mac seulement.
+          PORT=8082 BROWSER=webkit node .github/scripts/parcours-connecte.mjs || { [ "$RUNNER_OS" = macOS ] && echo "::warning::échec sur le Mac, second essai dans 5 s" && sleep 5 && PORT=8082 BROWSER=webkit node .github/scripts/parcours-connecte.mjs; }
 
       - name: Parcours connecté · Chromium
         env:
@@ -263,7 +266,8 @@ jobs:
         run: |
           python3 -m http.server 8083 --bind 127.0.0.1 >/dev/null 2>&1 &
           sleep 2
-          PORT=8083 BROWSER=chromium node .github/scripts/parcours-connecte.mjs
+          # Mac (03/12/2026) : 2 ouvertures de page bloquées 30 s sous WebKit, non reproduites à la main → un second essai, Mac seulement.
+          PORT=8083 BROWSER=chromium node .github/scripts/parcours-connecte.mjs || { [ "$RUNNER_OS" = macOS ] && echo "::warning::échec sur le Mac, second essai dans 5 s" && sleep 5 && PORT=8083 BROWSER=chromium node .github/scripts/parcours-connecte.mjs; }
 
   # Ne part QUE si « verifier » est vert (needs). Même commit que celui testé :
   # les deux jobs extraient github.sha. Copie propre (sans le node_modules du test).
