@@ -1,8 +1,23 @@
 {
-  "maj": "2026-10-23",
-  "periode": "du 01/06 au 23/10/2026",
-  "rien": "Rien de nouveau trouvé depuis le 23/09 pour Alliance Healthcare France, Phoenix OCP / Pharmactiv, Astera / CERP, Aredis, Medi-Live et RBP Pharma. LinkedIn n'est pas lisible sans connexion : cet angle mort est comblé par des captures.",
+  "maj": "2026-12-03",
+  "periode": "du 01/06 au 03/12/2026",
+  "rien": "Rien de nouveau trouvé depuis le 23/10 pour Alliance Healthcare France, Phoenix OCP / Pharmactiv, Astera / CERP, Welcoop, D2P Pharma, Sagitta / Médiane / Mezegel et Aredis. Les prises de position publiques sur la réforme de la marge n'ont pas pu être contrôlées. LinkedIn n'est pas lisible sans connexion.",
   "items": [
+    {
+      "date": "2026-11-13",
+      "titre": "Medi-Live placé en redressement judiciaire",
+      "texte": "Jugement du 02/11/2026 du tribunal de commerce d'Évry, publié au BODACC le 13/11 : ouverture d'une procédure de redressement judiciaire, cessation des paiements fixée au 07/09/2026. Grossiste-répartiteur de Villebon-sur-Yvette (Essonne).",
+      "source": "BODACC, annonce du 13/11/2026",
+      "url": "https://annuaire-entreprises.data.gouv.fr/entreprise/752637900"
+    },
+    {
+      "date": "2026-11-13",
+      "titre": "RBP Pharma placé en redressement judiciaire",
+      "texte": "Jugement du 02/11/2026 du tribunal de commerce d'Évry, publié au BODACC le 13/11 : ouverture d'une procédure de redressement judiciaire, cessation des paiements fixée au 18/08/2026. Société de La Terrasse (Isère), distribution de produits pharmaceutiques.",
+      "source": "BODACC, annonce du 13/11/2026",
+      "url": "https://annuaire-entreprises.data.gouv.fr/entreprise/419582358",
+      "acteur": "rbp"
+    },
     {
       "date": "2026-10-22",
       "titre": "Sirona Group, présidente de Sagitta, prend la présidence de Médiane et de Mezegel",

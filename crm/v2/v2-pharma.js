@@ -2821,7 +2821,6 @@
     if (V2.notes) r.push(fiRond('button', 'type="button" onclick="V2.pharmaNav.noter()" title="Aller à la note personnelle"', 'pdf', 'Note'));
     if (V2.pages.produits) r.push(fiRond('button', 'type="button" onclick="V2.go(\'produits\', \'' + pidSafe + '\')" title="Le Catalogue pour cette officine"', 'prod', 'Produits'));
     if (voitVentes && !isOpso() && !isEscale() && V2.d2pRender) r.push(fiRond('button', 'type="button" onclick="V2.go(\'concurrents\', \'d2p/' + pidSafe + '\')" title="Ses prix face à D2P, OCP, Alliance, CERP, Sagitta, Pharmafit ou Pharmazon (écran interne)"', 'd2p', 'Comparer'));
-    if (voitVentes && !isOpso() && !isEscale() && V2.ocpRender) r.push(fiRond('button', 'type="button" onclick="V2.go(\'concurrents\', \'ocp/' + pidSafe + '\')"'+' title="Ce que OCP lui aurait rendu sur ses achats (écran interne)"', 'd2p', 'Face à OCP'));
     var h = r.length ? '<div class="fi-ronds">' + r.join('') + '</div>' : '';
     if (!tel && !mail) h += '<p class="fi-acts-vide">Téléphone et e-mail à renseigner dans « Infos officine »</p>';
     // grands boutons : seulement là où le bloc « À proposer » (fbBloc) les a cédés ; ailleurs la carte « Listes à proposer » les garde
@@ -4415,7 +4414,6 @@
     if (V2.notes) r.push(fdrRond('button', 'type="button" onclick="V2.fdrOuvrir(\'notes\')" title="Ouvrir les notes"', 'pdf', 'Note'));
     if (V2.pages.produits) r.push(fdrRond('button', 'type="button" onclick="V2.go(\'produits\', \'' + pidSafe + '\')" title="Le Catalogue pour cette officine"', 'prod', 'Produits'));
     if (voitVentes && !isOpso() && !isEscale() && V2.d2pRender) r.push(fdrRond('button', 'type="button" onclick="V2.go(\'concurrents\', \'d2p/' + pidSafe + '\')" title="Ses prix face à D2P, OCP, Alliance, CERP, Sagitta, Pharmafit ou Pharmazon (écran interne)"', 'd2p', 'Comparer'));
-    if (voitVentes && !isOpso() && !isEscale() && V2.ocpRender) r.push(fdrRond('button', 'type="button" onclick="V2.go(\'concurrents\', \'ocp/' + pidSafe + '\')"'+' title="Ce que OCP lui aurait rendu sur ses achats (écran interne)"', 'd2p', 'Face à OCP'));
     return r.length ? '<div class="fdr-ronds vi-int">' + r.join('') + '</div>' : '';
   }
   // les trois grands boutons d'action (la feuille s'ouvre par V2.fbOuvre, état posé par fbBloc)
@@ -4779,7 +4777,6 @@
       if (V2.pages.produits) l += li('prod', 'Catalogue', 'Les produits, pour cette officine', 'button', va('catalogue'));
       if (V2.pages.offilog) l += li('prix', 'Offilog', 'Le catalogue parapharmacie', 'button', va('offilog'));
       if (integral && !isOpso() && !isEscale() && V2.d2pRender) l += li('d2p', 'Comparer', 'Ses prix face aux concurrents', 'button', va('d2p'));
-      if (integral && !isOpso() && !isEscale() && V2.ocpRender) l += li('d2p', 'Face à OCP', 'Ce qu\'OCP lui aurait rendu', 'button', va('ocp'));
       f = { t: 'Prix', s: 'À lui montrer', ic: 'prix', h: '<div class="rv2-ls">' + l + '</div>' };
     } else {
       if (!integral) { V2.rv2Va('tx'); return; }   // vue pharmacien : un seul geste possible, on y va tout de suite
@@ -4798,7 +4795,6 @@
     else if (a === 'offilog') V2.go('offilog');
     else if (a === 'tx') V2.pharmaTransmettre(c.pid);
     else if (a === 'd2p') V2.go('concurrents', 'd2p/' + c.pid);
-    else if (a === 'ocp') V2.go('concurrents', 'ocp/' + c.pid);
     else if (a === 'rdv' && V2.rdv) V2.rdv.proposer(c.pid);
   };
   // 23/11/2026 (Will, après son essai sur iPhone) : « il faut vraiment qu'on remette les boutons pour listing produits integral et listing groupement
@@ -5490,7 +5486,6 @@
           (V2.pages.produits ? '<button class="pha-btn" onclick="V2.go(\'produits\', \'' + pidSafe + '\')" title="Le Catalogue pour cette officine">' + ICO('cat', 15, 2) + 'Voir ses produits</button>' : '') +
           (V2.notes ? '<button class="pha-btn" onclick="V2.pharmaNav.noter()" title="Aller à la note personnelle">' + ICO('fiche', 15, 2) + 'Prendre une note</button>' : '') +
           (voitVentes && !isOpso() && !isEscale() && V2.d2pRender ? '<button class="pha-btn" onclick="V2.go(\'concurrents\', \'d2p/' + pidSafe + '\')" title="Ce que D2P Pharma lui aurait rendu sur ses princeps">' + ICO('cat', 15, 2) + 'Comparer avec D2P</button>' : '') +
-          (voitVentes && !isOpso() && !isEscale() && V2.ocpRender ? '<button class="pha-btn" onclick="V2.go(\'concurrents\', \'ocp/' + pidSafe + '\')"'+' title="Ce que OCP lui aurait rendu sur ses achats (écran interne)">' + ICO('cat', 15, 2) + 'Face à OCP</button>' : '') +
           (mail && V2.rdv ? '<button class="pha-btn pha-btn-pri" onclick="V2.rdv.proposer(\'' + pidSafe + '\')" title="Elle choisit son créneau, calé sur la géographie de votre journée">' + ICO('cal', 15) + 'Proposer un rendez-vous</button>' : '') +
           (!tel && !mail ? '<span class="pha-sub" style="color:rgba(255,255,255,.7)">Téléphone et e-mail à renseigner dans « Infos officine »</span>' : '') +
         '</div>') +
