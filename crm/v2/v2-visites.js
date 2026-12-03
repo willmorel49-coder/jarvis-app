@@ -78,14 +78,18 @@
       if (!_cache) _cache = {};
       _cache[pid] = maxDate(_cache[pid], date);
       // 3) insert Supabase best-effort (silencieux si table absente / hors ligne)
+      // 03/12/2026 — renvoie une promesse : true si la base a accepté la ligne, false si elle est restée
+      // sur l'appareil (refus, hors ligne). Un appelant qui ne la lit pas garde l'ancien comportement.
+      var envoi = Promise.resolve(false);
       var c = sb();
       if (c && V2.user && V2.user.id) {
         try {
-          c.from(TABLE).insert({ pharmacy_id: pid, user_id: V2.user.id, visited_at: date })
-            .then(function () {}, function () {});
+          envoi = c.from(TABLE).insert({ pharmacy_id: pid, user_id: V2.user.id, visited_at: date })
+            .then(function (r) { return !(r && r.error); }, function () { return false; });
         } catch (e) {}
       }
       if (typeof cb === 'function') { try { cb(); } catch (e) {} }
+      return envoi;
     },
 
     // dernière visite connue (max local + cache Supabase), ou null

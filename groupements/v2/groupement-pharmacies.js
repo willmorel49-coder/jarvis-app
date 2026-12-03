@@ -473,10 +473,59 @@
             '</div>';
           }).join('') +
         '</section>' : '') +
+        notesHtml(p) +
       '</div>';
     ensureAmeli();
     if (!cliente) remplirSait(root, p);
+    remplirNotes(root, p);
   }
+
+  // ═══ Notes et visites, partagées avec JARVIS dans les deux sens (03/12/2026, choix cliqué de Will) ═══
+  // Seulement là où v2-notes.js / v2-visites.js sont chargés (Essentiels) ; ailleurs, rien n'est affiché.
+  // Même clé que JARVIS : sa fiche cliente range sous l'id client, sa fiche prospect sous le CIP (PHARMA_FR[13]).
+  // Ici une non-cliente porte l'id « LST-<cip> » : on écrit donc sous le CIP, sinon chaque côté verrait une fiche vide.
+  function cleOfficine(p) { return p.inDb ? String(p.id) : String(p.code || p.id); }
+  function notesHtml(p) {
+    if (!V2.notes || !V2.notes.section) return '';
+    var cle = cleOfficine(p);
+    return '<div class="opx-notes" data-notes-cle="' + esc(cle) + '">' +
+      '<section class="v2-card opx-sait"><div class="opx-sec-h in"><h2>Notes et visites</h2></div>' +
+      '<p class="opx-notes-p">Partagées avec l’équipe Intégral Pharma : ce qui est écrit ici se lit dans JARVIS, et inversement.</p>' +
+      (V2.visite ? '<div class="opx-sait-r"><span class="opx-lbl">Dernière visite</span><div class="opx-sait-v opx-vis">' +
+        '<span class="opx-vis-d"><span class="opx-sait-att">Chargement…</span></span>' +
+        '<button type="button" class="v2-btn opx-vis-b" onclick="V2.opsoNoterVisite(this)">Noter mon passage aujourd’hui</button></div></div>' : '') +
+      '</section>' + V2.notes.section('client', cle) + '</div>';
+  }
+  function dateVisite(iso) {
+    if (!iso) return '<span class="opx-sait-nd">Aucune visite notée</span>';
+    var d = new Date(iso + 'T12:00:00');
+    return 'le ' + esc(d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }));
+  }
+  function remplirNotes(root, p) {
+    var box = root.querySelector('[data-notes-cle]'); if (!box) return;
+    if (V2.notes && V2.notes.hydrate) V2.notes.hydrate();
+    if (!V2.visite) return;
+    var cle = cleOfficine(p);
+    V2.visite.load(function () {
+      var el = box.isConnected && box.querySelector('.opx-vis-d');
+      if (el) el.innerHTML = dateVisite(V2.visite.last(cle));
+    });
+  }
+  // La base répond avant qu'on annonce quoi que ce soit : un refus garde la visite sur l'appareil, et on le dit.
+  V2.opsoNoterVisite = function (btn) {
+    var box = btn.closest('[data-notes-cle]'); if (!box || !V2.visite) return;
+    var cle = box.getAttribute('data-notes-cle');
+    btn.disabled = true;
+    var envoi = V2.visite.mark(cle);
+    Promise.resolve(envoi).then(function (partagee) {
+      btn.disabled = false;
+      var el = box.querySelector('.opx-vis-d'); if (el) el.innerHTML = dateVisite(V2.visite.last(cle));
+      if (V2.toast) {
+        if (partagee) V2.toast('Passage noté, visible par toute l’équipe');
+        else V2.toast('Passage gardé sur cet appareil seulement : la base ne l’a pas enregistré. Réessayez plus tard.', 'error');
+      }
+    });
+  };
 
   // ═══ Ce que JARVIS sait d'une officine NON cliente (02/12/2026, choix cliqué de Will) ═══
   // La tournée qui la livrerait et le détour (même calcul que l'écran des tournées : V2.groupementTournees._calcul.calculer),
