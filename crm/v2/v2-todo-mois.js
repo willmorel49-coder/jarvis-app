@@ -449,6 +449,8 @@
       var o = {}; ((r[1] && r[1].data) || []).forEach(function (x) { o[String(x && x.cip != null ? x.cip : x)] = 1; }); OPPOSES = o;
     }).catch(function () { e.etat = 'ko'; }).then(function () { if (VENIR === e) redessiner(); });
     // « vue il y a 7 mois » : visites notées et rendez-vous passés, lus une fois (v2-rdv.js)
+    // 03/12/2026 — rythme de visite par officine (v2-rythme.js) : lu une fois, redessine à l'arrivée
+    if (V2.rythme && V2.rythme.etat() === 'rien') V2.rythme.charger(function () { redessiner(); });
     if (V2.rdvVuCharger && !VU_LU) { VU_LU = true; var pv = V2.rdvVuCharger(); if (pv && pv.then) pv.then(function () { redessiner(); }, function () {}); }
   }
   // Ses officines à LUI : le fichier porte celles de toute l'équipe (même filtre que « Qui inviter », v2-rdv-planning.js).
@@ -462,7 +464,7 @@
     var m = Math.round(n / 30.4); return m < 12 ? 'vue il y a ' + m + ' mois' : 'vue il y a plus d’un an';
   }
   function clientsHtml() {
-    var liste = portefeuille();
+    var liste = portefeuille(), RY = V2.rythme || null;
     if (!liste.length) return '';
     lireVenir();
     if (!window.PHARMA_FR && V2.ensurePharmaFr && !FR_DEMANDE) {
@@ -515,11 +517,16 @@
       if (OPPOSES && OPPOSES[k]) { stop++; return; }
       var v = V2.rdvVuLe ? V2.rdvVuLe(k) : null;
       if (vu[k] && (!v || vu[k] > v)) v = vu[k];
-      libres.push({ p: p, vu: v || '' });
+      // 03/12/2026 — en retard sur son rythme (« passer tous les N jours ») : seulement si les rythmes saisis ont été lus,
+      // sinon le rythme proposé remplacerait en silence celui posé par l'équipe
+      var ry = RY && RY.etat() === 'ok' ? RY.jours(k) : null, ret = ry ? RY.retard(v, ry, a) : null;
+      libres.push({ p: p, vu: v || '', ry: ry, ret: ret || 0 });
     });
+    var nRet = libres.filter(function (x) { return x.ret > 0; }).length;
     poses.sort(function (x, y) { return x.n.date + x.n.h < y.n.date + y.n.h ? -1 : 1; });
     // jamais vue d'abord, puis la plus ancienne visite : c'est elle qu'on propose en premier
-    libres.sort(function (x, y) { return x.vu === y.vu ? String(x.p.name || '').localeCompare(String(y.p.name || '')) : (x.vu < y.vu ? -1 : 1); });
+    // 03/12/2026 — celles en retard sur leur rythme passent devant, la plus en retard d'abord
+    libres.sort(function (x, y) { if (x.ret !== y.ret) return y.ret - x.ret; return x.vu === y.vu ? String(x.p.name || '').localeCompare(String(y.p.name || '')) : (x.vu < y.vu ? -1 : 1); });
     var tot = liste.length, np = poses.length;
     var h = '<section class="tm-carte tm-clients" aria-label="Vos clients"><h2 class="tm-cht">Vos clients</h2>';
     if (lu === 'cours') return h + '<p class="tm-chp" role="status">Lecture de vos rendez-vous à venir…</p></section>';
@@ -530,6 +537,7 @@
     if ((RECO && RECO.etat === 'cours') || FR_ATTENTE) return h + '<p class="tm-chp" role="status">Lecture de votre agenda personnel…</p></section>';
     if (RECO && RECO.etat === 'ko') return h + '<p class="tm-etat" role="alert">Votre agenda personnel n’a pas pu être lu : impossible de dire qui a un rendez-vous à venir. <button type="button" class="tm-btn" onclick="V2.todoMois.reessayer()">Réessayer</button></p></section>';
     h += '<p class="tm-chp"><b>' + np + '</b> sur ' + tot + ' ont un rendez-vous à venir · <b>' + libres.length + '</b> sans rendez-vous' +
+      (nRet ? ' · <b>' + nRet + '</b> en retard sur leur rythme de visite' : '') +
       (stop ? ' · <b>' + stop + '</b> ne ' + (stop > 1 ? 'veulent' : 'veut') + ' plus être sollicitée' + (stop > 1 ? 's' : '') : '') + '</p>' +
       '<div class="tm-jauge" aria-hidden="true"><i style="width:' + Math.round(np * 100 / tot) + '%"></i></div>';
     // 26/11/2026 — Will : « envoyer des dispos à ceux de mes clients avec qui je n'ai pas pris de rdv ». Choix cliqué :
@@ -549,10 +557,23 @@
       return mail && V2.rdv ? '<button type="button" class="tm-btn tm-ca tm-ca-o" onclick="V2.rdv.proposer(\'' + esc(k) + '\',this)">Proposer un rendez-vous</button>'
         : tel ? '<a class="tm-btn tm-ca" href="tel:' + esc(tel) + '">Appeler</a>' : '<span class="tm-cs">ni mail ni téléphone</span>';
     }
+    // 03/12/2026 — « passer tous les N jours » : la première option est le rythme proposé par le palier (A 30 j, B 60 j, C 90 j)
+    // au-delà de deux mois, en mois : « 597 jours » ne se lit pas
+    function dureeRetard(n) { return n < 60 ? n + (n > 1 ? ' jours' : ' jour') : Math.round(n / 30.4) + ' mois'; }
+    function rythmeSel(k, p) {
+      if (!RY) return '';
+      var sa = RY.saisi(k), pr = RY.propose(k), pa = RY.palier(k), kk = String(k).replace(/[\\'"<>&]/g, '');
+      var o = '<option value=""' + (sa ? '' : ' selected') + '>' + (pr ? 'Tous les ' + pr + ' j (client ' + pa + ')' : 'Rythme à choisir') + '</option>';
+      var ch = RY.CHOIX.slice(); if (sa && ch.indexOf(sa) < 0) { ch.push(sa); ch.sort(function (x, y) { return x - y; }); }   // un rythme posé hors liste reste visible
+      ch.forEach(function (n) { o += '<option value="' + n + '"' + (sa === n ? ' selected' : '') + '>Tous les ' + n + ' jours</option>'; });
+      return '<select class="tm-ry" aria-label="' + esc('Rythme de visite de ' + joli(p.name)) + '"' + (RY.etat() === 'ok' ? '' : ' disabled') +
+        ' onchange="V2.todoMois.rythme(\'' + esc(kk) + '\',this)">' + o + '</select>';
+    }
     function ligneL(x) {
       var p = x.p, k = String(p.id);
-      return '<div class="tm-cli"><button type="button" class="tm-cn2" onclick="V2.go(\'pharma\',\'' + esc(k) + '\')"><b>' + esc(court(p.name)) + '</b><small>' +
-        esc([sousOff(k, '', p.ville, p.cp), x.vu ? ilYa(x.vu) : 'aucune visite notée'].filter(Boolean).join(' · ')) + '</small></button>' + agir(k) + '</div>';
+      return '<div class="tm-cli' + (RY ? ' tm-cli-ry' : '') + '"><button type="button" class="tm-cn2" onclick="V2.go(\'pharma\',\'' + esc(k) + '\')"><b>' + esc(court(p.name)) + '</b><small>' +
+        esc([sousOff(k, '', p.ville, p.cp), x.vu ? ilYa(x.vu) : 'aucune visite notée'].filter(Boolean).join(' · ')) +
+        (x.ret > 0 ? ' · <span class="tm-ret">en retard de ' + dureeRetard(x.ret) + '</span>' : '') + '</small></button>' + rythmeSel(k, p) + agir(k) + '</div>';
     }
     function leJour(d) { return num(d) + ' ' + MOIS[+d.slice(5, 7) - 1]; }
     // ── « Suivi depuis le 1er janvier » (26/11/2026) : qui a eu un rendez-vous cette année, et combien n'en ont eu aucun ──
@@ -631,13 +652,23 @@
     // `o.todo` : appelé par la To do (v2-todo.js) ; au téléphone elle seule reçoit l'ordre « En retard d'abord » (26/11/2026)
     html: function (o) { init(); ensureCss(); S.todo = !!(o && o.todo); return '<div class="tm tm-v2">' + page(S.todo && etroit()) + '</div>'; },
     // l'onglet s'ouvre : tout est relu (un rendez-vous pris ailleurs depuis doit apparaître)
-    rafraichir: function () { CACHE = {}; RECO = null; PAR_JOUR = null; VENIR = null; OPPOSES = null; },
+    rafraichir: function () { CACHE = {}; RECO = null; PAR_JOUR = null; VENIR = null; OPPOSES = null; if (V2.rythme) V2.rythme.relire(); },
     // « Vos clients » › Rendez-vous posé : le jour s'ouvre dans le mois
     allerA: function (s) {
       S.ref = s; S.sel = s; S.form = null; redessiner();
       var b = document.querySelector('.tm .tm-barre'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'start', behavior: 'smooth' });
     },
     voirTout: function (k) { S.tout[k] = !S.tout[k]; redessiner(); },
+    // 03/12/2026 — rythme de visite choisi dans « Vos clients » : partagé avec l'équipe (profil de l'officine)
+    rythme: function (k, el) {
+      if (!V2.rythme) return;
+      var v = el ? el.value : '';
+      if (el) el.disabled = true;
+      V2.rythme.poser(k, v).then(function () {
+        if (V2.toast) V2.toast(v ? 'Rythme enregistré : tous les ' + v + ' jours' : 'Rythme proposé rétabli');
+        redessiner();
+      }, function () { if (V2.toast) V2.toast('Non enregistré : réessayez dans un instant', 'error'); redessiner(); });
+    },
     // vers l'écran Campagne, mode groupé, ses clients sans rendez-vous déjà cochés (même chemin que « Relancer » du suivi)
     envoyerDispos: function () {
       if (!A_INVITER.length) { if (V2.toast) V2.toast('Aucun client à inviter.'); return; }
@@ -847,6 +878,11 @@
       '.tm-cn2:hover b{color:var(--tm-b)}',
       '.tm-cn2:focus-visible{outline:2px solid var(--tm-b);outline-offset:2px;border-radius:6px}',
       '.tm-ca{flex:none;padding:0 14px;text-decoration:none}',
+      '.tm-cn2 small .tm-ret{color:var(--tm-n);font-weight:700}',
+      /* Safari ignore min-height sur un menu natif (23 px mesurés) : apparence retirée, hauteur fixe, flèche dessinée */
+      '.tm-ry{flex:none;height:44px;min-height:44px;padding:0 30px 0 10px;border:1px solid var(--tm-f);border-radius:10px;-webkit-appearance:none;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 12 12%27%3E%3Cpath d=%27M2 4l4 4 4-4%27 fill=%27none%27 stroke=%27%233B4357%27 stroke-width=%271.8%27 stroke-linecap=%27round%27/%3E%3C/svg%3E") no-repeat right 10px center;color:var(--tm-g);font:600 14px/1.2 var(--font);cursor:pointer}',
+      '.tm-ry:disabled{opacity:.55;cursor:default}',
+      '.tm-ry:focus-visible{outline:2px solid var(--tm-b);outline-offset:2px}',
       '.tm-cq{flex:none;padding:4px 9px;border-radius:8px;background:var(--tm-halo);color:var(--tm-n);font:800 13px/1.3 var(--font);font-variant-numeric:tabular-nums;white-space:nowrap}',
       '.tm-cs{flex:none;font:500 13px/1.3 var(--font);color:var(--tm-g)}',
       '.tm-cplus{margin:8px 0 4px}',
@@ -872,6 +908,8 @@
       '  .tm-dots i{width:8px;height:8px}',
       '  .tm-carte{padding:14px 14px 16px}',
       /* TOD-2 (26/11/2026) : le nom de l'officine sur 2 lignes au lieu d'être coupé à côté du bouton */
+      /* 03/12/2026 : rythme de visite, le nom sur toute la largeur, menu et bouton en dessous */
+      '  .tm-cli-ry{flex-wrap:wrap}.tm-cli-ry .tm-cn2{flex-basis:100%}.tm-cli-ry .tm-ry{flex:1;font-size:16px}',
       '  .tm-cn2 b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}',
       /* TOD-5 (26/11/2026) : les 4 boutons d'ajout en 2 × 2 au lieu de 3 + 1 */
       '  .tm-ajouts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}',
