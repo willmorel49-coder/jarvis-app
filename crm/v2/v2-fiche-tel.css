@@ -8,8 +8,12 @@
 @media (max-width:640px){
   /* ── En-tête compact : bascule, nom, ville · groupement ─────────────── */
   .pha-wrap.fdr-on{padding:10px 12px calc(104px + env(safe-area-inset-bottom))}
-  .pha-wrap.fdr-on .fdr-head .fdr-ronds,
-  .pha-wrap.fdr-on .fdr-head .fdr-outils{display:none}      /* ronds → barre du bas ; boutons d'outils → sous les bandeaux */
+  .pha-wrap.fdr-on .fdr-head .fdr-outils{display:none}      /* boutons d'outils → sous les bandeaux */
+  /* 03/12/2026 — v5 (décision du directeur, maquette v5-m-fiche validée par Will) : la barre du bas n'a plus qu'Appeler + Côté Intégral,
+     donc E-mail, Rendez-vous et Produits reviennent en tête de fiche, dans le flux (plus la barre fixe de v2.css). */
+  .pha-wrap.fdr-on .fdr-head .fdr-ronds{display:flex;position:static;flex-wrap:wrap;justify-content:flex-start;gap:8px 14px;margin:14px 0 0;padding:0;background:none;box-shadow:none;overflow:visible}
+  .pha-wrap.fdr-on .fdr-head .fdr-rond{min-width:64px}
+  .pha-wrap.fdr-on .fdr-head .fdr-astre{clip-path:none}   /* la tête, plus haute, montrait le bas coupé net du halo ; elle le rogne déjà (overflow:hidden) */
   .pha-wrap.fdr-on .fdr-pro .fdr-head .fdr-pro-outils:has(button){display:flex}   /* 28/11/2026 — prospect : ni bandeaux ni barre, « Étude de zone » reste en tête */
   .pha-wrap.fdr-on[data-vue="pharmacien"] .fdr-head .fdr-eye:not(.fdr-eye-cip){display:none}   /* 03/12/2026 : gardée quand elle porte le code CIP (Will) */
   .pha-wrap.fdr-on .fdr .fdo-a .pha-name,
