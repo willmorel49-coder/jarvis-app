@@ -14,6 +14,7 @@
 #pe .pe-barre button{font:600 14px/1 -apple-system,BlinkMacSystemFont,sans-serif;color:var(--pe-foret);min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 14px;border-radius:12px;border:1px solid var(--pe-fil);background-color:#fff;cursor:pointer}
 #pe .pe-barre .pe-nom{font-weight:700;color:var(--pe-ink);margin-right:auto;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #pe .pe-barre button.pe-plein{background-color:var(--pe-foret);color:#fff;border-color:var(--pe-foret)}
+#pe .pe-barre button[hidden]{display:none}   /* 03/12/2026 : même correctif que crm/v2/v2-carte-etude.css l. 17 (inline-flex l'emportait sur hidden : deux boutons Imprimer) */
 #pe .pe-corps{padding:34px 16px 80px;overflow-x:clip}
 #pe .pe-etat{max-width:620px;margin:60px auto;padding:28px;border-radius:14px;background-color:#fff;box-shadow:0 0 0 1px var(--pe-fil);font-size:16px;color:var(--pe-ink2)}
 #pe .pe-etat p{margin:0 0 14px}

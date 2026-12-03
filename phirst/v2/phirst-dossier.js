@@ -104,7 +104,7 @@ function bloc(b, ctx) {
       return '<div><p class="bt"><b>' + esc(b.titre) + '</b></p>' + b.lignes.map(function (l, i) { return '<div class="eh"><div class="en"><b>' + esc(l.nom) + '</b>' + (l.sub ? '<br>' + esc(l.sub) : '') + '</div><div class="eb">' + (b.plein ? '<div style="width:' + Math.max(l.v / mxx * 100, 1.6).toFixed(1) + '%;background:' + (l.fort ? V5 : V4) + '"><b>' + esc(l.txt) + '</b></div>' : '<div style="width:' + Math.max(l.v / mxx * 70, 1.6).toFixed(1) + '%;background:' + (i === 0 ? V5 : V4) + '"></div><span>' + esc(l.txt) + '</span>') + '</div></div>'; }).join('') + '</div>';
     }
     case 'tableau': return '<div><div class="tl th">' + b.tete.map(function (x) { return '<div>' + esc(x) + '</div>'; }).join('') + '</div>' + b.lignes.map(function (r, i) { return '<div class="tl' + (i === 0 ? ' f' : '') + '">' + r.map(function (c) { return '<div><b>' + esc(c.b) + '</b>' + (c.s ? '<span>' + esc(c.s) + '</span>' : '') + '</div>'; }).join('') + '</div>'; }).join('') + '</div>';
-    case 'pied': return '<div class="serre"><div class="pl2 th"><div></div>' + b.rayons.map(function (r) { return '<div class="' + (r === '300' ? 'on' : '') + '">' + (r === '1000' ? '1' + NB + 'km' : r + NB + 'm') + '</div>'; }).join('') + '</div>' + b.lignes.map(function (l, i) { return '<div class="pl2' + (i === 0 ? ' f' : '') + '"><div>' + esc(l.nom) + '</div>' + b.rayons.map(function (r) { return '<div class="' + (r === '300' ? 'on' : '') + '">' + (l.d[r] != null ? l.d[r] : '–') + '</div>'; }).join('') + '</div>'; }).join('') + '</div>';
+    case 'pied': return '<div class="serre"><div class="pl2 th"><div></div>' + b.rayons.map(function (r, i) { return '<div class="' + (r === '300' ? 'on' : '') + '">' + (r === '1000' ? '1' + NB + 'km' : r + NB + 'm') + (b.minutes && b.minutes[i] ? '<small>' + b.minutes[i] + NB + 'min à pied</small>' : '') + '</div>'; }).join('') + '</div>' + b.lignes.map(function (l, i) { return '<div class="pl2' + (i === 0 ? ' f' : '') + '"><div>' + esc(l.nom) + '</div>' + b.rayons.map(function (r) { return '<div class="' + (r === '300' ? 'on' : '') + '">' + (l.d[r] != null ? l.d[r] : '–') + '</div>'; }).join('') + '</div>'; }).join('') + '</div>';
     case 'reperes': return '<div><div class="rp th"><div></div><div class="ax"><span>0</span><span>médiane</span><span>100</span></div><div>Vous</div></div>' + b.lignes.map(function (r, i) {
       return '<div class="rp' + (i === 0 ? ' f' : '') + '"><div><b>' + esc(r.libelle) + '</b><span>' + esc(r.perim) + '</span></div>' + svg(64, 8, '<line x1="1" y1="4" x2="63" y2="4" stroke="' + V2 + '" stroke-width=".8"/><line x1="32" y1="1.2" x2="32" y2="6.8" stroke="#8E928F" stroke-width=".4"/><circle cx="' + (2 + r.centile / 100 * 60).toFixed(2) + '" cy="4" r="2" fill="' + V5 + '"/>', 'Position parmi les pharmacies étudiées') + '<div>' + esc(r.valeur) + '<span>médiane : ' + esc(r.mediane) + '</span></div></div>'; }).join('') + '</div>';
     case 'quorum': return quorum(b);
@@ -233,6 +233,17 @@ function finances(b) {
 /* ---------------- carte : points et étiquettes ---------------- */
 function carteHtml(b, ctx, fond) {
   var d = dispositionCarte(b), o = [], poses = [[CX - 44, CY - 5, CX + 6, CY + 5]], nommees = 0, web = ctx.web, mm = function (x, y) { return web ? 'left:' + (x / 210 * 100).toFixed(2) + '%;top:' + (y / 297 * 100).toFixed(2) + '%' : 'left:' + x.toFixed(1) + 'mm;top:' + y.toFixed(1) + 'mm'; };
+  var kmParMm = 156543.03392 * Math.cos(b.centre.lat * Math.PI / 180) / Math.pow(2, d.z) * PXMM / 1000, ech = null, anneaux = false;
+  if (!web) {
+    /* Échelle À PIED (Will, 03/12/2026) : cercles de 5, 10 et 15 minutes de marche (PUR.MARCHE_KMH, à vol d'oiseau) ; dessinés seulement s'ils se lisent */
+    var rr = [5, 10, 15].map(function (m) { return PUR.MARCHE_KMH * m / 60 / kmParMm; });
+    if (rr[0] >= 2.5) {
+      anneaux = true;
+      o.push('<svg class="rappel anneaux" viewBox="0 0 210 297">' + rr.map(function (r, i) { return '<circle cx="' + CX + '" cy="' + CY + '" r="' + r.toFixed(2) + '"/>' + (r >= 9 ? '<text x="' + CX + '" y="' + (CY - r - 1.2).toFixed(2) + '">' + (5 * (i + 1)) + NB + 'min à pied</text>' : ''); }).join('') + '</svg>');
+    }
+    var cible = 32 * kmParMm, pas = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50].filter(function (x) { return x <= cible; }).pop() || 0.1;
+    ech = { km: pas, mm: pas / kmParMm };
+  }
   o.push('<i class="dot ph" style="' + mm(CX, CY) + '"></i>');
   if (!web) o.push('<div class="lab l moi" style="' + mm(CX, CY) + '"><b>Votre pharmacie</b></div>');
   d.vus.forEach(function (v, i) {
@@ -252,7 +263,7 @@ function carteHtml(b, ctx, fond) {
   });
   var hors = d.hors.slice(0, 6).map(function (v) { return esc(v.p.nom) + ' (' + PUR.n1(v.p.km) + NB + 'km)'; });
   if (d.hors.length > 6) hors.push('et ' + n0(d.hors.length - 6) + ' autres');
-  return { svgs: o.join(''), hors: hors, nbHors: d.hors.length, vus: d.vus, nommees: nommees, fond: fond };
+  return { svgs: o.join(''), hors: hors, nbHors: d.hors.length, vus: d.vus, nommees: nommees, fond: fond, ech: ech, anneaux: anneaux };
 }
 
 /* ---------------- pages ---------------- */
@@ -267,7 +278,7 @@ function pageHtml(p, ctx) {
     var cb = p.contenus[0], cr = carteHtml(cb, ctx, ctx.fonds && ctx.fonds.carte);
     var fd = cr.fond ? 'background-image:url(' + cr.fond + ')' : '';
     if (ctx.web) return '<section id="' + id + '" data-id="' + p.id + '" class="page pleine webcarte"><h1>' + esc(p.titre) + '</h1><div class="corps"><div class="carte-fond" style="' + fd + '">' + cr.svgs + '</div><div id="fiche-carte" class="fiche" aria-live="polite">Touchez un point pour lire la fiche de la pharmacie.</div>' + (cr.hors.length ? '<p class="note">Hors carte, à vol d’oiseau : ' + cr.hors.join(', ') + '.</p>' : '') + '</div></section>';
-    return '<section id="' + id + '" data-id="' + p.id + '" class="page pleine"><div class="carte-fond" style="' + fd + '"></div>' + cr.svgs + '<div class="carte-titre"><h1>' + esc(p.titre) + '</h1></div><div class="carte-bas">' + (cb.points.length === 1 && cr.nommees === 1 ? 'La pharmacie voisine est nommée sur la carte.' : cr.nommees >= cb.points.length ? 'Les ' + esc(n0(cr.nommees)) + ' pharmacies voisines sont nommées sur la carte.' : esc(n0(cb.points.length)) + ' pharmacies voisines : ' + esc(n0(cr.nommees)) + ' nommées sur la carte' + (cr.vus.length - cr.nommees > 0 ? ', ' + esc(n0(cr.vus.length - cr.nommees)) + (cr.vus.length - cr.nommees === 1 ? ' simple point' : ' simples points') : '') + (cr.nbHors > 0 ? ', ' + esc(n0(cr.nbHors)) + ' hors carte' : '') + '.') + ' Distances à vol d’oiseau.' + (cr.hors.length ? ' Hors carte : ' + cr.hors.join(', ') + '.' : '') + '</div>' + (cr.fond ? '<span class="ign">© IGN</span>' : '') + (p.chapitre ? '<div class="chap">' + esc(p.chapitre) + '</div>' : '') + piedHtml(p) + '</section>';
+    return '<section id="' + id + '" data-id="' + p.id + '" class="page pleine"><div class="carte-fond" style="' + fd + '"></div>' + cr.svgs + '<div class="carte-titre"><h1>' + esc(p.titre) + '</h1></div><div class="carte-bas">' + (cr.ech ? '<span class="echelle"><svg viewBox="0 0 ' + cr.ech.mm.toFixed(2) + ' 3" style="width:' + cr.ech.mm.toFixed(2) + 'mm;height:3mm" aria-hidden="true"><path d="M.2 .4V2.6H' + (cr.ech.mm - .2).toFixed(2) + 'V.4"/></svg><b>' + esc(cr.ech.km < 1 ? PUR.n0(cr.ech.km * 1000) + NB + 'm' : PUR.n0(cr.ech.km) + NB + 'km') + '</b> ' + esc(PUR.dureePied(cr.ech.km)) + '</span>' : '') + (cb.points.length === 1 && cr.nommees === 1 ? 'La pharmacie voisine est nommée sur la carte.' : cr.nommees >= cb.points.length ? 'Les ' + esc(n0(cr.nommees)) + ' pharmacies voisines sont nommées sur la carte.' : esc(n0(cb.points.length)) + ' pharmacies voisines : ' + esc(n0(cr.nommees)) + ' nommées sur la carte' + (cr.vus.length - cr.nommees > 0 ? ', ' + esc(n0(cr.vus.length - cr.nommees)) + (cr.vus.length - cr.nommees === 1 ? ' simple point' : ' simples points') : '') + (cr.nbHors > 0 ? ', ' + esc(n0(cr.nbHors)) + ' hors carte' : '') + '.') + ' Distances à vol d’oiseau.' + (cr.anneaux ? ' Cercles : 5, 10 et 15' + NB + 'minutes à pied (' + PUR.MARCHE_KMH + NB + 'km/h).' : cr.ech ? ' À cette échelle, 15' + NB + 'minutes à pied (1' + NB + 'km) ne se dessinent pas.' : '') + (cr.hors.length ? ' Hors carte : ' + cr.hors.join(', ') + '.' : '') + '</div>' + (cr.fond ? '<span class="ign">© IGN</span>' : '') + (p.chapitre ? '<div class="chap">' + esc(p.chapitre) + '</div>' : '') + piedHtml(p) + '</section>';
   }
   var corps = p.contenus.map(function (b) { return bloc(b, ctx); }).join('');
   return '<section id="' + id + '" data-id="' + p.id + '" class="page' + (p.sombre ? ' sombre' : '') + '">' + (p.sombre ? '<div class="lumv"></div>' : '<div class="lum"></div>') + (p.chapitre ? '<div class="chap">' + esc(p.chapitre) + '</div>' : '') + '<h1>' + esc(p.titre) + '</h1><div class="corps' + (p.dense ? ' dense' : '') + '">' + corps + '</div>' + piedHtml(p) + '</section>';

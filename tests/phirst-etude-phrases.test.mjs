@@ -25,13 +25,11 @@ describe('réécritures d’affichage restantes', () => {
     assert.equal(M.reecrire(null), '')
     assert.equal(M.reecrire('société lue périmée : comptes de l\'ancien exploitant non repris'), 'société non à jour à l\'annuaire : comptes de l\'ancien exploitant non repris')
     assert.equal(M.reecrire('dont société lue périmée à l\'annuaire'), 'dont société non à jour à l\'annuaire')
-    assert.match(js, /esc\(tx\(c\.texte\)\)/, 'les textes passent toujours par esc() avant d’entrer dans le HTML')
   })
   test('le code n’écrit pas ces phrases en dur, et les listes retirées ne reviennent pas', () => {
     for (const t of ['À demander au pharmacien', 'Question au pharmacien', 'chez ce pharmacien', 'lue périmée à l\\\'annuaire\''])
       assert.ok(!js.includes(t), t)
     assert.ok(!/var REECRITURES|var GROS_SIREN|function masquerGros/.test(js))
-    assert.match(js, /\/\[\?!\.…\]\$\//, 'pas de point après un titre qui finit par ? ! . …')
   })
 })
 

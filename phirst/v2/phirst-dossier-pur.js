@@ -22,6 +22,25 @@ function pc0(x) { return n0(x) + NB + '%'; }
 function eur(x) { return n0(x) + NB + '€'; }
 function meur(x) { return n2(x / 1e6) + NB + 'M€'; }
 function km1(x) { return n1(x) + NB + 'km'; }
+/* Échelle À PIED (Will, 03/12/2026, piste A cliquée) : les zones de l'étude restent celles de la VOITURE (zone de clientèle, aucun recalcul) ;
+   l'ordre d'échelle se dit À PIED. Marche comptée à 4 km/h à vol d'oiseau, soit 15 minutes par kilomètre (IGN, profil piéton, mesuré le 03/12
+   sur La Forêt et Le Long Cours : 0,35 km en 5 minutes, 0,96 km en 15 minutes ; expertise/etape4-app/a-pied-2026-12-03). Un seul réglage. */
+var MARCHE_KMH = 4;
+function minPied(km) { return Math.max(1, Math.round(km / MARCHE_KMH * 60)); }
+function dureePied(km) {
+  var m = minPied(km); if (m < 60) return m + NB + 'min à pied'; if (m > 120) return 'plus de deux heures à pied';
+  var h = Math.floor(m / 60), r = Math.round((m % 60) / 5) * 5; if (r === 60) { h++; r = 0; }
+  return h + NB + 'h' + (r ? NB + (r < 10 ? '0' : '') + r : '') + ' à pied';
+}
+function distKm(a, b, c, d) { var R = Math.PI / 180, x = Math.sin((c - a) * R / 2), y = Math.sin((d - b) * R / 2), h = x * x + Math.cos(a * R) * Math.cos(c * R) * y * y; return 12742 * Math.asin(Math.min(1, Math.sqrt(h))); }
+/* portée d'une zone voiture : point du contour le plus loin de la pharmacie, à vol d'oiseau (km), ou null */
+function portee(L, k) {
+  var z = (L.e.zones || {})[k], c = z && z.contour; if (!Array.isArray(c) || !c.length || !nombre(L.m.lat) || !nombre(L.m.lon)) return null;
+  var mx = 0; c.forEach(function (q) { if (Array.isArray(q) && nombre(q[0]) && nombre(q[1])) mx = Math.max(mx, distKm(L.m.lat, L.m.lon, q[1], q[0])); });
+  return mx > 0 ? mx : null;
+}
+function kmArrondi(x) { return x < 10 ? km1(x) : n0(x) + NB + 'km'; }
+function echellePied(L, k) { var p = portee(L, k); return p == null ? '' : 'jusqu’à ' + kmArrondi(p) + ', ' + dureePied(p); }
 function mot(n) { return n >= 0 && n <= 12 && n === Math.floor(n) ? MOTS[n] : n0(n); }
 function motF(n) { return n === 1 ? 'une' : mot(n); }
 function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -188,7 +207,7 @@ function pcFin(x, arrondi) { return x > 0 && arrondi === 0 ? 'moins de 1' + NB +
 function lc(s) { s = String(s || ''); return s.charAt(0).toLowerCase() + s.slice(1); }
 
 /* ================================================================ pages ================================================================ */
-var CH = { patients: 'Vos patients', place: 'Votre place', transfert: 'Transfert', outils: 'Vos outils', agir: 'Pour agir' };
+var CH = { pied: 'À pied', patients: 'Vos patients', place: 'Votre place', transfert: 'Transfert', outils: 'Vos outils', agir: 'Pour agir' };
 var TOPICS = { ages: 'Âges des habitants', evolution: 'Évolution, projection 2028', marche: 'Marché du médicament', revenus: 'Revenus, ménages pauvres', ete: 'L’été',
   seuls: '80 ans et plus, seuls', emplois: 'Emplois et entrants', gammes: 'Gammes qui ressortent', grille: 'Grille des rayons', regles8: 'Gammes sans signal particulier',
   rayons: 'Dépense nationale par rayon', naturelle: 'Zone naturelle et rang', fermeture: 'Si une pharmacie fermait', carte: 'Carte des pharmacies', tableau: 'Tableau des voisines',
@@ -240,7 +259,7 @@ function pAges(L) {
   if (p17 != null) items.push({ fig: pc(p17), s: 'moins de 18 ans.', p: p17 > 0 ? 'Environ un habitant sur ' + n0(Math.round(100 / p17)) + ' a moins de 18 ans.' : 'Aucun enfant compté dans cette zone.' });
   var cent = L.rep.part_65_10 && nombre(L.rep.part_65_10.centile_national) ? L.rep.part_65_10.centile_national : null;
   if (zk === '10' && cent != null && items.length) items[0].p += ' ' + (cent >= 50 ? 'À 10' + NB + 'minutes : plus que chez ' + n0(cp(cent)) + NB + '% des pharmacies étudiées en France.' : 'À 10' + NB + 'minutes : moins que chez ' + n0(cp(100 - cent)) + NB + '% des pharmacies étudiées en France.');
-  return page('ages', CH.patients, titreOk(titre), [{ t: 'barre', titre: n0(z.habitants) + NB + 'habitants à moins de ' + zk + NB + 'minutes en voiture.', segments: segs }, cols(items),
+  return page('ages', CH.patients, titreOk(titre), [{ t: 'barre', titre: n0(z.habitants) + NB + 'habitants à moins de ' + zk + NB + 'minutes en voiture' + (echellePied(L, zk) ? ' (' + echellePied(L, zk) + ').' : '.'), segments: segs }, cols(items),
     note((L.repli ? repliTexte(L) + ' ' : '') + 'INSEE, Filosofi : âges 2021 des carrés de 200 m, habitants recalés sur la population 2023 ; temps de trajet IGN. Habitants à l’année : les vacanciers n’y sont pas.')],
     { donnees: [p65, p80, p17, c5, z.habitants, cent != null ? cp(cent) : null, cent != null ? cp(100 - cent) : null] });
 }
@@ -438,7 +457,7 @@ function pNaturelle(L) {
   if (rang != null && sur && sur > 1) items.push({ fig: rang === 1 ? '1ʳᵉ' : n0(rang) + 'ᵉ', s: 'sur ' + n0(sur) + ' pharmacies à 15' + NB + 'minutes.', p: 'Classement par le nombre d’habitants dont chacune est la plus proche.' });
   if (z65 != null) items.push({ fig: pc(z65), s: '65 ans et plus dans cette zone.', p: c65 != null ? (c65 >= 50 ? 'Plus que pour ' + n0(cp(c65)) + NB + '% des officines de métropole.' : 'Moins que pour ' + n0(cp(100 - c65)) + NB + '% des officines de métropole.') : 'Part des 65 ans et plus dans la zone naturelle.' });
   if (c != null) items.push({ fig: pc0(cp(100 - c)), s: 'des officines étudiées en ont davantage.', p: 'Officines de métropole dont la zone naturelle compte plus d’habitants que la vôtre.' });
-  var h15 = (L.z['15'] || {}).habitants, plusLoin = nombre(h15) && n > h15 ? para('Ce nombre dépasse celui de la zone de 15' + NB + 'minutes (' + n0(h15) + ' habitants) : la zone naturelle n’a pas de limite de distance. Elle compte aussi des habitants à plus de 15' + NB + 'minutes en voiture dont votre pharmacie reste la plus proche à vol d’oiseau.') : null;      // 30/11 (restes n° 4) : zn_habitants = carrés rattachés à la pharmacie la plus proche, sans limite de distance (zone_naturelle.py)
+  var h15 = (L.z['15'] || {}).habitants, plusLoin = nombre(h15) && n > h15 ? para('Ce nombre dépasse celui de la zone de 15' + NB + 'minutes (' + n0(h15) + ' habitants) : la zone naturelle n’a pas de limite de distance. Elle compte aussi des habitants au-delà de la zone de 15' + NB + 'minutes en voiture' + (echellePied(L, '15') ? ' (' + echellePied(L, '15') + ')' : '') + ' dont votre pharmacie reste la plus proche à vol d’oiseau.') : null;      // 30/11 (restes n° 4) : zn_habitants = carrés rattachés à la pharmacie la plus proche, sans limite de distance (zone_naturelle.py)
   // 30/11 soir (contre-relecture) : « presque toutes » s'écrivait dès 75 % ; la part dite suit maintenant le centile (75, 90, 95)
   var plusAgeeQue = c65 >= 95 ? 'presque toutes les autres' : c65 >= 90 ? 'neuf officines sur dix' : 'trois officines sur quatre';
   var bdl = z65 != null && c65 != null && c65 >= 75 && n < 3000 ? bande(n0(n) + ' habitants, c’est peu', 'Mais ils sont ' + (c65 >= 90 ? 'très ' : '') + 'âgés : la zone naturelle est plus âgée que celle de ' + plusAgeeQue + '.') : null;
@@ -469,7 +488,10 @@ function pCarte(L) {
   var V = voisines(L).filter(function (p) { return nombre(p.zone_min) && p.zone_min <= +L.zc; });
   if (!nombre(L.m.lat) || !nombre(L.m.lon) || !V.length) return null;
   var n10 = V.filter(function (p) { return p.zone_min <= 10; }).length;
-  var titre = cap(motF(V.length)) + ' ' + pl(V.length, 'pharmacie voisine', 'pharmacies voisines') + ' à moins de ' + L.zc + NB + 'minutes' + (n10 && L.zc === '15' ? ', dont ' + mot(n10) + ' à moins de 10.' : '.');
+  // « en voiture » : la carte porte aussi les cercles « à pied » (03/12/2026) ; titre de 80 signes au plus, raccourci par paliers
+  var dont = n10 && L.zc === '15' ? ', dont ' + mot(n10) + ' à moins de 10.' : '.', quoi = pl(V.length, 'pharmacie voisine', 'pharmacies voisines'), qui = cap(motF(V.length)) + ' ';
+  var titre = [qui + quoi + ' à moins de ' + L.zc + NB + 'minutes en voiture' + dont, qui + pl(V.length, 'voisine', 'voisines') + ' à moins de ' + L.zc + NB + 'minutes en voiture' + dont, qui + quoi + ' à moins de ' + L.zc + NB + 'minutes en voiture.']
+    .filter(function (t) { return t.length <= 80; })[0] || qui + pl(V.length, 'voisine', 'voisines') + ' à moins de ' + L.zc + NB + 'minutes en voiture.';
   return page('carte', CH.place, titreOk(titre), [{ t: 'carte', centre: { lat: L.m.lat, lon: L.m.lon, nom: nomPharmacie(L) },
     points: V.map(function (p) { return { nom: nomVoisine(p), commune: commune(p.commune), lat: p.lat, lon: p.lon, km: p.distance_km, min: p.zone_min, a_confirmer: !!p.a_confirmer }; }) }],
     { donnees: [V.length, n10], pleine: true });
@@ -485,7 +507,7 @@ function pTableau(L) {
   if (!V.length) return null;
   var lignes = V.slice(0, 11).map(function (p) {
     var v = derniereVente(p), vt = !v ? 'aucune publiée' : jj(v.date_publication) + (v.prix && nombre(v.prix.valeur) ? ' · ' + meur(v.prix.valeur) : ' · prix non publié');
-    return [{ b: nomVoisine(p), s: commune(p.commune) + (p.a_confirmer ? ' · à confirmer' : '') }, { b: km1(p.distance_km), s: p.zone_min + NB + 'min' }, { b: groupe(p) }, { b: vt }];
+    return [{ b: nomVoisine(p), s: commune(p.commune) + (p.a_confirmer ? ' · à confirmer' : '') }, { b: km1(p.distance_km), s: dureePied(p.distance_km).replace(/ à pied$/, '').replace('plus de deux heures', 'plus de 2' + NB + 'h') }, { b: groupe(p) }, { b: vt }];
   });
   var seuil5 = ilYaCinqAns(L), listees = V.slice(0, lignes.length);
   var ventes5 = listees.map(derniereVente).filter(function (v) { return v && v.date_publication >= seuil5; });      // une voisine compte une fois : sa dernière vente publiée, dans les cinq ans avant la date de l'étude
@@ -494,8 +516,8 @@ function pTableau(L) {
   if (V.length === 1) titre = ventes5.length ? 'Une vente de fonds publiée en cinq ans chez votre voisine.' : 'Aucune vente de fonds publiée en cinq ans chez votre voisine.';
   var mm = Math.max.apply(null, V.map(function (p) { return p.zone_min; })), rayon = mm <= 5 ? 5 : mm <= 10 ? 10 : 15;
   var reste = V.length - lignes.length, plus = reste > 0 ? ' ' + n0(reste) + ' ' + pl(reste, 'autre voisine à moins de', 'autres voisines à moins de') + ' ' + rayon + NB + 'minutes ' + pl(reste, 'n’est pas listée.', 'ne sont pas listées.') : '';
-  return page('tableau', CH.place, titreOk(titre), [{ t: 'tableau', tete: ['Pharmacie', 'Distance, zone', 'Groupement (à vérifier)', 'Dernière vente de fonds publiée'], lignes: lignes },
-    note('Distances à vol d’oiseau. Groupement : relevé ' + dateGroupement(L) + ' ; « non connu » ne veut pas dire « indépendante ». Ventes : BODACC, prix de l’acte, hors stock.' + plus)],
+  return page('tableau', CH.place, titreOk(titre), [{ t: 'tableau', tete: ['Pharmacie', 'Distance, à pied', 'Groupement (à vérifier)', 'Dernière vente de fonds publiée'], lignes: lignes },
+    note('Distances à vol d’oiseau ; temps à pied comptés à ' + MARCHE_KMH + NB + 'km/h. Toutes ces voisines sont dans la zone de ' + rayon + NB + 'minutes en voiture. Groupement : relevé ' + dateGroupement(L) + ' ; « non connu » ne veut pas dire « indépendante ». Ventes : BODACC, prix de l’acte, hors stock.' + plus)],
     { donnees: [V.length, ventes5.length, Math.min(V.length, lignes.length)] });
 }
 
@@ -517,9 +539,11 @@ function pPied(L) {
   var titre = a300.length === 0 ? 'Aucun commerce de passage à moins de 300 mètres de votre porte.' : 'À 300 mètres : ' + a300.slice(0, 3).map(function (l) { return l.a300 === 1 ? INDEF[l.id] : (l.a300 > 1 ? mot(l.a300) + ' ' + (PLUR[l.id] || l.nom.toLowerCase()) : INDEF[l.id]); }).join(', ').replace(/, ([^,]*)$/, ' et $1') + '.';
   if (titre.length > 76) titre = 'À 300 mètres de votre porte : ' + mot(a300.length) + ' types de commerces ou de services.';
   var ecole = (L.e.lieux || []).filter(function (l) { return l.type === 'ecole'; })[0];
-  return page('pied', CH.place, titreOk(titre), [{ t: 'pied', rayons: R, lignes: lignes },
+  var ech = ['5', '10', '15'].map(function (k, i) { var p = portee(L, k); return p == null ? null : (i === 0 ? 'la zone de ' : 'celle de ') + k + NB + 'minutes va jusqu’à ' + kmArrondi(p) + ' (' + dureePied(p) + ')'; }).filter(Boolean);
+  return page('pied', CH.pied, titreOk(titre), [{ t: 'pied', rayons: R, minutes: R.map(function (r) { return minPied(r / 1000); }), lignes: lignes },
+    bande('15' + NB + 'minutes à pied : environ 1' + NB + 'km.', ech.length === 3 ? 'Les chiffres de l’étude portent sur la zone de clientèle, comptée en voiture. Ramenée à la marche, ' + ech.join(', ').replace(/, ([^,]*)$/, ' et $1') + '.' : 'Les chiffres de l’étude portent sur la zone de clientèle, comptée en voiture.'),
     ecole ? para('L’école la plus proche est ' + (ecole.nom ? officiel(texte(String(ecole.nom).replace(/^Ecole/, 'École'))) : 'une école') + ', à ' + n0(ecole.distance_m) + NB + 'm à vol d’oiseau.') : null,
-    note('Nombre d’établissements à moins de chaque distance (INSEE, Base permanente des équipements 2025 ; Éducation nationale pour les écoles). Un zéro : aucun établissement à cette distance. Un tiret : distance non comptée (l’absence de chiffre n’est pas une absence d’établissement). Seuls les établissements ouverts au répertoire SIRENE au 01/11/2026 sont comptés. Ce sont des établissements, pas des passages.')],
+    note('Nombre d’établissements à moins de chaque distance, à vol d’oiseau ; temps à pied comptés à ' + MARCHE_KMH + NB + 'km/h (INSEE, Base permanente des équipements 2025 ; Éducation nationale pour les écoles). Un zéro : aucun établissement à cette distance. Un tiret : distance non comptée (l’absence de chiffre n’est pas une absence d’établissement). Seuls les établissements ouverts au répertoire SIRENE au 01/11/2026 sont comptés. Ce sont des établissements, pas des passages.')],
     { donnees: [a300.length].concat(a300.map(function (l) { return l.a300; })) });
 }
 
@@ -759,7 +783,7 @@ function pPlan(L, N) {
   return page('plan', CH.agir, titreOk(cap(motF(a.length)) + ' ' + pl(a.length, 'action', 'actions') + ' à cocher.'), [{ t: 'plan', actions: a.map(function (x) { return { texte: typeof x[1] === 'function' ? x[1](L) : x[1], page: N[x[0]], cle: x[0] }; }) }], { donnees: [a.length], renvois: a.map(function (x) { return x[0]; }) });
 }
 
-var SRC_COURT = { isochrone: 'IGN, temps de trajet en voiture', carreaux: 'INSEE, Filosofi : âges, revenus (carrés de 200 m)', rp2023: 'INSEE, recensement de la population', histo: 'INSEE, séries historiques de population', tourisme: 'INSEE, hébergements touristiques', bpe_sante: 'INSEE, Base permanente des équipements (santé)',
+var SRC_COURT = { isochrone: 'IGN, zones de 5, 10 et 15 minutes en voiture', carreaux: 'INSEE, Filosofi : âges, revenus (carrés de 200 m)', rp2023: 'INSEE, recensement de la population', histo: 'INSEE, séries historiques de population', tourisme: 'INSEE, hébergements touristiques', bpe_sante: 'INSEE, Base permanente des équipements (santé)',
   bpe_commerce: 'INSEE, Base permanente des équipements (commerces)', finess: 'Ministère de la Santé, FINESS', sitadel: 'Sitadel, logements autorisés', zonage: 'ARS, zonage des médecins', ameli: 'Assurance Maladie, âge des généralistes', quorum: 'Code de la santé publique L5125-4 (quorum)',
   bodacc: 'BODACC, ventes de fonds', annuaire: 'Annuaire des entreprises (INSEE, INPI)', rpps: 'Annuaire Santé (RPPS)', education: 'Éducation nationale, annuaire', qpv: 'ANCT, quartiers prioritaires', osm: 'OpenStreetMap, contributeurs', groupement: 'Relevé des groupements de pharmacies', calcul_d: 'Nos calculs',
   houot: 'Houot, thèse', labart: 'Labart, thèse', apl: 'DREES, accessibilité potentielle localisée (APL)', moniteur_pda_2026: 'Le Moniteur des pharmacies, PDA en officine', moniteur_pda_2025: 'Le Moniteur des pharmacies, PDA : 10 chiffres', lesne: 'Lesne, thèse', prevost: 'Prévost, thèse', insee_pop_historique: 'INSEE, séries historiques de population', csp: 'Code de la santé publique L5125-3 à L5125-6-1 (transfert)', csp_locaux: 'Code de la santé publique R. 5125-33-13 (locaux)', drees_depenses: 'DREES, dépenses de santé', drees_comptes: 'DREES, comptes de la santé', gammes: 'Règles « gamme proposée »', csp_regroupement: 'Code de la santé publique L5125-5' };
@@ -892,7 +916,7 @@ function pEssentiel(L, N) {
 }
 
 function pSommaire(L, pagesList) {
-  var chs = [], ordre = [CH.patients, CH.place, CH.transfert, CH.outils, CH.agir];
+  var chs = [], ordre = [CH.pied, CH.patients, CH.place, CH.transfert, CH.outils, CH.agir];
   ordre.forEach(function (nom) {
     var ps = pagesList.filter(function (p) { return p.chapitre === nom && !/^nsp\d/.test(p.id); });
     if (ps.length) chs.push({ nom: nom, du: ps[0].num, au: pagesList.filter(function (p) { return p.chapitre === nom; }).slice(-1)[0].num, items: ps.map(function (p) { return { texte: TOPICS[p.id] || p.id, page: p.num }; }) });
@@ -911,8 +935,8 @@ function pages(etude, marque, opts) {
   var L = lire(etude); L.zk = opts.zone === '5' || opts.zone === '15' ? opts.zone : '10'; zoneAssezPeuplee(L); L.zc = opts.zone ? L.zk : '15';   // carte, tableau des voisines et EHPAD : tout le périmètre de 15 minutes dans le PDF
   var N = {};
   // 1re passe : toutes les pages hors renvois ; 2e passe : les pages à renvois (essentiel, regles8, plan, sommaire) reçoivent les numéros
-  var corps = [pAges(L), pEvolution(L), pMarche(L), pRevenus(L), pEte(L), pSeuls(L), pEmplois(L), pGammes(L), pGrille(L), pRegles8(L, 0), pRayons(L),
-    pNaturelle(L), pFermeture(L), pCarte(L), pTableau(L), pPied(L), pPrescripteurs(L), pGeneralistes(L), pReperes(L),
+  var corps = [pPied(L), pAges(L), pEvolution(L), pMarche(L), pRevenus(L), pEte(L), pSeuls(L), pEmplois(L), pGammes(L), pGrille(L), pRegles8(L, 0), pRayons(L),
+    pNaturelle(L), pFermeture(L), pCarte(L), pTableau(L), pPrescripteurs(L), pGeneralistes(L), pReperes(L),
     pQuorum(L), pRegles(L), pMal(L), pRegroupement(L), pRobot(L), pRoi(L), pEhpad1(L), pEhpad2(L), pLocaux(L), pAgencement(L)].filter(Boolean);
   L.limites = corps.filter(limiteSeule).map(function (p) { return p.limite; }); corps = corps.filter(function (p) { return !limiteSeule(p); });
   var presentes = {}; corps.forEach(function (p) { presentes[p.id] = p; }); presentes.essentiel = 1;
@@ -943,7 +967,7 @@ function pages(etude, marque, opts) {
   return P.map(function (p) { var q = profond(p, typo); q.num = p.num; q.total = total; q.nom = nomPharmacie(L); return q; });
 }
 
-var API = { dateDossier: dateDossier, formuleImprimee: formuleImprimee, officiel: officiel, cp: cp, horairesImprimes: horairesImprimes, pages: pages, pret: pret, formatNouveau: formatNouveau, deCommune: deCommune, aCommune: aCommune, esc: esc, typo: typo, texte: texte, taux: taux, MSG_ANCIEN: MSG_ANCIEN, MSG_HORS: MSG_HORS, horsHexagone: horsHexagone, TOPICS: TOPICS, nomPharmacie: nomPharmacie, n0: n0, n1: n1, pc: pc, mot: mot, montant: montant, arrondiSomme: arrondiSomme, titreEmplois: titreEmplois, EFFECTIF_MIN: EFFECTIF_MIN };
+var API = { dateDossier: dateDossier, formuleImprimee: formuleImprimee, officiel: officiel, cp: cp, horairesImprimes: horairesImprimes, pages: pages, pret: pret, formatNouveau: formatNouveau, deCommune: deCommune, aCommune: aCommune, esc: esc, typo: typo, texte: texte, taux: taux, MSG_ANCIEN: MSG_ANCIEN, MSG_HORS: MSG_HORS, horsHexagone: horsHexagone, TOPICS: TOPICS, nomPharmacie: nomPharmacie, n0: n0, n1: n1, pc: pc, mot: mot, montant: montant, arrondiSomme: arrondiSomme, titreEmplois: titreEmplois, EFFECTIF_MIN: EFFECTIF_MIN, MARCHE_KMH: MARCHE_KMH, minPied: minPied, dureePied: dureePied };
 if (typeof window !== 'undefined') window.ETUDE_DOSSIER_PUR = API;
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

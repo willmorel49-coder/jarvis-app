@@ -1,6 +1,7 @@
-// Étape 5c (27/11/2026) : le rendu commun « m1 · Le dossier vivant » (phirst/v2/phirst-etude-m1.js), partagé par JARVIS et Phirst.
-// Données d'essai INVENTÉES (aucune vraie pharmacie dans le dépôt). Si les vrais fichiers fabriqués existent sur ce Mac, un test de plus rejoue
-// recoller(sans, sommes) contre l'étude complète pour les 6 témoins. Le rendu à l'écran, lui, se contrôle sous WebKit (banc hors dépôt).
+// Le module commun aux deux apps (phirst/v2/phirst-etude-m1.js). Depuis le 03/12/2026 (décision de Will, « Juste le PDF ») il n'ouvre plus l'écran
+// interactif : monter() montre le Dossier PDF à l'écran, avec un bouton Imprimer. Les tests de l'ancien écran (réglette, chapitres, graphiques, carte,
+// boutons « Imprimer le dossier complet » / « Version à cliquer », feuille phirst-etude-m1.css) sont partis avec lui ; le contenu du dossier est gardé
+// par tests/phirst-dossier*.test.mjs. Données d'essai INVENTÉES ; les 6 témoins réels ne sont relus que si leurs fichiers existent sur ce Mac.
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -12,29 +13,26 @@ const req = createRequire(import.meta.url)
 const M = req('../phirst/v2/phirst-etude-m1.js')
 const lire = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8')
 const js = lire('../phirst/v2/phirst-etude-m1.js')
-const css = lire('../phirst/v2/phirst-etude-m1.css')
 
 describe('contrat : ce que les deux apps appellent', () => {
   test('les noms et la date du dossier', () => {
-    assert.deepEqual(Object.keys(M).sort(), ['FERMEES', 'MSG_RETENUE', 'RETENUES', 'VERSION_DONNEES', 'degonfler', 'fermee', 'monter', 'pret', 'recoller', 'reecrire', 'retenue'])   // 01/12 : RETENUES, retenue, MSG_RETENUE (études retenues)
+    assert.deepEqual(Object.keys(M).sort(), ['FERMEES', 'MSG_RETENUE', 'RETENUES', 'RE_EUROS', 'VERSION_DONNEES', 'cssPourOmbre', 'degonfler', 'fermee', 'monter', 'pourTelepro', 'pret', 'recoller', 'reecrire', 'retenue'])
     assert.match(M.VERSION_DONNEES, /^\d{4}-\d{2}-\d{2}$/)
-    for (const f of ['recoller', 'degonfler', 'pret', 'monter']) assert.equal(typeof M[f], 'function')
+    for (const f of ['recoller', 'degonfler', 'pret', 'monter', 'pourTelepro', 'cssPourOmbre']) assert.equal(typeof M[f], 'function')
     assert.match(js, /window\.ETUDE_M1 = API/)
     assert.match(js, /document\.currentScript/)
   })
-  test('monter rend demonter et imprimer ; imprimer lance l’impression sans aucun mode', () => {
-    assert.match(js, /return \{ demonter: demonter, imprimer: imprimer \}/)
-    assert.match(js, /function imprimer\(\) \{ win\.print\(\); \}/)
-    assert.match(js, /addEventListener\('change', surMq\)/); assert.match(js, /removeEventListener\('change', surMq\)/)
+  test('monter est le dossier à l’écran : même contrat { demonter, imprimer }, les deux apps passent par lui sans autre changement', () => {
+    assert.match(js, /monter: monterDossier[,}\s]/)
+    assert.match(js, /return \{ demonter: demonter, imprimer: imprimer \};\n\}\n\nvar API/)
+    assert.match(lire('../crm/v2/v2-carte-secteur.js'), /window\.ETUDE_M1\.monter\(c\.firstChild, e, \{ vue: 'yann', theme: 'phirst', marque: S\.marque,/)
+    assert.match(lire('../phirst/v2/phirst-etude.js'), /window\.ETUDE_M1\.monter\(c\.firstChild, x\.e, \{ vue: x\.vue,/)
   })
-  test('une seule étude : plus de vue jarvis, plus de partie ajoutée par JARVIS ; JARVIS demande le thème Phirst', () => {
-    assert.match(js, /var vue = opts\.vue === 'telepro' \? 'telepro' : 'yann';/)
-    assert.ok(!/chezIntegral|surCarte|em1-integral|em1-collab|data-vue=jarvis|em1-astre/.test(js + css))
+  test('JARVIS ouvre la même étude que Phirst (vue yann, thème Phirst), sans partie « Chez Intégral »', () => {
     const ecran = lire('../crm/v2/v2-carte-secteur.js')
-    assert.match(ecran, /monter\(c\.firstChild, e, \{ vue: 'yann', theme: 'phirst', marque: S\.marque,/)
     assert.ok(!/partIntegral|chezIntegral|carteIntegral|Nos clientes/.test(ecran), 'aucune partie « Chez Intégral » dans l’étude, même à l’écran')
     assert.match(ecran, /classList\.add\('pe-theme-phirst'\)/); assert.match(ecran, /classList\.remove\('pe-theme-phirst'\)/)
-    assert.match(lire('../crm/v2/v2-carte-etude.css'), /#pe\.pe-theme-phirst\{/)
+    assert.ok(!/chez\s+int[ée]gral/i.test(js))
   })
   test('la marque est lue dans la base Phirst : même adresse et même clé publique que phirst/v2/index.html, aucune coordonnée écrite', () => {
     const ecran = lire('../crm/v2/v2-carte-secteur.js'), html = lire('../phirst/v2/index.html')
@@ -45,138 +43,98 @@ describe('contrat : ce que les deux apps appellent', () => {
     assert.match(ecran, /\/rest\/v1\/rpc\/phirst_marque_publique/)
     assert.ok(!/@phirst\.fr|0[1-9]([ .\u00a0]?\d\d){4}/.test(ecran.slice(ecran.indexOf('var PH_URL'), ecran.indexOf('function monterCarteEtude'))))
   })
-})
-
-describe('retraits demandés par Will (28/11)', () => {
-  test('la marge PDA de 2014 ne s’affiche ni ne s’imprime : toutes les listes de valeurs passent par le filtre', () => {
-    assert.match(js, /var RETIREES = \['pda_marge_2014'\];/)
-    assert.match(js, /return RETIREES\.indexOf\(v\.id\) < 0 && !\(tel && v\.somme\);/)
-    assert.equal((js.slice(js.indexOf('function monter')).match(/b\.valeurs/g) || []).length, 2, 'dans le rendu, seuls valeurs(b) et val(b, id) lisent b.valeurs (masquerGros, avant le rendu, lit les valeurs pour les effacer)')
-    assert.ok(!/pda_marge_2014/.test(js.replace("var RETIREES = ['pda_marge_2014'];", '')))
-  })
   test('le bouton « Imprimer » de la barre JARVIS reste caché quand il porte hidden', () => {
     assert.match(lire('../crm/v2/v2-carte-etude.css'), /#pe \.pe-barre button\[hidden\]\{display:none\}/)
   })
 })
 
-describe('portée : rien ne déborde de la racine .em1', () => {
-  test('« Chez Intégral » n’apparaît dans aucun des deux fichiers', () => {
-    assert.ok(!/chez\s+int[ée]gral/i.test(js + css))
+describe('ancien écran interactif retiré (03/12/2026, décision de Will)', () => {
+  test('plus d’écran m1 : ni monterEcran, ni réglette, chapitres, graphiques ou carte', () => {
+    assert.equal(M.monterEcran, undefined)
+    assert.ok(!/function monter\(|monterEcran|renderChapitres|initCarte|em1-chapitre|em1-rg-/.test(js))
+  })
+  test('plus de boutons « Imprimer le dossier complet », « Dossier PDF », « Version à cliquer » ; un seul bouton Imprimer', () => {
+    assert.ok(!/Imprimer le dossier complet|Dossier PDF<|Version à cliquer|data-imprimer=/.test(js))
+    assert.equal((js.match(/data-em1-imprimer/g) || []).length, 2)   // le bouton et sa lecture
+  })
+  test('pret() ne charge plus Chart.js, Leaflet ni la feuille de l’ancien écran (supprimée)', () => {
+    assert.ok(!/vendor\/chart|vendor\/leaflet|PHIRST_LEAFLET|window\.Chart|phirst-etude-m1\.css/.test(js.replace(/\/\*[\s\S]*?\*\//g, '')))
+    assert.ok(!fs.existsSync(new URL('../phirst/v2/phirst-etude-m1.css', import.meta.url)))
+    assert.match(js, /function pret\(cb\) \{[\s\S]*?chargerDossier\(window\)[\s\S]*?\n\}/)
+  })
+  test('Leaflet reste pour la carte des officines de Phirst (PHIRST_LEAFLET n’est pas touché)', () => {
+    assert.match(lire('../phirst/v2/phirst-officines.js'), /PHIRST_LEAFLET/)
+  })
+})
+
+describe('le dossier à l’écran', () => {
+  test('aucune impression à l’ouverture : win.print() n’est appelé que par imprimer(), au clic', () => {
+    assert.equal((js.match(/\.print\(\)/g) || []).length, 1)
+    assert.match(js, /function imprimer\(\) \{ if \(!bouton\.disabled\) win\.print\(\); \}/)
+    assert.match(js, /sur\(bouton, 'click', imprimer\)/)
+  })
+  test('les fichiers du dossier sont chargés avec le jeton ?v= du module (sinon Safari garderait les anciens)', () => {
+    assert.ok(js.includes("jeton = (/\\?[^#]*/.exec(SCRIPT) || [''])[0]"))
+    assert.ok(js.includes('s.src = base + nom + jeton'))
+    assert.ok(js.includes("un('phirst-dossier-pur.js').then(function () { return un('phirst-dossier.js'); })"))
   })
   test('aucun écouteur direct sur document ou window hors du registre `sur(...)` retiré au démontage', () => {
     const directs = js.match(/\b(document|win|window|doc)\.addEventListener\(/g) || []
     assert.equal(directs.length, 0, directs.join(','))
     assert.match(js, /ecout\.forEach\(function \(e\) \{ e\[0\]\.removeEventListener/)
-    for (const t of ['beforeprint', 'afterprint', 'resize', 'keydown']) assert.match(js, new RegExp(`sur\\((win|doc), '${t}'`))
+    assert.match(js, /sur\(win, 'resize'/)
   })
-  test('aucun body[data-…], aucun #id global : seulement #pe (existant) et des #em1-…', () => {
-    assert.ok(!/body\[data-/.test(css))
-    const ids = [...css.matchAll(/#([A-Za-z][\w-]*)/g)].map((m) => m[1]).filter((x) => !/^[0-9a-f]{3,8}$/i.test(x))
-    assert.deepEqual([...new Set(ids)].filter((x) => x !== 'pe' && !x.startsWith('em1-')), [])
-    const idsJs = [...js.matchAll(/ id="([^"]+)"/g)].map((m) => m[1])
-    for (const i of idsJs) assert.ok(i.startsWith('em1-'), i)
+  test('le démontage retire la feuille posée dans le document (@page, polices) et la racine du dossier', () => {
+    assert.ok(js.includes('if (st.parentNode) st.parentNode.removeChild(st);'))
+    assert.ok(js.includes('if (R.parentNode) R.parentNode.removeChild(R);'))
   })
-  test('chaque règle du CSS commence par .em1 (ou par les rares sélecteurs globaux d’impression)', () => {
-    const hors = css.split('\n').filter((l) => /^[.\w\[#*]/.test(l) && !/^(\.em1|body\.pe-ouvert|html,)/.test(l) && !l.startsWith('@'))
-    assert.deepEqual(hors, [])
+  test('à l’impression : la barre verte cachée, les pages à leur taille réelle', () => {
+    assert.ok(js.includes('.em1-pdf-barre,.em1-pdf-msg{display:none!important}'))
+    assert.ok(M.cssPourOmbre('').ombre.includes('@media print{.em1-pdf-pages{zoom:1!important}}'))
   })
-  test('toute classe écrite dans le gabarit JS a une règle dans le CSS (le préfixage n’en oublie aucune)', () => {
-    const mots = new Set([...js.matchAll(/class="([\w\s-]*)"/g)].flatMap((m) => m[1].split(/\s+/)).filter(Boolean))
-    for (const m of js.matchAll(/' (em1-[\w-]+)'/g)) mots.add(m[1])
-    const crochets = new Set(['em1-compl-pied', 'em1-chapitres', 'em1-couv-g', 'em1-couv-d', 'em1-loi', 'em1-dec'])
-    const sans = [...mots].filter((c) => !/^(lz|legende)$/.test(c) && !crochets.has(c) && !css.includes('.' + c))
-    assert.deepEqual(sans, [])
-    for (const c of mots) assert.ok(/^(lz|legende|em1|em1-[\w-]+)$/.test(c), 'non préfixée : ' + c)
-  })
-  test('deux classes imposées par la coordination restent telles quelles : .legende et .lz', () => {
-    assert.match(js, /class="legende"/); assert.match(js, /class="lz"/); assert.match(js, /\.legende \.lz\[data-zl\]/)
+  test('cssPourOmbre : html et body deviennent :host, @font-face et @page vont dans le document', () => {
+    const c = M.cssPourOmbre('@font-face{font-family:X;src:url(a.woff2)}@page{size:A4;margin:0}html,body{margin:0}body.web{color:red}.bodytext{x:1}')   // la feuille du dossier n’écrit html et body que seuls (03/12) ; body.web (version web) ne doit pas s’appliquer
+    assert.ok(!/@font-face|@page/.test(c.ombre))
+    assert.ok(c.ombre.includes(':host,:host{margin:0}'), c.ombre)
+    assert.ok(c.ombre.includes('body.web{color:red}'), c.ombre)
+    assert.ok(c.ombre.includes('.bodytext{x:1}'), 'une classe qui contient « body » ne change pas')
+    assert.equal(c.doc, '@font-face{font-family:X;src:url(a.woff2)}@page{size:A4;margin:0}')
+    assert.equal(M.cssPourOmbre('p{}').doc, '@page{size:A4;margin:0}', 'sans @page dans la feuille : A4, marge nulle')
   })
 })
 
-describe('texte venu d’ailleurs : jamais écrit tel quel', () => {
-  test('aucune fonction du rendu n’en écrase une autre (même nom déclaré deux fois)', () => {
-    const corps = js.slice(js.indexOf('function monter(hote, etude, opts)'), js.indexOf('var API = {'))
-    const noms = [...corps.matchAll(/^  (?:var (\w+) = function|function (\w+))/gm)].map((m) => m[1] || m[2])
-    assert.ok(noms.length > 40, 'la recherche voit bien les fonctions : ' + noms.length)
-    assert.deepEqual(noms.filter((n, i) => noms.indexOf(n) !== i), [])
+describe('vue téléprospectrice : aucun euro', () => {
+  test('pourTelepro masque la page « marché en euros » sans toucher l’étude reçue', () => {
+    const e = { meta: { nom: 'x' }, marche_en_euros: { statut: 'calcule', v: 1 } }, avant = JSON.stringify(e)
+    const t = M.pourTelepro(e)
+    assert.equal(t.marche_en_euros.statut, 'masque_vue_telepro'); assert.equal(t.marche_en_euros.v, 1)
+    assert.equal(JSON.stringify(e), avant)
+    assert.deepEqual(M.pourTelepro({ a: 1 }), { a: 1 })
   })
-  test('la marque (lue dans la base) passe par la fonction qui échappe', () => {
-    assert.match(js, /var insec = function \(s\) \{ return esc\(s\)\.replace\(\/ \/g, NBSP\); \};/)
-    assert.equal((js.match(/var insec = /g) || []).length, 1)
+  test('RE_EUROS voit €, euro(s), million(s), et pas les mots qui les contiennent', () => {
+    for (const s of ['12 €', '3 euros', 'un euro', '11 millions d’habitants', 'Million']) assert.ok(M.RE_EUROS.test(s), s)
+    for (const s of ['européen', 'Europe', 'millionnaire', 'Euroville', 'aucune somme']) assert.ok(!M.RE_EUROS.test(s), s)
   })
-})
-
-describe('ressources : polices, Chart.js, Leaflet', () => {
-  test('thème Phirst (28/11) : posé seulement par opts.theme, quelle que soit l’app qui le demande', () => {
-    assert.match(js, /var phirst = opts\.theme === 'phirst';/)
-    assert.match(js, /if \(phirst\) R\.setAttribute\('data-theme', 'phirst'\)/)
-    assert.match(js, /\(phirst \? tetePhirst\(\) : ''\)/); assert.match(js, /\(phirst \? finPhirst\(\) : ''\)/)
-    const code = js.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '')
-    assert.ok(!/0\d([ .\u00a0]?\d\d){4}|@phirst\.fr|Yann/.test(code + css), 'aucune coordonnée en dur : tout vient de opts.marque')
-  })
-  test('thème Phirst : logo officiel en data URI, police DM Sans copiée et réservée au thème', () => {
-    const m = /var LOGO_PHIRST = 'data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)';/.exec(js); assert.ok(m)
-    const svg = Buffer.from(m[1], 'base64').toString('utf8'); assert.match(svg, /^<svg /); assert.ok(!/<script|on\w+=|href=/i.test(svg))
-    const f = fs.readFileSync(new URL('../crm/v2/hab/dmsans.woff2', import.meta.url)); assert.equal(f.subarray(0, 4).toString('latin1'), 'wOF2')
-    assert.match(css, /font-family:'DM Sans';src:url\(\.\.\/\.\.\/crm\/v2\/hab\/dmsans\.woff2\)/)
-    const lignes = css.split('\n').filter((l) => /DM Sans/.test(l) && !/^@font-face|^\s|^\/\*/.test(l))
-    for (const l of lignes) assert.match(l, /^(\.em1\[data-theme=phirst\]|\.em1 \.em1-ph-|\.em1 \.em1-feuille\.em1-ph-fin|@media)/, l)
-  })
-  test('compteur : le petit libellé est toujours écrit (défaut du 28/11) et posé SOUS le nombre à toutes les largeurs (chevauchement du 01/12)', () => {
-    assert.ok(!/matchMedia\('\(max-width:640px\)'\)/.test(js))
-    assert.match(js, /cnt\(h, '', 'rg-hab'\) \+ '<small>/)
-    assert.ok(!css.includes('.em1 .em1-rg-hab b small{display:none}'), 'plus jamais masqué')
-    assert.ok(css.includes('.em1 .em1-rg-hab b small{display:block'), 'affiché sous le nombre')
-    assert.ok(css.includes('.em1 .em1-rg-hab>span{display:none}'), 'la légende posée à côté (qui mordait sur les chapitres) n’est plus affichée')
-    // 01/12/2026 : le bloc des habitants ne rétrécit plus sous son texte, et la ligne passe à la ligne plutôt que de chevaucher
-    assert.match(css, /\.em1 \.em1-rg-hab\{flex:1 0 auto;/)
-    assert.match(css, /\.em1 \.em1-rg-in\{[^}]*flex-wrap:wrap/)
-  })
-  test('les deux polices de l’app existent, déclarées sous leur vrai nom', () => {
-    for (const f of ['archivo', 'newsreader']) {
-      assert.ok(fs.existsSync(new URL(`../crm/v2/hab/${f}.woff2`, import.meta.url)))
-      assert.ok(css.includes(`../../crm/v2/hab/${f}.woff2`))
-    }
-    assert.match(css, /font-family:Newsreader;src:url\(\.\.\/\.\.\/crm\/v2\/hab\/newsreader\.woff2\)/)
-    assert.match(css, /font-family:Archivo;src:url\(\.\.\/\.\.\/crm\/v2\/hab\/archivo\.woff2\)/)
-  })
-  test('Chart.js 4.4.4 est copié avec sa licence MIT, chargé depuis le dossier du script', () => {
-    const c = lire('../crm/v2/vendor/chart/chart.umd.min.js'), l = lire('../crm/v2/vendor/chart/LICENSE')
-    assert.match(c, /Chart\.js v4\.4\.4/); assert.match(l, /MIT License/); assert.match(l, /Chart\.js Contributors/)
-    assert.match(js, /\.\.\/\.\.\/crm\/v2\/vendor\/chart\/chart\.umd\.min\.js/)
-  })
-  test('Leaflet : celui de la page d’abord, puis PHIRST_LEAFLET, puis le vendor de JARVIS', () => {
-    const i1 = js.indexOf('if (window.L) return'), i2 = js.indexOf('window.PHIRST_LEAFLET'), i3 = js.indexOf('crm/v2/vendor/leaflet/')
-    assert.ok(i1 > 0 && i2 > i1 && i3 > i2)
-    assert.ok(fs.existsSync(new URL('../crm/v2/vendor/leaflet/leaflet.js', import.meta.url)))
+  test('la garde retire toute page en euros, en vue téléprospectrice seulement, et l’étude passe par pourTelepro', () => {
+    assert.ok(js.includes("if (tel) Array.prototype.forEach.call(d.querySelectorAll('.page'), function (p) { if (RE_EUROS.test(p.textContent)) p.remove(); });"))
+    assert.ok(js.includes('D.fabriquer(tel ? pourTelepro(etude) : etude, MQ, { pdfSeulement: true })'))
   })
 })
 
-describe('garde-fous de la vue téléprospectrice, dans le code', () => {
-  test('tx(), somme, verdict_telepro et colonnes CA/résultat gardés', () => {
-    assert.match(js, /if \(tel && RE_REEL\.test\(s\)\) return ''/)
-    assert.match(js, /tel && v\.somme/); assert.match(js, /tel && r\.verdict_telepro/)
-    assert.match(js, /if \(!tel\) cols\.push\(/); assert.match(js, /if \(!tel\) d\('Chiffre d\\'affaires'/)
-    assert.match(js, /!tel && ventes\[0\]\.prix/)
+describe('texte venu d’ailleurs, fichier propre', () => {
+  test('aucune fonction déclarée deux fois (une seconde écraserait la première sans erreur)', () => {
+    const haut = [...js.matchAll(/^(?:var (\w+) = function|function (\w+))/gm)].map((m) => m[1] || m[2])
+    const corps = js.slice(js.indexOf('function monterDossier('), js.indexOf('var API = {'))
+    const dedans = [...corps.matchAll(/^  (?:var (\w+) = function|function (\w+))/gm)].map((m) => m[1] || m[2])
+    assert.ok(haut.length > 10 && dedans.length > 4, 'la recherche voit bien les fonctions : ' + haut.length + ' / ' + dedans.length)
+    for (const l of [haut, dedans]) assert.deepEqual(l.filter((n, i) => l.indexOf(n) !== i), [])
   })
-  test('aucun caractère invisible dans les deux fichiers (piège déjà payé le 27/11)', () => {
-    assert.ok(!/[\u200b-\u200d\u2060\ufeff\u00ad]/.test(js + css))
+  test('les messages du dossier sont échappés avant d’être écrits', () => {
+    assert.ok(js.includes('dire(esc0('))
+    assert.equal(M.fermee('000000000'), null)
   })
-})
-
-describe('impression', () => {
-  test('un seul bouton d’impression, et rien qui puisse raccourcir l’étude imprimée', () => {
-    assert.equal((js.match(/data-imprimer=/g) || []).length, 1); assert.match(js, /data-imprimer="complet">Imprimer le dossier complet</)
-    assert.ok(!/Imprimer le résumé|data-impression/.test(js + css), 'le résumé imprimé ne doit pas revenir (choix de Will, 29/11)')
-    assert.match(css, /body\.pe-ouvert>\*:not\(#pe\)\{display:none!important\}/)
-    assert.match(css, /\.em1-carte-cadre::after\{display:none\}/)
-  })
-  test('resize explicite des graphiques à beforeprint (242 px, 200 ou 150 de haut)', () => {
-    assert.match(js, /c\.resize\(242, c\.canvas\.parentNode\.classList\.contains\('em1-h'\) \? 150 : 200\)/)
-  })
-  test('@page n’est posé que tant que l’étude est montée', () => {
-    assert.match(js, /pageStyle\.textContent = '@page\{size:A4;margin:12mm\}'/); assert.ok(!/@page/.test(css))
-    assert.match(js, /pageStyle\.parentNode\.removeChild\(pageStyle\)/)
+  test('aucun caractère invisible dans le module (piège déjà payé le 27/11)', () => {
+    assert.ok(!/[​-‍⁠﻿­]/.test(js))
   })
 })
 
@@ -249,70 +207,10 @@ describe('vraies études du Mac (seulement si les fichiers existent)', { skip: !
   }
 })
 
-describe('écriture des nombres et chargement de la feuille (28/11/2026)', () => {
-  // La fabrication avait changé l'espace insécable en espace ordinaire : les montants se coupaient avant « € » à l'impression.
-  test("l'espace entre un nombre et son unité est insécable, écrite en clair", () => {
-    assert.match(js, /var NBSP = '\\u00a0';/)
-    assert.match(js, /\.replace\(\/\[\\u00a0\\u202f\]\/g, NBSP\)/)
-  })
-  test('la feuille du module reprend le jeton ?v= du module (sinon Safari garde l\'ancienne)', () => {
-    assert.match(js, /phirst-etude-m1\.css' \+ jeton\(\)/)
-  })
-})
-
-describe('correctifs de vérité du 28/11/2026 (transmission, PDA)', () => {
-  test('transmission : la phrase de l’étude vient des données, sans âge écrit par le module', () => {
-    assert.match(js, /if \(x\.transmission\) h \+= '<div class="em1-val em1-long em1-lphrase"><div class="em1-vl">Transmission<\/div><div class="em1-vv em1-txt em1-phrase">' \+ esc\(tx\(x\.transmission\.texte\)\)/)
-  })
-  test('transmission : le signal avec l’âge s’affiche dans les trois vues (Yann, téléprospectrice, JARVIS), à l’écran seulement (choix de Will, 28/11)', () => {
-    assert.match(js, /if \(interne\) h \+= '<p class="em1-notice em1-ecran"><b>À surveiller \(à l\\'écran, jamais imprimé\)\.<\/b> '/)
-    assert.ok(!/x\.transmission && \(jar \|\| tel\)/.test(js), 'plus aucune condition de vue sur l’encadré')
-    assert.ok(!/À surveiller \(JARVIS/.test(js), 'le titre ne dit plus « JARVIS »')
-    assert.match(js, /var vue = opts\.vue === 'telepro' \? 'telepro' : 'yann';/)   // JARVIS passe la vue « yann » : même encadré
-    assert.match(css, /@media print\{\.em1 \.em1-ecran\{display:none!important\}\}/)
-  })
-  test('un texte de plus de 40 signes s’écrit comme une phrase (liste des EHPAD écartés), pas comme un chiffre', () => {
-    assert.match(js, /var phrase = typeof x === 'string' && x\.length > 40;/)
-    assert.match(css, /\.em1 \.em1-val\.em1-lphrase\{grid-template-columns:minmax\(0,1fr\)\}/)   // une seule colonne : le libellé ne passe plus sous la phrase (vu sous WebKit le 28/11)
-    assert.match(css, /\.em1 \.em1-val \.em1-vv\.em1-txt\.em1-phrase\{font:400 16px\/1\.4 Archivo,sans-serif;/)
-  })
-  test('une valeur absente affiche son champ absence (« aucun », « sans objet ») avant « inconnu »', () => {
-    assert.match(js, /esc\(tx\(v\.absence\) \|\| 'inconnu'\)/)
-  })
-})
-
-describe('accord de l’unité (28/11/2026 : « 1 établissements » à l’écran)', () => {
-  const bloc = js.slice(js.indexOf('  var PLURIEL = {'), js.indexOf('  function fmtVal('))
-  const accord = new Function(bloc + '; return accord;')()
-  test('sous 2 : singulier ; à partir de 2 : pluriel ; seul le premier mot s’accorde', () => {
-    assert.equal(accord(1, 'établissements'), 'établissement')
-    assert.equal(accord(0, 'pharmacies'), 'pharmacie')
-    assert.equal(accord(1.5, 'lits pour 100 habitants'), 'lit pour 100 habitants')
-    assert.equal(accord(1, "lieux d'exercice"), "lieu d'exercice")
-    assert.equal(accord(2, 'commune'), 'communes')
-    assert.equal(accord(124, 'établissements'), 'établissements')
-    assert.equal(accord(1.999, 'places'), 'places')
-  })
-  test('une unité inconnue ou une valeur non numérique reste telle quelle', () => {
-    for (const u of ['consult./hab./an', 'méd./10 000 hab.', 'mois', '%', 'rang']) assert.equal(accord(1, u), u)
-    assert.equal(accord('monte', 'pharmacies'), 'pharmacies')
-    assert.equal(accord(1, ''), '')
-  })
-  test('branché sur l’affichage des nombres et sur les habitants arrondis', () => {
-    assert.match(js, /default: return fmtNum\(x\) \+ \(unit \? NBSP \+ accord\(x, unit\) : ''\);/)
-    assert.match(js, /NBSP \+ accord\(Math\.round\(i\.valeur\), unit\)/)
-  })
-})
-
-describe('recalcul du 28/11 après-midi (population réelle, niveau de vie)', () => {
-  test('la couverture dit d’où vient le nombre d’habitants : population légale 2023 répartie par les carrés', () => {
-    assert.match(js, /'habitants à moins de ' \+ S\.z \+ ' minutes', 'INSEE, population légale 2023 \(carrés Filosofi 2021\)'\]/)
-    assert.ok(!/'INSEE, Filosofi · 2021'/.test(js))
-  })
+describe('JARVIS relit les études redéposées', () => {
   test('JARVIS relit les études redéposées : suffixe fige-r7, et les anciennes copies jusqu’à fige-r6 sont effacées', () => {
     const boot = lire('../crm/v2/v2-boot.js')
     assert.match(boot, /\?v=fige-r7';/)
     assert.match(boot, /\['fige', 'fige-r2', 'fige-r3', 'fige-r4', 'fige-r5', 'fige-r6'\]\.forEach/)
   })
 })
-
