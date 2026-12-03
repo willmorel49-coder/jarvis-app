@@ -433,3 +433,5 @@ html.fc3-noscroll{overflow:hidden}
   .fc3-sc::before{display:none}
 }
 @media(prefers-reduced-motion:reduce){.fc3-sc{transition:none}}
+/* 03/12/2026 — « ce que nous gardons par boîte » dans les opportunités du listing (vue Intégral seulement, posé au dessin par lpGardeTxt) */
+.fbs-gd{white-space:nowrap;color:var(--blue)}.fbs-gd b{font-weight:700;font-variant-numeric:tabular-nums}

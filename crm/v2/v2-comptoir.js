@@ -2714,6 +2714,16 @@
   // Socle de calcul (22/10/2026) : l'objet complet du panneau, et ses calculs purs pour les tests.
   V2.comptoir.stats = stats;
   V2.comptoir._fichier = fichier;   // 24/11/2026 : l'étude par produit relit marche-regional.json sans le recharger
+  // 03/12/2026 — Will (question cliquée) : « ce que nous gardons par boîte » à côté de la part du réseau, dans les opportunités du listing
+  // (vue Intégral seulement). MÊME chiffre que la tuile « Notre marge » du panneau produit (notreMargeDe : estimation de la direction, sinon
+  // règle du Pilotage), au barème du jour : celui de 2027 à partir du 20/01/2027. Rend { v, attente } ; v = null quand rien ne se calcule.
+  V2.comptoir.notreMargeBoite = function (cip, net, ppht) {
+    var nm = notreMargeDe({ cip: String(cip || ''), net: +net || 0, prix: +ppht || 0 });
+    if (!nm) return { v: null, attente: false };
+    if (nm.attente) return { v: null, attente: true };
+    var v = (maintenant().toISOString().slice(0, 10) >= DATE_MG_2027 && nm.boite27 != null) ? nm.boite27 : nm.boite26;
+    return { v: v != null && v > 0.004 ? v : null, attente: false };
+  };
   V2.comptoir.repose = function () { var d = donnees(); if (C.cip && d && document.getElementById('cp-pan-hote')) poserPanneau(d); };
   V2.comptoir.vuePharma = function (b) {
     if (arguments.length) { C.vuePharma = !!b; ecrireVuePharma(C.vuePharma); rerender(); }

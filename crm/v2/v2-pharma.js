@@ -2671,6 +2671,7 @@
     de.style.overflowAnchor = 'none';
     var ws = document.querySelectorAll('.pha-wrap');
     for (var i = 0; i < ws.length; i++) ws[i].setAttribute('data-vue', v);
+    if (v === 'pharmacien') [].forEach.call(document.querySelectorAll('#fbs .fbs-gd'), function (e) { e.remove(); });   // 03/12/2026 : feuille sur <body>, hors de la règle .vi-int
     document.body.classList.toggle('l8-vp', v === 'pharmacien' && VI_FORME === 'ecran');
     var bs = document.querySelectorAll('.vv-sel .vv-b');
     for (var j = 0; j < bs.length; j++) bs[j].setAttribute('aria-pressed', bs[j].getAttribute('data-v') === v ? 'true' : 'false');
@@ -2840,7 +2841,7 @@
     var h = lpBandeau(c.pidBrut, k) + '<p class="fbs-k">Les 5 premiers · part des officines ' + (g ? 'de ' + esc(c.grp) : 'du réseau Intégral') + ' qui le commandent</p><ul class="fbs-pl">';
     l1Premiers(data).slice(0, 5).forEach(function (x) {
       var p = l1PartDes(x.r, data.total);
-      h += '<li class="fbs-pr"><span class="fbs-pn">' + l1NomProduit(x.r) + '<small>' + esc(l1CatLabel(x.cat)) + lpCipTxt(x.r) + '</small></span><span class="fbs-pb" aria-hidden="true"><i style="width:' + p + '%"></i></span><b>' + l1Pct(p) + '</b></li>';
+      h += '<li class="fbs-pr"><span class="fbs-pn">' + l1NomProduit(x.r) + '<small>' + esc(l1CatLabel(x.cat)) + lpCipTxt(x.r) + lpGardeTxt(x.r) + '</small></span><span class="fbs-pb" aria-hidden="true"><i style="width:' + p + '%"></i></span><b>' + l1Pct(p) + '</b></li>';
     });
     h += '</ul><button type="button" class="fbs-lp-go" onclick="V2.fbLp(\'' + k + '\')">' + fbIc('note', 18) + '<span>Adapter la liste<small>retirer ou ajouter des produits</small></span></button>';
     var voir = !!(V2.pages && V2.pages.produits);
@@ -2856,6 +2857,35 @@
   function lpCip(v) { return String(v == null ? '' : v).replace(/[^0-9A-Za-z]/g, ''); }
   // 03/12/2026 — retour des commerciaux : le CIP de chaque produit du listing, lu au comptoir pour le saisir dans le logiciel
   function lpCipTxt(r) { var c = lpCip(r && r.cip); return c ? ' · <span class="fbs-cip">CIP ' + esc(c) + '</span>' : ''; }
+  // 03/12/2026 — Will (question cliquée) : « ce que nous gardons par boîte », à côté de la part du réseau, dans les opportunités du listing.
+  // VUE INTÉGRAL SEULEMENT : jamais en vue pharmacien, jamais au PDF ni à l'Excel (ils ne passent pas par ici). La feuille est posée sur <body>,
+  // hors de .pha-wrap : la règle .vi-int n'y joue pas, d'où le contrôle de la vue AU DESSIN (la feuille est modale, la bascule est dessous).
+  // Chiffre = tuile « Notre marge » du panneau produit (V2.comptoir.notreMargeBoite). Rien de calculable (générique…) = rien d'écrit.
+  function lpGardeTxt(r) {
+    if (fc3Vue() !== 'int' || !r || !(V2.comptoir && V2.comptoir.notreMargeBoite)) return '';
+    // le prix NET de la ligne, sinon celui du catalogue ; jamais le tarif (PPHT) : la règle se lit sur le net, le tarif la gonflerait (~4 %)
+    var ci = V2.produits && V2.produits.catalogueIndex ? V2.produits.catalogueIndex() : null, cr = ci && ci[String(r.cip)];
+    var net = +r.prix_ip > 0 ? +r.prix_ip : (cr && cr.net > 0 ? +cr.net : 0); if (!(net > 0)) return '';
+    var g = V2.comptoir.notreMargeBoite(r.cip, net, 0), at = ' data-gd="' + esc(lpCip(r.cip)) + '" data-n="' + net + '"';
+    if (g.attente) { lpGardeAttente(); return '<span class="fbs-gd is-att"' + at + '></span>'; }
+    return g.v != null ? lpGardeSpan(g.v, net) : '';
+  }
+  function lpGardeSpan(v, net) { return ' · <span class="fbs-gd" data-n="' + net + '">nous gardons <b>' + esc(V2.fmtEur(v)) + '</b> par boîte</span>'; }
+  // estimation de la direction en cours de chargement : la ligne se complète SUR PLACE à son arrivée (10 s au plus)
+  var lpGdT = null;
+  function lpGardeAttente(n) {
+    if (lpGdT) return;
+    lpGdT = setTimeout(function () {
+      lpGdT = null;
+      var l = [].slice.call(document.querySelectorAll('#fbs .fbs-gd.is-att')), reste = 0;
+      l.forEach(function (e) {
+        var g = V2.comptoir.notreMargeBoite(e.getAttribute('data-gd'), +e.getAttribute('data-n'), 0);
+        if (g.attente) { reste++; return; }
+        if (g.v != null) e.outerHTML = lpGardeSpan(g.v, +e.getAttribute('data-n')); else e.remove();
+      });
+      if (reste && (n || 0) < 20) lpGardeAttente((n || 0) + 1);
+    }, 500);
+  }
   function lpBandeau(pid, k) {
     var x = lpDe(pid, k); if (!x.out.length && !x.add.length) return '';
     var t = [];
@@ -2865,7 +2895,7 @@
   }
   function lpLi(r, cat, k, retire) {
     var cip = lpCip(r.cip);
-    return '<li class="fbs-pr fbs-lp-l' + (retire ? ' is-out' : '') + '" data-cip="' + cip + '"><span class="fbs-pn">' + l1NomProduit(r) + '<small>' + esc(l1CatLabel(cat)) + lpCipTxt(r) + (r.ajout ? ' · ajouté par vous' : '') + '</small></span>' +
+    return '<li class="fbs-pr fbs-lp-l' + (retire ? ' is-out' : '') + '" data-cip="' + cip + '"><span class="fbs-pn">' + l1NomProduit(r) + '<small>' + esc(l1CatLabel(cat)) + lpCipTxt(r) + lpGardeTxt(r) + (r.ajout ? ' · ajouté par vous' : '') + '</small></span>' +
       '<button type="button" class="fbs-lp-t" aria-pressed="' + (retire ? 'true' : 'false') + '" onclick="V2.fbLpBascule(\'' + k + '\',\'' + cip + '\')">' + (retire ? 'Remettre' : 'Retirer') + '</button></li>';
   }
   function fbFeuilleAdapter(k) {
