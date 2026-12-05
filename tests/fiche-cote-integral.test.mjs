@@ -101,11 +101,11 @@ test('chapitre interne : alerte de baisse, puis notre marge, puis la comparaison
 // Les notes ne sont plus dans la page (tiroir) ; la fenêtre Informations montre les coordonnées (kvPh), jamais la version interne ni « Modifier »
 // (décision du directeur, 03/12 : interne et « Modifier » dans le tiroir, fdrInfosInternes).
 test('v5 : outils de la fiche, Informations en version pharmacien, aucune note ni « Modifier » dans la page', () => {
-  const { ctx } = monde(); ctx.V2.pages = { documents: {} };
+  const { ctx } = monde(); ctx.V2.pages = { doccom: {} }; ctx.V2.doccom = { ouvert: () => true };   // 05/12/2026 : le bouton mène aux Documents commerciaux
   const h = ctx.fdrOutils({ pid: 'F1', voitVentes: true, kvHtml: '<i>INTERNE</i>', kvPh: '<i>COORD</i>', fe: { panneau: '' }, infos: '', notes: '<div class="v2-notes-box"></div>', briefOff: '<p>brief</p>' });
   const groupe = h.slice(0, h.indexOf('<dialog'));
   const noms = [...groupe.matchAll(/<button[^>]*>(?:<span[^>]*>)?([^<]+)/g)].map((m) => m[1]);
-  assert.deepEqual(noms, ['Informations', 'Documents', 'Tâche', 'Catalogue pour son logiciel']);
+  assert.deepEqual(noms, ['Informations', 'Documents commerciaux', 'Tâche', 'Catalogue pour son logiciel']);
   assert.deepEqual([...h.matchAll(/<dialog class="fdr-dlg" id="(fdr-d-[a-z]+)" aria-labelledby="\1-t">/g)].map((m) => m[1]), ['fdr-d-infos']);
   assert.match(h, /<div class="pha-kv fdr-kv"><i>COORD<\/i><\/div>/, 'les coordonnées');
   assert.ok(!/INTERNE|fdr-modif|fdr-edit|v2-notes-box|Notes et rendez-vous/.test(h), 'ni interne, ni « Modifier », ni notes');
