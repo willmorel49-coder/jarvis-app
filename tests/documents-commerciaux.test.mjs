@@ -147,3 +147,61 @@ test('avant la liste lue, seul « Tout » est montré (aucun filtre qui dispara�
   assert.match(dcm, /\(famVide\(f\.k\) \? ' hidden' : ''\)/, 'le gabarit pose aussi « hidden » dès le premier rendu');
   assert.match(dcm, /\.dcm-fam\[hidden\]\{display:none\}/);
 });
+
+// ── 05/12/2026 (Will, question cliquée) : ouverte depuis une fiche, la page connaît l'officine et laisse la même trace que Transmettre ──
+function pourMonde({ contact = { nom: 'Pharmacie <Test>', ville: 'Caen', email: 'a@b.fr' }, addAuto = () => Promise.resolve(true) } = {}) {
+  const corps = [bloc(dcm, '  function esc(t)', '\n'), bloc(dcm, '  function poserPour(pid) {', '\n  }\n'), bloc(dcm, '  function pourHtml() {', '\n  }\n'),
+    bloc(dcm, '  function apresEnvoi(d) {', '\n  }\n')].join('\n');
+  const notes = [], copies = [], toasts = [];
+  const V2 = { pharmaPont: { contactTout: () => contact, contact: () => new Promise(() => {}) }, notes: { addAuto: (st, id, body) => { notes.push([st, id, body]); return addAuto(); } }, toast: t => toasts.push(t) };
+  const D = { pour: null, traces: {} };
+  const navigator = { clipboard: { writeText: t => { copies.push(t); return Promise.resolve(); } } };
+  const f = new Function('V2', 'D', 'navigator', 'document', 'actif', corps + '\nreturn { poserPour, pourHtml, apresEnvoi };')(V2, D, navigator, {}, () => true);
+  return { f, D, notes, copies, toasts };
+}
+
+test('fiche → doccom : « Pour : X », adresse copiée, UNE note par document et par officine, avec le début lu par « À relancer »', async () => {
+  const m = pourMonde();
+  m.f.poserPour('F1');
+  assert.match(m.f.pourHtml(), /Pour <b>Pharmacie &lt;Test&gt;<\/b> · Caen/);
+  assert.match(m.f.pourHtml(), /a@b\.fr/);
+  const d = { sha1: 'abc', titre: 'Contrat' };
+  m.f.apresEnvoi(d); m.f.apresEnvoi(d);
+  await new Promise(r => setImmediate(r));
+  assert.equal(m.notes.length, 1, 'pas de doublon si on renvoie le même document');
+  assert.deepEqual(m.notes[0].slice(0, 2), ['client', 'F1']);
+  assert.ok(m.notes[0][2].startsWith('Documents préparés pour envoi'), 'même début que Transmettre (v2-relances.js : like « Documents préparés pour envoi% »)');
+  assert.match(m.notes[0][2], /- Contrat$/);
+  assert.deepEqual(m.copies, ['a@b.fr', 'a@b.fr']);
+  m.f.apresEnvoi({ sha1: 'def', titre: 'Fiche' });
+  assert.equal(m.notes.length, 2, 'un autre document = une autre note');
+});
+
+test('menu → doccom (sans officine) : ni bandeau, ni note, ni adresse copiée', () => {
+  const m = pourMonde();
+  m.f.poserPour(null);
+  assert.equal(m.f.pourHtml(), '');
+  m.f.apresEnvoi({ sha1: 'abc', titre: 'Contrat' });
+  assert.equal(m.notes.length, 0); assert.equal(m.copies.length, 0);
+});
+
+test('note refusée par la base : prévenu, et un nouvel envoi réessaie', async () => {
+  const m = pourMonde({ addAuto: () => Promise.resolve(false) });
+  m.f.poserPour('F1');
+  m.f.apresEnvoi({ sha1: 'abc', titre: 'Contrat' }); await new Promise(r => setImmediate(r));
+  assert.equal(m.toasts.filter(t => /n'a pas pu/.test(t)).length, 1);
+  m.f.apresEnvoi({ sha1: 'abc', titre: 'Contrat' });
+  assert.equal(m.notes.length, 2);
+});
+
+test('la visionneuse ne note qu\'un envoi réel (feuille fermée = rien) et l\'écran lit l\'officine dans l\'adresse', () => {
+  const v = bloc(dcm, '  function voir(sha, depuis) {', '\n  }\n');
+  assert.match(v, /telecharger\(t\.closest\('\[data-telecharger\]'\)\) && apresEnvoi\(d\)/);
+  assert.match(v, /pe\.then\(function \(ok\) \{ if \(ok\) apresEnvoi\(d\); \}\)/);
+  assert.match(bloc(dcm, '  V2.pages.doccom = {', '\n  };\n'), /poserPour\(V2\.route && V2\.route\.param\);/);
+});
+
+// Le téléphone affiche les mêmes grands boutons (fdrOutilsBoutons : barre = false depuis la v5 du 03/12) : un seul bouton à vérifier.
+test('fiche : « Documents commerciaux » ouvre doccom AVEC l\'officine', () => {
+  assert.match(pha, /onclick="V2\.go\(\\'doccom\\',\\'' \+ esc\(String\(pid\)\.replace\(/);
+});

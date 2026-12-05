@@ -10,6 +10,9 @@
    ne fait que cacher le bouton. Jamais côté OPSO, Escale ni Phirst (porte filtrée dans u2Cles, écran fermé ici).
    Sur la fiche officine, la fenêtre Transmettre (v2-pharma.js) lit la même liste par V2.doccom (groupe « Documents commerciaux »).
    Source de données : V2.doccomSource si un banc d'essai local l'a posée, sinon Supabase (sourceSb ci-dessous).
+   05/12/2026 (Will, question cliquée) : ouverte depuis une fiche (#doccom/<officine>), la page sait pour qui elle envoie : « Pour : X »,
+   son adresse copiée à l'envoi, et la même note que Transmettre (« Documents préparés pour envoi… », lue par « À relancer »).
+   Ouverte depuis le menu (#doccom), rien ne change.
    ═══════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -114,6 +117,8 @@
       '.dcm-pg{position:relative;width:min(900px,100%);margin:0 auto 14px;background:#fff;border-radius:3px;box-shadow:0 10px 30px -12px rgba(0,0,0,.6)}',
       '.dcm-pg canvas{display:block;width:100%;height:auto;border-radius:3px}',
       '.dcm-pn{position:absolute;right:8px;bottom:8px;padding:2px 8px;border-radius:var(--r-pill);background:rgba(17,20,28,.72);color:#fff;font-size:12px;font-weight:700}',
+      '.dcm-pour{margin:14px 0 0;padding:12px 14px;border-radius:var(--r-md);background:var(--halo);color:var(--ip-ink);font-size:14.5px;line-height:1.45}',
+      '.dcm-pour b{font-weight:800}.dcm-pour span{display:block;font-size:13px;color:var(--ip-ink-2)}',
       '.dcm-vmsg{margin:18vh auto 0;max-width:420px;text-align:center;font-size:15px;line-height:1.5;color:rgba(255,255,255,.86)}',
       '@media (max-width:480px){.dcm-grille{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.dcm-cc{padding:9px 10px 11px}.dcm-t{font-size:14px}',
       '.dcm-fams{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%;padding:2px 0 4px;scrollbar-width:none}.dcm-fams::-webkit-scrollbar{display:none}',
@@ -185,7 +190,7 @@
   function src() { return V2.doccomSource || sourceSb; }
 
   // ——— État (mémoire seule) ———
-  var D = { etat: 'attente', tous: [], peut: false, lu: 0, q: '', fam: '', urls: {}, urlsLe: 0, msg: '', msgKo: false, retOuvert: false, promesse: null, blobs: {} };
+  var D = { etat: 'attente', tous: [], peut: false, lu: 0, q: '', fam: '', urls: {}, urlsLe: 0, msg: '', msgKo: false, retOuvert: false, promesse: null, blobs: {}, pour: null, traces: {} };
   function visibles() { return D.tous.filter(function (d) { return !d.retire_le; }); }
   function retires() { return D.tous.filter(function (d) { return !!d.retire_le; }); }
   // une famille n'a de filtre que si elle a un document affiché ; avant la liste lue, seul « Tout » est montré (aucun bouton qui disparaît sous le doigt)
@@ -317,7 +322,7 @@
     var jeton = {}, ov = document.createElement('div');
     vis = { jeton: jeton, retour: depuis || document.activeElement, ov: ov, io: null };
     ov.className = 'dcm-vis'; ov.id = 'dcm-vis'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'dcm-vt');
-    ov.innerHTML = '<div class="dcm-vh"><div class="dcm-vt"><b id="dcm-vt">' + esc(d.titre) + '</b><small>' + pages(d.pages) + ' · ' + esc((famDe(d.famille) || {}).nom || '') + '</small></div>' +
+    ov.innerHTML = '<div class="dcm-vh"><div class="dcm-vt"><b id="dcm-vt">' + esc(d.titre) + '</b><small>' + pages(d.pages) + ' · ' + esc((famDe(d.famille) || {}).nom || '') + (D.pour ? ' · pour ' + esc(D.pour.nom) : '') + '</small></div>' +
       (D.peut ? '<button type="button" class="dcm-vb" data-vretirer="1" aria-label="Retirer ce document">' + ic('retirer') + '<span class="dcm-lib" aria-hidden="true">Retirer</span></button>' : '') +
       '<button type="button" class="dcm-vb" data-telecharger="1" aria-label="Télécharger ce document" disabled>' + ic('telech') + '<span class="dcm-lib" aria-hidden="true">Télécharger</span></button>' +
       '<button type="button" class="dcm-vb" data-envoyer="1" aria-label="Envoyer ce document" disabled>' + ic('envoi') + '<span class="dcm-lib" aria-hidden="true">Envoyer</span></button>' +
@@ -329,8 +334,8 @@
       var t = e.target.closest ? e.target : null; if (!t) return;
       if (t.closest('[data-fermer]')) { fermerVis(); return; }
       if (t.closest('[data-vretirer]')) { fermerVis(); if (D.peut) confirmerRetrait(d); return; }
-      if (t.closest('[data-telecharger]')) telecharger(t.closest('[data-telecharger]'));
-      if (t.closest('[data-envoyer]')) envoyer(d, t.closest('[data-envoyer]'));
+      if (t.closest('[data-telecharger]')) telecharger(t.closest('[data-telecharger]')) && apresEnvoi(d);
+      if (t.closest('[data-envoyer]')) { var pe = envoyer(d, t.closest('[data-envoyer]')); if (pe && D.pour) pe.then(function (ok) { if (ok) apresEnvoi(d); }); }
     });
     document.addEventListener('keydown', toucheVis, true);
     window.addEventListener('hashchange', fermerVis);
@@ -398,20 +403,57 @@
     if (V2.toast) V2.toast('PDF enregistré dans vos téléchargements : ' + esc(f.name));
   }
   function telecharger(btn) {
-    var f = vis && vis.fichier; if (!f) return;
+    var f = vis && vis.fichier; if (!f) return false;
     enregistrer(f, btn, 'Télécharger');
+    return true;
   }
+  // rend une promesse : vrai si le document est parti (partage) ou enregistré (repli), faux si la feuille a été fermée
   function envoyer(d, btn) {
-    var f = vis && vis.fichier; if (!f) return;
+    var f = vis && vis.fichier; if (!f) return null;
     if (navigator.canShare && navigator.share && navigator.canShare({ files: [f] })) {
-      navigator.share({ files: [f], title: d.titre }).catch(function (e) {
-        if (e && e.name === 'AbortError') return;   // feuille fermée par l'utilisateur
+      return navigator.share({ files: [f], title: d.titre }).then(function () { return true; }, function (e) {
+        if (e && e.name === 'AbortError') return false;   // feuille fermée par l'utilisateur
         console.error('documents commerciaux, partage', e);
         enregistrer(f, btn, 'Envoyer');
+        return true;
       });
-      return;
     }
     enregistrer(f, btn, 'Envoyer');
+    return Promise.resolve(true);
+  }
+  // ——— Ouverte depuis une fiche : l'officine destinataire ———
+  // Le destinataire aux mêmes sources que Transmettre (V2.pharmaPont.contactTout tout de suite, puis la saisie de l'équipe par contact()).
+  function poserPour(pid) {
+    pid = pid ? String(pid) : '';
+    if (!pid) { D.pour = null; return; }
+    if (D.pour && D.pour.pid === pid) return;
+    var P = V2.pharmaPont, c = null;
+    try { c = P && P.contactTout ? P.contactTout(pid) : null; } catch (e) { c = null; }
+    D.pour = { pid: pid, nom: (c && c.nom) || 'cette officine', ville: (c && c.ville) || '', email: (c && c.email) || '' };
+    if (P && P.contact) P.contact(pid).then(function (o) {
+      if (!o || !D.pour || D.pour.pid !== pid) return;
+      if (o.email) D.pour.email = String(o.email).trim();
+      var z = document.getElementById('dcm-pour'); if (z && actif()) z.outerHTML = pourHtml();
+    }, function () {});
+  }
+  function pourHtml() {
+    var p = D.pour; if (!p) return '';
+    return '<p class="dcm-pour" id="dcm-pour">Pour <b>' + esc(p.nom) + '</b>' + (p.ville ? ' · ' + esc(p.ville) : '') +
+      '<span>' + (p.email ? 'Son adresse (' + esc(p.email) + ') sera copiée à l’envoi. ' : '') + 'Chaque document envoyé est noté sur sa fiche.</span></p>';
+  }
+  // Après un envoi ou un téléchargement : l'adresse au presse-papiers, puis la note sur la fiche (une par document et par officine dans la séance).
+  // Même début de note que Transmettre : « À relancer » (v2-relances.js) la compte comme « Documents envoyés ».
+  function apresEnvoi(d) {
+    var p = D.pour; if (!p || !d) return;
+    if (p.email && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(p.email).then(function () { if (V2.toast) V2.toast('Adresse copiée : à coller dans « À »'); }, function () { if (V2.toast) V2.toast('Adresse à mettre dans « À » : ' + esc(p.email), 'warn'); });
+    }
+    var cle = p.pid + '|' + d.sha1;
+    if (D.traces[cle] || !V2.notes || !V2.notes.addAuto) return;
+    D.traces[cle] = true;
+    V2.notes.addAuto('client', p.pid, 'Documents préparés pour envoi en pièces jointes (Documents commerciaux) :\n- ' + d.titre).then(function (ok) {
+      if (!ok) { delete D.traces[cle]; if (V2.toast) V2.toast('La trace dans les notes de la fiche n\'a pas pu s\'enregistrer', 'warn'); }
+    }, function () { delete D.traces[cle]; });
   }
 
   // ——— Fenêtres (ajout, retrait) ———
@@ -526,7 +568,7 @@
   function gabarit() {
     return '<div class="v2-wrap v2-u dcm-wrap" id="dcm-root">' +
       '<div class="dcm-tete"><div><h1 class="v2-titre">Documents commerciaux</h1><p class="v2-sous">Les PDF à montrer ou à envoyer aux pharmacies, rangés par famille.</p></div>' +
-      '<label class="dcm-ajout">' + ic('plus') + 'Ajouter un PDF<input type="file" accept="application/pdf,.pdf" id="dcm-fic"></label></div>' +
+      '<label class="dcm-ajout">' + ic('plus') + 'Ajouter un PDF<input type="file" accept="application/pdf,.pdf" id="dcm-fic"></label></div>' + pourHtml() +
       '<div class="dcm-outils"><label class="v2-champ dcm-champ">' + ic('search') +
       '<input type="text" inputmode="search" id="dcm-q" placeholder="Rechercher un document…" aria-label="Rechercher un document" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>' +
       '<div class="dcm-fams" role="group" aria-label="Familles"><button type="button" class="dcm-fam" data-filtre="" aria-pressed="' + !D.fam + '">Tout</button>' +
@@ -561,6 +603,7 @@
     render: function (root) {
       var top = V2.topbar ? V2.topbar({ back: true, backTo: 'home', backLabel: 'Accueil' }) : '';
       if (ferme()) { root.innerHTML = top + '<div class="v2-wrap v2-u dcm-wrap" id="dcm-root"><div class="v2-card"><div class="dcm-vide">Cet espace n’est pas ouvert pour votre compte.</div></div></div>'; return; }
+      poserPour(V2.route && V2.route.param);
       root.innerHTML = top + gabarit();
       brancher();
       corps();

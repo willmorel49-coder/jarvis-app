@@ -4438,7 +4438,7 @@
     return '<div class="fdr-gbs">' +
       // 03/12/2026 — v5 : « Choisir quoi lui transmettre » disparaît ; « Documents » ouvre les Documents commerciaux (PDF), comme l'onglet du même nom
       // 05/12/2026 (Will) : le bouton menait à « Documents » (tarifs et catalogues des concurrents) au lieu de « Documents commerciaux » (#doccom : aperçu + envoi)
-      (V2.pages.doccom && V2.doccom && V2.doccom.ouvert() ? '<button type="button" class="fdr-gb pri" onclick="V2.go(\'doccom\')" title="Les Documents commerciaux (PDF) : les voir et les envoyer">' + fbIc('tx', 20) + '<span>Documents commerciaux</span></button>' : '') +
+      (V2.pages.doccom && V2.doccom && V2.doccom.ouvert() ? '<button type="button" class="fdr-gb pri" onclick="V2.go(\'doccom\',\'' + esc(String(pid).replace(/[\\'"<>&]/g, '')) + '\')" title="Les Documents commerciaux (PDF) : les voir et les lui envoyer">' + fbIc('tx', 20) + '<span>Documents commerciaux</span></button>' : '') +
       (V2.todo && V2.todo.menu ? '<button type="button" class="fdr-gb" onclick="V2.fbOuvre(\'todo\',this)" title="Après le rendez-vous, ouverture de compte, autre chose à faire">' + fbIc('todo', 20) + '<span>Tâche</span></button>' : '') +
       lgoB + '</div>';
   }
