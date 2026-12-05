@@ -715,9 +715,13 @@ test('25/11 (impression 2, 3) : nom, CIP et date en tête de feuille ; listes ou
   assert.ok(!classes.has('bo-imprime'));
 });
 
+// 05/12/2026 — ces trois tests lisaient le fichier du JO DU JOUR, réécrit chaque matin par le robot : le 04/12, Liptruzet et les deux boîtes
+// Zentiva en sont sortis et la mise en ligne est restée bloquée. Ils lisent désormais une copie figée (fichier du 03/12, dernier jour vert).
+const prixFutursFige = () => JSON.parse(readFileSync(new URL('./fixtures/prix-futurs-2026-12-03.json', import.meta.url), 'utf8'));
+
 // Défaut 4 : boîte de 30 et boîte de 90 au même titre, avec deux prix (Liptruzet 10 mg/10 mg, Ezetimib/ator. Zentiva, officine 2003659).
 test('25/11 (boîtes) : « boîte de 30 / 90 » seulement quand deux lignes portent le même nom', () => {
-  const pf = JSON.parse(readFileSync(new URL('prix-futurs.json', B), 'utf8'));
+  const pf = prixFutursFige();
   const deux = pf.changes.filter((c) => ['3400930284605', '3400930284612'].includes(String(c.c)));
   assert.equal(deux.length, 2, 'marqueur positif : les deux boîtes Zentiva sont dans le fichier du jour');
   const seul = { c: '3400900000009', d: 'LIPTRUZET 10MG/20MG CPR BT30', sens: 'baisse', date_effet: '2027-01-02', date_publi: '2026-10-20', ppttc: 17.16, ancien_ttc: 19.6 };
@@ -733,7 +737,7 @@ test('25/11 (boîtes) : « boîte de 30 / 90 » seulement quand deux lignes port
 });
 
 test('25/11 (boîtes) : sur TOUT le fichier du JO, plus aucun titre en double quand la boîte se lit', () => {
-  const pf = JSON.parse(readFileSync(new URL('prix-futurs.json', B), 'utf8'));
+  const pf = prixFutursFige();
   const changes = pf.changes.filter((c) => c.date_effet >= '2026-11-25');
   const ventes = [...new Set(changes.map((c) => String(c.c)))].map((cip) => ({ cip, mois: '2026-10', qte: 20 }));
   const r = calculer(base({ aujourdhui: '2026-11-25', moisCouverts: ['2026-08', '2026-09', '2026-10'], ventes, prixFuturs: { generated: '2026-11-25', changes } }));
@@ -752,7 +756,7 @@ test('25/11 (boîtes) : sur TOUT le fichier du JO, plus aucun titre en double qu
 
 // Défaut 5 : « 19,6 € » recopié du fichier (13 anciens et 12 nouveaux prix sur 110 écrits avec un seul chiffre après la virgule).
 test('25/11 (prix) : toujours deux chiffres après la virgule, sur tout le fichier du JO', () => {
-  const pf = JSON.parse(readFileSync(new URL('prix-futurs.json', B), 'utf8'));
+  const pf = prixFutursFige();
   const changes = pf.changes.filter((c) => c.date_effet >= '2026-11-25');
   const ventes = [...new Set(changes.map((c) => String(c.c)))].map((cip) => ({ cip, mois: '2026-10', qte: 20 }));
   const r = calculer(base({ aujourdhui: '2026-11-25', moisCouverts: ['2026-08', '2026-09', '2026-10'], ventes, prixFuturs: { generated: '2026-11-25', changes } }));
